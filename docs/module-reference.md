@@ -336,7 +336,9 @@ window finishes the screensaver; otherwise its deadline is recalculated. Timer
 callbacks also recheck wall time. Clock formatting is refreshed on time changes
 and when restarting the clock overlay.
 
-Dev visualizers now attach `onPerformanceUpdate` to `devPerformanceOverlay`.
+Dev visualizers attach `onPerformanceUpdate` to `devPerformanceOverlay` only when
+the dev-only Display Overlays switch `show_performance_overlay`
+(`Prefs.SHOW_PERFORMANCE_OVERLAY`) is on; it defaults to off.
 Samples are accepted at most once per second and posted to Main only for the
 same active visualizer session. The display includes mode, viewport, frame time,
 FPS, vertices, bloom and allocated vertex staging. It does not measure total

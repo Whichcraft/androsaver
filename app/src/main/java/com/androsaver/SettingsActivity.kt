@@ -244,6 +244,8 @@ class SettingsActivity : AppCompatActivity() {
                     }
                 updateWeatherSummary()
                 if (BuildConfig.PLAY_STORE) findPreference<Preference>("about_app")?.isVisible = false
+                // The performance box exists only in dev builds.
+                findPreference<Preference>(Prefs.SHOW_PERFORMANCE_OVERLAY)?.isVisible = BuildConfig.DEBUG_LOGGING
 
             } catch (e: Throwable) {
                 if (BuildConfig.DEBUG_LOGGING) android.util.Log.e("SettingsActivity", "Settings fragment failed to load", e)

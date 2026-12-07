@@ -99,6 +99,8 @@ object Prefs {
 
     // Slideshow extras
     const val SHOW_CLOCK           = "show_clock"
+    /** Dev builds only: show the visualizer performance box (off by default). */
+    const val SHOW_PERFORMANCE_OVERLAY = "show_performance_overlay"
     const val KEN_BURNS_ENABLED    = "ken_burns_enabled"
     const val ENABLE_LOCAL_STORAGE = "source_local_storage"
 

@@ -23,6 +23,7 @@ import com.androsaver.source.ImageSource
 import com.androsaver.source.ImageSourceResult
 import com.androsaver.source.ImageSourceRegistry
 import com.androsaver.visualizer.VisualizerView
+import com.androsaver.visualizer.PerformanceOverlay
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
@@ -498,6 +499,23 @@ class ScreensaverEngine(
         vv.onRenderError = { error ->
             if (visualizerSession == sessionWork.generation) {
                 reportTransitionFailure("visualizer render", error, sourceName = "visualizer", forceShow = true)
+            }
+        }
+
+        if (BuildConfig.DEBUG_LOGGING && prefs.getBoolean(Prefs.SHOW_PERFORMANCE_OVERLAY, false)) {
+            val performance = PerformanceOverlay()
+            vv.onPerformanceUpdate = { sample ->
+                if (visualizerSession == sessionWork.generation && performance.shouldPublish(System.nanoTime())) {
+                    handler.post {
+                        if (visualizerSession == sessionWork.generation && visualizerView === vv &&
+                            sessionWork.mode == Prefs.MODE_VISUALIZER) {
+                            binding.devPerformanceOverlay.text = performance.text(sample)
+                            binding.devPerformanceOverlay.visibility = View.VISIBLE
+                            binding.devPerformanceOverlay.bringToFront()
+                            if (devTransitionErrorVisible) binding.devErrorOverlay.bringToFront()
+                        }
+                    }
+                }
             }
         }
 

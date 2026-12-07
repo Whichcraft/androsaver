@@ -95,6 +95,7 @@
     <PreferenceCategory android:key="cat_display" android:title="Display Overlays">
         <SwitchPreferenceCompat android:key="show_clock" android:title="Show Clock" android:summary="Display the time and date over the screensaver" android:defaultValue="false" />
         <SwitchPreferenceCompat android:key="weather_enabled" android:title="Show Weather" android:summary="Display current temperature in the corner" android:defaultValue="false" />
+        <SwitchPreferenceCompat android:key="show_performance_overlay" android:title="@string/show_performance_overlay" android:summary="@string/show_performance_overlay_summary" android:defaultValue="false" />
         <EditTextPreference android:key="weather_city" android:title="City" android:summary="e.g. London or New York,US" android:dependency="weather_enabled" />
         <EditTextPreference android:key="weather_api_key" android:title="OpenWeatherMap API Key" android:summary="Get a free key at openweathermap.org/api" android:dependency="weather_enabled" />
     </PreferenceCategory>

@@ -4,6 +4,10 @@
 
 ### Added
 
+- 2026-12-07: Dev builds have a "Show Performance Overlay" switch under
+  Display Overlays. It is off by default and brings back the visualizer
+  performance box (effect, resolution, frame time, FPS and vertex count);
+  release builds do not show the switch.
 - 2026-12-07: Added two effects from psysuals 3.24: MandalaLoom, a slow
   tunnel of woven sixfold rings travelling towards the viewer, with a gold
   ring launched on every beat rise; and PrismTide, caustic light on a slow sea
@@ -40,6 +44,8 @@
   dimension and leaves three faint echoes instead of a smear. LiquidLight is
   less glaring, Horizon travels 15 % faster, and FlowField keeps its 1080p
   particle count and cost on 1440p and 4K screens, with larger particles.
+- 2026-12-07: Increased dev publication identity to 2.16.1 (399) for the next
+  dev-channel publication.
 - 2026-12-07: Increased dev publication identity to 2.16.0 (398) for the next
   dev-channel publication.
 - 2026-12-07: The visualizer no longer shows the dev-build performance box.
