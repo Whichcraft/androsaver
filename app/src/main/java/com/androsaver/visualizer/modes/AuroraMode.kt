@@ -17,6 +17,13 @@ class AuroraMode : BaseMode() {
         const val STEP = 5
         const val TV_COLOR_GAIN = 0.55f
         const val PI_F = Math.PI.toFloat()
+        // psysuals 3.26: nominal ribbon thickness as a fraction of the height;
+        // each ribbon breathes within 1 +/- THICKNESS_SWING of it, driven by a
+        // slow per-ribbon LFO plus heavily smoothed mids, never per frame.
+        const val BAND_THICKNESS = 0.10f
+        const val THICKNESS_SWING = 0.30f
+        const val THICKNESS_PERIOD = 9.0f       // seconds per LFO cycle
+        const val THICKNESS_MID_RATE = 0.008f   // per 60 Hz frame (~2 s time constant)
     }
 
     private class Harmonic(val km: Float, val speed: Float, val weight: Float)
@@ -33,6 +40,9 @@ class AuroraMode : BaseMode() {
     private var hue = 0.42f
     private var bloom = 0f
     private var beatPrev = 0f
+    private var thickPhase = 0f
+    internal var thickMid = 0f; private set
+    internal val thickness = FloatArray(DEFS.size)
     
     private var xs = FloatArray(0)
     private var lastW = 0f
@@ -53,6 +63,9 @@ class AuroraMode : BaseMode() {
         hue = 0.42f
         bloom = 0f
         beatPrev = 0f
+        thickPhase = 0f
+        thickMid = 0f
+        thickness.fill(0f)
         lastW = 0f
         lastH = 0f
         xs = FloatArray(0)
@@ -62,6 +75,20 @@ class AuroraMode : BaseMode() {
         for (ri in DEFS.indices) {
             phases[ri].fill(0f)
             ks[ri].fill(0f)
+        }
+    }
+
+    /**
+     * Slow thickness modulation: the LFO carries 0.6 of the swing and the
+     * smoothed mids 0.4, clamped to the +/-30 % band.
+     */
+    internal fun advanceThickness(H: Float, mid: Float, step: Float) {
+        thickPhase = (thickPhase + 2f * PI_F * step / (60f * THICKNESS_PERIOD)) % (2f * PI_F)
+        val target = if (mid.isFinite()) mid.coerceIn(0f, 1f) else 0f
+        thickMid += (target - thickMid) * (1f - (1f - THICKNESS_MID_RATE).pow(step))
+        for (ri in thickness.indices) {
+            val mod = 0.6f * sin(thickPhase + ri * 1.7f) + 0.4f * (2f * thickMid - 1f)
+            thickness[ri] = H * BAND_THICKNESS * (1f + THICKNESS_SWING * mod.coerceIn(-1f, 1f))
         }
     }
 
@@ -109,7 +136,7 @@ class AuroraMode : BaseMode() {
 
         val spd = 1.0f + treble * 4.0f + beat * 1.5f
         val amp = H * (0.04f + bass * 0.12f + bloom * 0.07f)
-        val rh  = H * (0.09f + mid  * 0.05f)
+        advanceThickness(H, mid, prepare(draw, audio).step)
 
         val n = xs.size
         draw.setAdditiveBlend()
@@ -119,6 +146,7 @@ class AuroraMode : BaseMode() {
             val harms = def.harmonics
             val cy = def.yFraction * H
             val ribbonHue = (hue + def.hueOffset) % 1f
+            val rh = thickness[ri]
 
             // Update phases once per frame for all harmonics of this ribbon
             for (j in harms.indices) {

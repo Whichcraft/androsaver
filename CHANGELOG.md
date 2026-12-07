@@ -23,6 +23,22 @@
 
 ### Changed
 
+- 2026-12-07: Imported psysuals upstream `main` `3ec6bc9` (v3.26.0) into
+  `psysuals/` as a squashed subtree from `1f9cfd8`.
+- 2026-12-07: Ported the psysuals 3.26 effect changes. Magnetar is rebuilt:
+  the full-screen field wash is gone, and two magnetars orbit on a dark sky
+  while particles stream from a warm source into a cool, ringed sink. Spiral
+  no longer looks like it runs at a low frame rate: its travel is smoothed,
+  follows the frame time and stays under one point spacing, and each arm has
+  twice as many points. Cube spins calmly again and only bumps on beat rises.
+  Ferrofluid's spikes swell and settle instead of trembling. Tunnel's gate
+  stars stay visible until the camera passes through their gate. Nova reacts
+  one intensity step lower than the beat gain setting. Bubbles no longer
+  piles up into one layer under loud music (at most 260 bubbles). Aurora's
+  ribbons slowly breathe in thickness instead of jittering with the mids.
+  Chromatic's ripples grow slower, last longer and overlap. LiquidLight is
+  dimmer. ChromaWeave and MandalaLoom shade at most 1280x720 on screens
+  above 1080p, a ninth of the pixels at 4K.
 - 2026-12-07: Imported psysuals upstream `main` `1f9cfd8` (v3.25.0) into
   `psysuals/` as a squashed subtree from `d8ddfee`.
 - 2026-12-07: Tunnel is rebuilt as in psysuals 3.25, because it sometimes
@@ -44,6 +60,8 @@
   dimension and leaves three faint echoes instead of a smear. LiquidLight is
   less glaring, Horizon travels 15 % faster, and FlowField keeps its 1080p
   particle count and cost on 1440p and 4K screens, with larger particles.
+- 2026-12-07: Increased dev publication identity to 2.17.0 (400) for the
+  psysuals 3.26 port.
 - 2026-12-07: Increased dev publication identity to 2.16.1 (399) for the next
   dev-channel publication.
 - 2026-12-07: Increased dev publication identity to 2.16.0 (398) for the next

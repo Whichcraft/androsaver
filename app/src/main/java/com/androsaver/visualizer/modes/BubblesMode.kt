@@ -11,7 +11,19 @@ class BubblesMode : BaseMode() {
     override val name = "Bubbles"
 
     private companion object {
-        const val MAX = 700
+        // psysuals 3.26: the opening screen holds INITIAL bubbles and the live
+        // population is capped a modest margin above that; the old cap of 700
+        // filled the screen with one solid layer under loud music.
+        const val INITIAL = 200
+        const val MAX = 260
+        // Spawn rate in bubbles per frame (fractional, accumulated); the old
+        // 2 + 12*beat + 6*bass per frame refilled the pool far too fast.
+        const val SPAWN_BASE = 0.35f
+        const val SPAWN_BEAT = 2.5f
+        const val SPAWN_BASS = 0.6f
+        const val SPAWN_BACKLOG = 8f
+        // Halo layers, outermost first: radius factor, lightness, alpha factor.
+        val HALOS = floatArrayOf(1.55f, 0.40f, 0.18f, 1.28f, 0.52f, 0.35f, 1.10f, 0.65f, 0.60f)
         const val MAX_SWELL = 3f
         const val TAU = (Math.PI * 2).toFloat()
     }
@@ -28,6 +40,8 @@ class BubblesMode : BaseMode() {
     private var pulse = 0f
     private var pvel  = 0f
     private var bassFlash = 0f
+    private var spawnAcc = 0f
+    internal val population: Int get() = pool.size
     private var lastW = 0
     private var lastH = 0
 
@@ -46,13 +60,13 @@ class BubblesMode : BaseMode() {
     }
 
     override fun reset() {
-        pool.clear(); hue = 0f; pulse = 0f; pvel = 0f; bassFlash = 0f
+        pool.clear(); hue = 0f; pulse = 0f; pvel = 0f; bassFlash = 0f; spawnAcc = 0f
         lastW = 0; lastH = 0
     }
 
     private fun init(W: Int, H: Int) {
         if (pool.isEmpty()) {
-            repeat(200) { pool.add(makeBubble(W, H, Math.random().toFloat() * H)) }
+            repeat(INITIAL) { pool.add(makeBubble(W, H, Math.random().toFloat() * H)) }
         }
     }
 
@@ -87,8 +101,11 @@ class BubblesMode : BaseMode() {
         pvel  *= 0.52f
         pulse += pvel
 
-        // Spawn on beat/bass and treble transients
-        val spawnCount = (2 + beatSel * 12 + bass * 6).toInt()
+        // Accumulate a fractional spawn rate; cap the backlog so a long quiet or
+        // saturated stretch cannot release a burst all at once.
+        spawnAcc = minOf(SPAWN_BACKLOG, spawnAcc + SPAWN_BASE + beatSel * SPAWN_BEAT + bass * SPAWN_BASS)
+        val spawnCount = minOf(spawnAcc.toInt(), maxOf(0, MAX - pool.size))
+        spawnAcc -= spawnAcc.toInt()
         repeat(spawnCount) {
             if (pool.size < MAX) {
                 val b = makeBubble(W, H)
@@ -135,12 +152,8 @@ class BubblesMode : BaseMode() {
             val alpha = life * 0.63f  // matches pygame's 160/255
 
             // Multi-layer halos (outermost first)
-            val halos = arrayOf(
-                Triple(1.55f, 0.40f, 0.18f),
-                Triple(1.28f, 0.52f, 0.35f),
-                Triple(1.10f, 0.65f, 0.60f)
-            )
-            for ((gExp, gL, gAlphaMul) in halos) {
+            for (layer in 0 until HALOS.size / 3) {
+                val gExp = HALOS[layer * 3]; val gL = HALOS[layer * 3 + 1]; val gAlphaMul = HALOS[layer * 3 + 2]
                 val gr = maxOf(1f, r * gExp)
                 val gc = GLDraw.hsl(b.hue, l = gL)
                 draw.circle(b.x, b.y, gr, gc[0], gc[1], gc[2], alpha * gAlphaMul,

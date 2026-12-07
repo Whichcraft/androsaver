@@ -16,6 +16,11 @@ abstract class FullscreenEffectMode : BaseMode() {
     protected abstract val fragmentShader: String
     /** GPU sample budget for the on-screen draw; 0 keeps every screen pixel. */
     protected open val maxFieldPixels: Int = 0
+    /**
+     * Optional tighter budget for screens larger than [maxFieldPixels] (TVs),
+     * upstream `LARGE_SCREEN_GL_PIXELS`; 0 keeps [maxFieldPixels].
+     */
+    protected open val largeScreenFieldPixels: Int = 0
     private var program = 0
     private var vbo = 0
     private var position = 0
@@ -37,6 +42,12 @@ abstract class FullscreenEffectMode : BaseMode() {
             if (maxPixels <= 0) return 1f
             val area = maxOf(1L, width.toLong() * height.toLong())
             return minOf(1f, kotlin.math.sqrt(maxPixels.toDouble() / area).toFloat())
+        }
+        /** Upstream `gl_pixel_budget`: the tighter budget applies only above [maxPixels]. */
+        fun pixelBudget(width: Int, height: Int, maxPixels: Int, largeScreenPixels: Int): Int {
+            val area = width.toLong() * height.toLong()
+            return if (maxPixels > 0 && largeScreenPixels > 0 && area > maxPixels) minOf(maxPixels, largeScreenPixels)
+            else maxPixels
         }
         const val UPSCALE_SHADER = "uniform sampler2D u_tex; varying vec2 vUV; void main(){ gl_FragColor=texture2D(u_tex,vUV); }"
     }
@@ -91,7 +102,8 @@ abstract class FullscreenEffectMode : BaseMode() {
     }
     protected fun renderField(draw: GLDraw, uniforms: Map<String, FloatArray>) {
         initialise()
-        val scale = if (offscreenFailed) 1f else fieldScale(draw.W, draw.H, maxFieldPixels)
+        val scale = if (offscreenFailed) 1f else fieldScale(draw.W, draw.H,
+            pixelBudget(draw.W, draw.H, maxFieldPixels, largeScreenFieldPixels))
         val width = maxOf(1, kotlin.math.round(draw.W * scale).toInt())
         val height = maxOf(1, kotlin.math.round(draw.H * scale).toInt())
         if ((width == draw.W && height == draw.H) || !ensureOffscreen(width, height)) {

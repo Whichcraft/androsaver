@@ -112,7 +112,7 @@ A stable 3:2:5 3-D knot with smoothed rotation/scale, 60 Hz trail sampling and b
 
 | Visual element | Reacts to |
 |----------------|-----------|
-| Particle travel speed | Bass and beat increase how fast particles fly toward the viewer |
+| Particle travel speed | Bass and beat raise a smoothed travel speed, capped just under one point spacing per frame so the dots stream instead of strobing |
 | Arm radius (spiral opening) | Each particle's radial distance is pushed outward by the FFT bin corresponding to its depth — mid-frequency peaks widen the arms |
 | Overall scale | Beat inflates a spring (scale factor); the whole spiral breathes in and out |
 | Hue advance speed | Beat slightly accelerates hue cycling |
@@ -120,7 +120,7 @@ A stable 3:2:5 3-D knot with smoothed rotation/scale, 60 Hz trail sampling and b
 
 **Particle depth mapping:** Each particle's distance from center maps to a specific FFT bin. Deep particles react to bass frequencies; close particles react to highs. This makes the spiral's width breathe at different frequencies along its length.
 
-**Silence behaviour:** Particles coast forward at base speed (0.038/frame) and the spiral continues its slow inward flow. Scale spring decays to 1× between beats. The three-fold symmetry (N_SYM=3) is always on.
+**Silence behaviour:** Particles coast forward at base speed (0.03 per 60 Hz frame) and the spiral continues its slow inward flow. Scale spring decays to 1× between beats. The three-fold symmetry (N_SYM=3) is always on.
 
 ---
 
@@ -200,7 +200,7 @@ inputs rather than an API restriction.
 | Fireworks | Beat launches extra rockets; `audio.gain` changes background launch interval | — | Ember count/brightness and explosion variation | Gravity/drag are constant | Rockets continue auto-launching at the gain-scaled interval |
 | Aurora | Low billows curtain amplitude; beat flashes bloom and nudges hue | Ribbon height/thickness | Shimmer speed | — | Curtains drift at base shimmer speed |
 | Lattice | Low drives whole-grid scale breath; beat fires center shockwave | Peak-normalized grid activity | Edge/column activity and beam brightness | Smoothed FFT maps frequency to nodes | Dim base grid and hue rotation; no shockwave |
-| Magnetar | Beat creates an equatorial shockwave and vertical scatter | — | Particle color/glow detail | Dipole rotation state | Particles orbit slowly along field lines |
+| Magnetar | Smoothed beat raises emission and orbit speed | — | Slight particle lightness lift | Source/sink pair orbiting the centre | The pair keeps orbiting and the stream keeps flowing |
 | SlimeMold | Low controls agent speed; beat returns a fraction toward center | — | — | Diffusing trail buffer | Agents continue slow motion while trails decay |
 | Mobius | Smoothed low raises spin, wobble and twist; fast response flares ribbon and rim | Spin contribution and hue drift | Spin contribution | Upright solid ribbon, depth-sorted shading | Strip spins at its base speed |
 | Chromatic | Low drives expansion and drop strength; beat edges spawn drops | Hue drift and idle drops | Width of the spectral band | Ring age controls expansion/fade | Existing rings expand and expire; idle drops only |

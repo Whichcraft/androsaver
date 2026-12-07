@@ -213,9 +213,9 @@ class TunnelMode : BaseMode() {
                 val c = hsl3(ringHue[i], l = light)
                 strokeCircle(draw, ringX[i], ringY[i], r, width, c[0], c[1], c[2])
             }
-            // Stars fade out before they grow large, so a gate's star never
-            // becomes a slab that blocks the view as it passes.
-            val starFade = ((ringZ[i] - 2f) / 2.5f).coerceIn(0f, 1f)
+            // Stars ride with their gate all the way to the front and only
+            // fade in the last stretch before the camera passes through them.
+            val starFade = ((ringZ[i] - .5f) / .9f).coerceIn(0f, 1f)
             if (gate && r >= 4 && starFade > 0f) {
                 drawStar(draw, ringK[i], ringX[i], ringY[i], r, ringHue[i], light * starFade, sparkle * starFade)
             }

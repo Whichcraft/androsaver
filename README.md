@@ -469,7 +469,7 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | **Fireworks** | Firework rockets arc upward, explode into glowing embers, and auto-launch in the background; beats fire extra rockets |
 | **Aurora** | Five layered Northern Lights curtains with additive glow; bass billows amplitude, treble drives shimmer speed, and beats trigger bloom flashes |
 | **Lattice** | Profile-based crystal grid with smoothed scale and elapsed-time decay |
-| **Magnetar** | 4 000 particles riding a rotating magnetic dipole field with equatorial shockwave bursts on beats |
+| **Magnetar** | Two magnetars on a dark sky: 4 000 particles stream from a warm source into a cool, ringed sink |
 | **SlimeMold** | Physarum-style agent simulation with trail diffusion and a finer TV-size grid; beats teleport part of the colony back toward center |
 | **Mobius** | Solid shaded Mobius ribbon standing upright in the screen plane, fitted to the viewport, with a light shiver on beats |
 | **Chromatic** | Raindrop ripples whose rims split into a clean spectral band; treble widens the band |

@@ -3,8 +3,8 @@
 ## Current reference and registry
 
 The `psysuals/` subtree matches upstream main
-`1f9cfd83cd3e62e7083ebb1827fb2ed8a36ccba7` (v3.25.0), imported from
-`d8ddfee` with the squash-subtree workflow. It is reference source, not an
+`3ec6bc9ab86aa34cb42a6c874386609159a3cf2b` (v3.26.0), imported from
+`1f9cfd8` with the squash-subtree workflow. It is reference source, not an
 Android runtime dependency. Importing Python does not update Kotlin effects.
 
 The Android registry contains 37 modes in upstream order. Mycelium was removed
@@ -14,6 +14,40 @@ Lanterns, MandalaLoom and PrismTide follow ChromaWeave; Spectrum and Waterfall
 remain last. Android effect preferences are name-based, so the upstream
 index-based settings migration is not needed, and `VisualizerSelection` adds
 newly known modes to a saved selection.
+
+## psysuals 3.26 ports
+
+- Cube: constant spin near the pre-3.24 pace, kicks only on beat rises, caps
+  0.03/0.03/0.02, slower satellites. Android keeps `motionScale` on all of it.
+- Ferrofluid: spike clock about a third as fast, energy and sway smoothed,
+  softer beat spring. Tunnel: gate stars fade only between depth 0.5 and 1.4.
+- Nova: upstream `DEFAULT_GAIN` 0.6 (against the 0.7 default) becomes
+  `BaseMode.beatGainScale` = 6/7, applied on top of the user's beat gain while
+  Nova is active, because Android has one global intensity setting, not a
+  per-mode one that is reset on every switch.
+- Spiral: 160 points per arm, every 16th a cross-ring, smoothed step-scaled
+  travel capped at 0.95 point spacings. Android keeps its larger dots; circle
+  segments scale with radius (6 to 12) so the doubled point count stays at
+  about 173k vertices at 4K under loud beats, below the 262k batch. One depth
+  row is shared by all arms and drawing allocates nothing.
+- Magnetar: rebuilt as the source/sink pair on a dark sky. Particles are
+  re-emitted at the source when absorbed, escaped or randomly (0.15 %); the
+  emission speed and orbit follow smoothed bass. The bodies are drawn by the
+  field shader at the frame's fade fraction (full on the first frame after a
+  clear), so their brightness holds steady in the retained buffer. Android
+  keeps 4 000 particles drawn as small additive quads.
+- Bubbles: 200 at start, cap 260, fractional spawn rate with a backlog of 8.
+  Aurora: per-ribbon thickness breathes within ±30 % on a 9 s LFO and
+  smoothed mids. Chromatic: 0.7× growth, cubic fade, larger drops landing
+  0.8 × maxR from the nearest live ripple, idle drops up to four rings; the
+  Android cap stays nine. LiquidLight: glow 50 % with curve 2.0, decay 0.986,
+  injections scaled by 0.18/0.22.
+- ChromaWeave and MandalaLoom: `largeScreenFieldPixels` shades at most
+  1280x720 on screens above 1080p (a third of the linear size at 4K), and the
+  sparkle term is skipped off the threads.
+- Not applicable: the frame governor coupling, the composer's alpha pass,
+  the CPU field-engine scaling, the Bubbles sprite cache and FlowField's NumPy
+  buffers and colour table (Android colours its particles with `GLDraw.hsl`).
 
 ## psysuals 3.25 ports
 
@@ -103,8 +137,8 @@ while drawing.
   bloom and presentation buffers; there is no outgoing-effect crossfade.
 - `EffectDynamics` supplies bounded elapsed-time response for effects that use it;
   Auto/Laptop/TV profiles remain explicit. Do not assume every effect uses it.
-- Keep the user-requested nine-ring Chromatic cap; upstream keeps five. Drops
-  stay local and land where the frame is emptiest. Android uses 60 outline
+- Keep the user-requested nine-ring Chromatic cap; upstream keeps seven. Drops
+  land near a live ripple, as upstream since 3.26. Android uses 60 outline
   steps per ripple instead of 96 to bound the vertex count.
 - LiquidLight is a native bounded dye simulation: a coarse velocity grid
   advects dye and heat with a semi-Lagrangian backtrace, beats inject
@@ -124,12 +158,9 @@ while drawing.
 - Phason's wave directions and swell drift with the music; Tesseract keeps a
   bounded geometry trail like Cube.
 - Persistence pulses its solids with the music and cycles its colours faster.
-- Magnetar includes its native contour field plus bounded particles. The field
-  and the particles share one level: the scene fades toward black and both are
-  added into that same buffer, so the contours read as light rather than as a
-  translucent plate over the scene. The band drift matches the calmer upstream
-  value; the field is scaled down natively because the retained buffer
-  accumulates it.
+- Magnetar's bodies and particles share one retained level: the scene fades
+  toward black and both are added into that buffer, the bodies scaled by the
+  fade fraction so they do not accumulate (3.26; the 3.20 contour field is gone).
 - Retain documented host tuning: FlowField's
   attraction/scatter, Fireworks' gain-aware launches and Lattice's center-out
   frequency assignment. Match behavior without discarding deliberate native limits.

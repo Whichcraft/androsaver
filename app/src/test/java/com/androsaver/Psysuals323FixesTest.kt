@@ -8,7 +8,6 @@ import com.androsaver.visualizer.modes.BubblesMode
 import com.androsaver.visualizer.modes.ButterfliesMode
 import com.androsaver.visualizer.modes.ChromaWeaveMode
 import com.androsaver.visualizer.modes.FlowFieldMode
-import com.androsaver.visualizer.modes.MagnetarMode
 import com.androsaver.visualizer.modes.SpiralMode
 import com.androsaver.visualizer.modes.WaterfallMode
 import org.junit.Assert.*
@@ -18,26 +17,6 @@ import kotlin.math.abs
 
 /** Contracts for the psysuals 3.23.0 effect bug fixes that apply to the Android port. */
 class Psysuals323FixesTest {
-    @Test fun magnetarReseedsParticlesReachingTheCoreAndSpreadsStackedOnes() {
-        val mode = MagnetarMode()
-        val w = 640f; val h = 360f; val cx = w / 2f; val cy = h / 2f; val half = h / 2f
-        mode.px.fill(cx); mode.py.fill(cy)
-        mode.reseedParticles(w, h, cx, cy, half)
-        val core = half * 0.16f
-        var stillInCore = 0
-        for (i in mode.px.indices) {
-            val dx = mode.px[i] - cx; val dy = mode.py[i] - cy
-            if (dx * dx + dy * dy < core * core) stillInCore++
-        }
-        assertTrue("core particles start again elsewhere ($stillInCore left)", stillInCore < mode.px.size / 20)
-
-        // A small share is re-seeded every frame even away from the core.
-        mode.px.fill(10f); mode.py.fill(10f)
-        mode.reseedParticles(w, h, cx, cy, half)
-        val moved = mode.px.indices.count { mode.px[it] != 10f }
-        assertTrue("some but few particles move ($moved)", moved in 1..(mode.px.size / 20))
-    }
-
     @Test fun flowFieldReseedsASmallShareEveryFrame() {
         val mode = FlowFieldMode()
         mode.adjustParticles(0, 640f, 360f)

@@ -38,7 +38,7 @@ Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → b
 | 14 | `FireworksMode` | Fireworks | Firework rockets exploding into glowing embers |
 | 15 | `AuroraMode` | Aurora | Northern Lights curtains — 5 sinusoidal ribbons, additive blend |
 | 16 | `LatticeMode` | Lattice | Profile-based 22×14 Laptop / 14×9 TV crystal grid |
-| 17 | `MagnetarMode` | Magnetar | Rotating magnetic dipole field with 4 000 particles |
+| 17 | `MagnetarMode` | Magnetar | Source/sink magnetar pair with 4 000 flowing particles |
 | 18 | `SlimeMoldMode` | SlimeMold | Physarum-style agent simulation with adaptive-grid trail diffusion |
 | 19 | `MobiusMode` | Mobius | Solid shaded Mobius ribbon, upright in the screen plane |
 | 20 | `ChromaticMode` | Chromatic | Raindrop ripples with clean spectral rims |
@@ -113,7 +113,9 @@ Treble adds path wobble and extra spawns. `bassFlash` spikes above 0.65 and
 adds a temporary 0.45× bass-flash contribution to rendered radii. On beat >
 0.7, 1–3 mega-bubbles erupt (2.2–4.2× base radius, 1.4× rise speed).
 Bubbles float off the top and are removed while the baseline spawn rate keeps the
-pool populated. During silence, no audio-driven extras or mega-bubbles appear;
+pool populated. The screen opens with 200 bubbles and the live population is
+capped at 260; new bubbles spawn at a fractional rate (0.35 per frame plus beat
+and bass) with a backlog of at most 8. During silence, no audio-driven extras or mega-bubbles appear;
 bubbles continue drifting upward and the global pulse returns to zero.
 
 ## BranchesMode
@@ -142,7 +144,7 @@ A profile-dependent crystal grid: 22×14 for Laptop, 14×9 for TV. Smoothed moti
 
 ## MagnetarMode
 
-4 000 particles riding an analytical rotating magnetic dipole field. Dipole axis tilts and rotates; particles follow normalised B-field vectors. Beat fires an equatorial shockwave that scatters particles vertically. Colour by angular position relative to dipole axis. The current port rebuilds particle state on viewport changes and uses the later upstream dipole `r3` term for field strength. Trail: fadeBlack(24/255). Silence: particles orbit slowly along field lines.
+Two magnetars orbit slowly around the centre on a black background (psysuals 3.26). The warm source emits 4 000 particles, mostly towards the cool, ringed sink; particles follow the source/sink field, speed up into the sink and are re-emitted at the source when absorbed, when they leave the frame, or (0.15 % per frame) at random. Smoothed bass raises the emission and orbit speed; treble lifts particle lightness slightly. Particles are warm near the source, cool near the sink and dim far from both. The bodies are shaded per pixel and added at the frame's fade fraction, so they hold a steady brightness in the retained buffer. Trail: fadeBlackTimed(40/255). Silence: the pair keeps orbiting and the stream keeps flowing at base speed.
 
 ## SlimeMoldMode
 

@@ -96,7 +96,7 @@ See `docs/image-sources.md` for detailed auth patterns.
 | `FireworksMode.kt` | Fireworks | Firework rockets arcing under gravity, exploding into embers; gain-aware interval |
 | `AuroraMode.kt` | Aurora | Five horizontally undulating Northern Lights curtains |
 | `LatticeMode.kt` | Lattice | Profile-based 22x14 Laptop / 14x9 TV grid with smoothed scale and peak decay |
-| `MagnetarMode.kt` | Magnetar | 4 000 particles riding a rotating magnetic dipole field |
+| `MagnetarMode.kt` | Magnetar | Source/sink magnetar pair on a dark sky; 4 000 particles flow from source to sink |
 | `SlimeMoldMode.kt` | SlimeMold | Physarum 2 500-agent trail simulation with adaptive-grid diffusion |
 | `MobiusMode.kt` | Mobius | Solid shaded Möbius ribbon, upright in the screen plane |
 | `ChromaticMode.kt` | Chromatic | Raindrop ripples with clean spectral rims |

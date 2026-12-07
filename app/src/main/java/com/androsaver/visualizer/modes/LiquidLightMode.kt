@@ -26,7 +26,7 @@ class LiquidLightMode : FullscreenEffectMode() {
         const val MAX_GRID_H = 96
         const val MAX_VORTICES = 3
         // Dye fade per 60 Hz step; psysuals 3.24 lowered it so large areas no longer glare.
-        const val DYE_DECAY = 0.990f
+        const val DYE_DECAY = 0.986f
         const val VORTEX_RADIUS = 0.18f
     }
 
@@ -128,8 +128,9 @@ class LiquidLightMode : FullscreenEffectMode() {
                 val idx = row + x
                 vx[idx] += (-dy * weight * sign * strength / radius).coerceIn(-3f, 3f)
                 vy[idx] += (dx * weight * sign * strength / radius).coerceIn(-3f, 3f)
-                dye[idx] = minOf(1f, dye[idx] + weight * 0.35f)
-                heat[idx] = minOf(1f, heat[idx] + weight * 0.20f)
+                // psysuals 3.26 weakened injection (0.22 -> 0.18 gain).
+                dye[idx] = minOf(1f, dye[idx] + weight * 0.29f)
+                heat[idx] = minOf(1f, heat[idx] + weight * 0.16f)
             }
         }
     }
@@ -267,10 +268,10 @@ class LiquidLightMode : FullscreenEffectMode() {
             // base hue; the flow adds a thin bright rim to fast liquid.
             float hue = fract(u_hue + heat*0.45 + dye*0.12);
             vec3 colour = 0.5+0.5*cos(6.2831853*(hue+vec3(0.0,0.3333,0.6667)));
-            // Soft tone curve (psysuals 3.24): dense dye approaches 70 %
+            // Soft tone curve (psysuals 3.26): dense dye approaches 50 %
             // brightness instead of clipping at full colour.
             float total = clamp(dye + heat*0.25 + flow*0.20, 0.0, 1.0);
-            float light = 0.7*(1.0-exp(-total*2.4));
+            float light = 0.5*(1.0-exp(-total*2.0));
             gl_FragColor = vec4(clamp(colour*light, 0.0, 1.0), 1.0);
         }
     """.trimIndent()

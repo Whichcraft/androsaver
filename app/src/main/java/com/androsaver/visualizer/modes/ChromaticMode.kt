@@ -6,12 +6,12 @@ import kotlin.math.*
 
 /**
  * Chromatic — raindrop ripples whose rims split into a clean spectral band.
- * Port of the psysuals 3.22 `Chromatic` rework.
+ * Port of the psysuals 3.22 `Chromatic` rework, with the 3.26 tuning.
  *
  * Every ripple is one closed outline drawn as contiguous spectral bands that
  * share the same shape, so the colours sit side by side like light through a
- * prism instead of crossing each other. Drops stay local and land away from
- * the ripples already on screen, which keeps separate drops from interfering.
+ * prism instead of crossing each other. Ripples live long enough for the next
+ * drops to land beside them, so neighbouring rims overlap and cross.
  *
  *   Bass   → expansion speed, drop strength
  *   Mid    → hue drift, idle drops
@@ -24,7 +24,8 @@ class ChromaticMode : BaseMode() {
     private val rng = kotlin.random.Random(0xC4A0)
 
     private companion object {
-        const val MAX_RINGS = 9     // user-requested Android cap; upstream keeps five
+        const val MAX_RINGS = 9     // user-requested Android cap; upstream keeps seven
+        const val SPEED = 0.7f      // psysuals 3.26 expansion speed scale
         const val STEPS = 60
         const val CANDIDATES = 12
         val TAU = (2.0 * Math.PI).toFloat()
@@ -60,18 +61,19 @@ class ChromaticMode : BaseMode() {
 
     internal fun spawn(bass: Float, W: Float, H: Float) {
         if (rings.size >= MAX_RINGS) return
-        // Drops stay local and land where the frame is emptiest, so the
-        // spectral rims of separate drops rarely cross.
-        val maxR = minOf(W, H) * (0.23f + minOf(1.5f, bass) * 0.10f)
+        // psysuals 3.26: drops land near, but not on top of, a live ripple, so
+        // the rims overlap without stacking into concentric rings.
+        val maxR = minOf(W, H) * (0.28f + minOf(1.5f, bass) * 0.10f)
         var bestX = W * 0.5f; var bestY = H * 0.5f
-        var bestGap = Float.NEGATIVE_INFINITY
+        var bestErr = Float.POSITIVE_INFINITY
         for (attempt in 0 until CANDIDATES) {
             val cx = W * (0.10f + rng.nextFloat() * 0.80f)
             val cy = H * (0.10f + rng.nextFloat() * 0.80f)
-            var gap = Float.POSITIVE_INFINITY
-            for (ring in rings) gap = minOf(gap, hypot(cx - ring.cx, cy - ring.cy) - ring.maxR)
-            if (gap > bestGap) { bestX = cx; bestY = cy; bestGap = gap }
-            if (gap >= maxR) break
+            if (rings.isEmpty()) { bestX = cx; bestY = cy; break }
+            var near = Float.POSITIVE_INFINITY
+            for (ring in rings) near = minOf(near, hypot(cx - ring.cx, cy - ring.cy))
+            val err = abs(near - maxR * 0.8f)
+            if (err < bestErr) { bestX = cx; bestY = cy; bestErr = err }
         }
         rings.add(Ring(bestX, bestY, 0f, maxR, 1.6f + bass * 2.2f, 0.6f + bass * 0.4f,
             rng.nextFloat() * TAU))
@@ -119,23 +121,27 @@ class ChromaticMode : BaseMode() {
         beatPrev = audio.beat
 
         autoCd -= step
-        if (autoCd <= 0 && rings.size < 3) { spawn(mid * 0.5f, W, H); autoCd = 55f }
+        if (autoCd <= 0 && rings.size < 4) { spawn(mid * 0.5f, W, H); autoCd = 55f }
 
         // A short wake behind each rim; a long one smeared the bands together.
         draw.fadeBlackTimed(135f / 255f, step)
 
-        val bandW = maxOf(1f, minOf(W, H) / 360f * (1.1f + response.light[2] * 1.1f * response.accent))
+        val unit = minOf(W, H) / 360f
+        val bandW = maxOf(1f, unit * (1.1f + response.light[2] * 1.1f * response.accent))
 
         var kept = 0
         for (index in 0 until rings.size) {
             val ring = rings[index]
-            ring.r += (ring.speed + bass) * displayScale * step * response.motionScale
+            // psysuals 3.26: slower growth lets each ripple linger; a drop starts
+            // with a small visible rim instead of staying below the drawable radius.
+            ring.r = maxOf(ring.r + (ring.speed + bass) * SPEED * displayScale * step * response.motionScale, unit * 4f)
             ring.phase += (0.012f + mid * 0.012f) * step
             if (ring.r > ring.maxR) continue
             rings[kept++] = ring
 
             val ratio = ring.r / ring.maxR
-            val fade = maxOf(0f, 1f - ratio * ratio)
+            // Hold brightness for most of the life, then fade near maxR.
+            val fade = maxOf(0f, 1f - ratio * ratio * ratio)
             val bright = minOf(1f, ring.intensity * fade * (1f + response.light[0] * 0.35f * response.accent))
             if (bright < 0.04f) continue
             val width = bandW * (0.55f + 0.45f * fade)

@@ -11,6 +11,8 @@ import kotlin.math.*
 class NovaMode : BaseMode() {
 
     override val name = "Nova"
+    /** psysuals 3.26 `DEFAULT_GAIN` 0.6 against the 0.7 default: Nova is busy enough already. */
+    override val beatGainScale: Float get() = .6f / .7f
 
     companion object {
         private const val N_SYM    = 7

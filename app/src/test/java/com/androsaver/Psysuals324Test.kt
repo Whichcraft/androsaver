@@ -51,7 +51,8 @@ class Psysuals324Test {
     @Test fun ferrofluidSpikesMoveInSilenceAndKicksFollowTheRise() {
         val mode = FerrofluidMode().also { it.reset() }
         repeat(60) { mode.advanceSpikes(0f, 0f, 0f, 1f) }
-        assertTrue("spikes keep moving in silence", mode.spikeTime > 1.5f)
+        // psysuals 3.26 slowed the clock to about a third: 0.7 units per second in silence.
+        assertTrue("spikes keep moving in silence", mode.spikeTime > .6f)
         assertEquals(.15f, mode.sway, 1e-6f)
 
         val small = FerrofluidMode().also { it.reset() }
@@ -67,7 +68,8 @@ class Psysuals324Test {
         val busy = FerrofluidMode().also { it.reset() }
         repeat(60) { busy.advanceSpikes(1f, 1f, 1f, 1f) }
         assertTrue("louder music speeds the spike clock", busy.spikeTime > mode.spikeTime * 2f)
-        assertEquals(.5f, busy.sway, 1e-6f)
+        // psysuals 3.26: sway is capped at .35 and eases there gradually.
+        assertTrue("sway eases towards its cap (${busy.sway})", busy.sway in .3f..(.35f + 1e-6f))
     }
 
     @Test fun cubeKicksOnBeatRisesWithinTheCapsAndSpinsCalmlyInSilence() {

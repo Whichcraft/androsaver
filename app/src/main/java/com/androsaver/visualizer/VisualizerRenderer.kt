@@ -186,9 +186,10 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
             val mode  = modes[activeModeIndex]
             val originalBeat = snapshot.beat
             val originalGain = snapshot.gain
-            if (beatGain != 1.0f) {
-                snapshot.beat = (originalBeat * beatGain).coerceIn(0f, 2f)
-                snapshot.gain = beatGain
+            val effectiveGain = beatGain * mode.beatGainScale
+            if (effectiveGain != 1.0f) {
+                snapshot.beat = (originalBeat * effectiveGain).coerceIn(0f, 2f)
+                snapshot.gain = effectiveGain
             }
             try {
                 val clear = clearFrameCount > 0

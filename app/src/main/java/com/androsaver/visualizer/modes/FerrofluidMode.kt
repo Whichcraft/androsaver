@@ -44,14 +44,16 @@ class FerrofluidMode : FullscreenEffectMode() {
         // Spikes move all the time at a pace set by the music: no threshold,
         // quiet passages keep a slow drift and louder ones speed it up.
         val target = minOf(1.5f, pulse*.6f + mid*.5f + treble*.3f)
-        energy += (target - energy)*(1f - .9f.pow(step))
-        spikeTime += (1.6f + energy*4.5f)/60f*step
-        sway = .15f + minOf(.35f, mid*.35f)
+        energy += (target - energy)*(1f - .97f.pow(step))
+        spikeTime += (.7f + energy*1.6f)/60f*step
+        val swayTarget = .15f + minOf(.2f, mid*.25f)
+        sway += (swayTarget - sway)*(1f - .95f.pow(step))
         // Springy peaks: every rise of the beat kicks them in proportion to its
-        // size, so small beats give small kicks instead of nothing.
-        bounceVel += maxOf(0f, pulse - beatPrev)*1.4f
+        // size, so small beats give small kicks instead of nothing. The spring
+        // is soft so the peaks swell and settle instead of trembling (3.26).
+        bounceVel += maxOf(0f, pulse - beatPrev)*.8f
         beatPrev = pulse
-        val accel=-bounce*.22f-bounceVel*.30f
+        val accel=-bounce*.08f-bounceVel*.22f
         bounceVel+=accel*step
         bounce=(bounce+bounceVel*step).coerceIn(-.5f,1.5f)
     }

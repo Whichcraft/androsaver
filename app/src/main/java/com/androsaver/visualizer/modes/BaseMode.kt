@@ -19,6 +19,12 @@ abstract class BaseMode {
         for (i in 0 until count) { points[i*2] = width*.5f+(points[i*2]-width*.5f)*fit; points[i*2+1] = height*.5f+(points[i*2+1]-height*.5f)*fit }
     }
 
+    /**
+     * Relative beat gain for this effect, applied on top of the user's beat
+     * gain. Mirrors psysuals `DEFAULT_GAIN` against its 0.7 default.
+     */
+    open val beatGainScale: Float get() = 1f
+
     /** Human-readable name shown in settings. */
     abstract val name: String
 

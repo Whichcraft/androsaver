@@ -8,7 +8,8 @@ import kotlin.math.*
 /**
  * Dual fitted wireframe cubes and two independent satellites. psysuals 3.24 restores the
  * v1.4.2 bump: beats kick the damped, capped rotation and a spring on the scale, with
- * the 1.25 size cap from v2.0.4. Satellites are drawn straight onto the frame without
+ * the 1.25 size cap from v2.0.4; 3.26 kicks the spin only on beat rises and lowers the
+ * steady spin and caps, so it stays calm. Satellites are drawn straight onto the frame without
  * a trail, so they leave no grey residue. Android keeps the upstream 18/255 trail fade,
  * its bounded main-cube echo and the profile motion scale on all rotation.
  */
@@ -149,10 +150,10 @@ class CubeMode : BaseMode() {
         // ── Orbiting satellite cubes (v2.0.0: always 2, independent rotation) ─
         val satScale = minOf(scale * 0.28f, 0.55f)
         val ORB_R    = 2.6f
-        orbAngle += (.012f + beat * .04f) * step * motionScale
+        orbAngle += (.005f + beat * .006f) * step * motionScale
 
         // Independent rotation
-        satRx += .018f*step*motionScale; satRy += .026f*step*motionScale
+        satRx += .008f*step*motionScale; satRy += .011f*step*motionScale
 
         // Compute current satellite projections (2 sats, 180° apart)
         for (si in 0..1) {
@@ -194,17 +195,19 @@ class CubeMode : BaseMode() {
     }
 
     /**
-     * psysuals 3.24 rotation and scale physics. Rotation: steady spin plus per-band
-     * drive and beat kicks, heavily damped and capped. Scale: only the rise of the
+     * psysuals 3.26 rotation and 3.24 scale physics. Rotation: a slow steady spin
+     * plus per-band drive; only the rise of a beat kicks it (kicking on the decaying
+     * beat level pinned the spin at the cap), and damping and low caps make the kick
+     * a short bump. Scale: only the rise of the
      * slowly decaying beat kicks the spring, which pulls back to a rest size that
      * bass lifts slightly; the cap stops it growing too large.
      */
     internal fun advanceMotion(beat: Float, bass: Float, mid: Float, high: Float, step: Float) {
-        val damp=.94f.pow(step)
-        rvx=((rvx+(.00165f+mid*.012f+beat*.10f)*step)*damp).coerceIn(-.08f,.08f)
-        rvy=((rvy+(.00248f+bass*.015f+beat*.12f)*step)*damp).coerceIn(-.08f,.08f)
-        rvz=((rvz+(.00083f+high*.008f+beat*.05f)*step)*damp).coerceIn(-.05f,.05f)
         val rise=maxOf(0f,beat-prevBeat); prevBeat=beat
+        val damp=.94f.pow(step)
+        rvx=((rvx+(.00035f+mid*.0008f)*step+rise*.020f)*damp).coerceIn(-.03f,.03f)
+        rvy=((rvy+(.00045f+bass*.0010f)*step+rise*.025f)*damp).coerceIn(-.03f,.03f)
+        rvz=((rvz+(.00015f+high*.0005f)*step+rise*.010f)*damp).coerceIn(-.02f,.02f)
         val rest=1f+bass*.08f
         svel+=rise*.12f+(rest-scale)*.18f*step
         svel*=.68f.pow(step)
