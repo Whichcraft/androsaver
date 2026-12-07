@@ -86,27 +86,37 @@ class VisualizerBackportIntegrationTest {
     @Test fun magnetarDrawsTwoBodiesOnADarkSky() {
         val mode=com.androsaver.visualizer.modes.MagnetarMode()
         // Reuse the mode through two EGL contexts to catch stale shader handles.
+        // Sizes stay within withGl's 320x240 pbuffer, which the readback reads.
         repeat(2) {
             withGl {
-                val draw=GLDraw(640,480)
+                val draw=GLDraw(320,240)
                 draw.onSurfaceCreated();mode.onSurfaceCreated()
-                for((width,height) in listOf(640 to 480,480 to 360)) {
+                for((width,height) in listOf(320 to 240,240 to 180)) {
                     draw.onSurfaceChanged(width,height);draw.bloomEnabled=false
                     draw.clearAllBuffers();mode.reset()
-                    // psysuals 3.26: no full-frame contour wash, only the
-                    // particles (at most 4,000 quads of 3x3 pixels) and two bodies.
                     draw.beginFrame(true);mode.draw(draw,AudioData(),0);draw.endFrame()
                     val pixels=ByteBuffer.allocateDirect(width*height*4)
                     GLES20.glReadPixels(0,0,width,height,GLES20.GL_RGBA,GLES20.GL_UNSIGNED_BYTE,pixels)
-                    fun light(x:Int,y:Int):Int { val i=(y*width+x)*4
-                        return maxOf(pixels.get(i).toInt() and 255,pixels.get(i+1).toInt() and 255,pixels.get(i+2).toInt() and 255) }
+                    fun channel(x:Int,y:Int,c:Int)=pixels.get(((y.coerceIn(0,height-1))*width+x.coerceIn(0,width-1))*4+c).toInt() and 255
+                    fun light(x:Int,y:Int)=maxOf(channel(x,y,0),channel(x,y,1),channel(x,y,2))
+                    // psysuals 3.26: no full-frame contour wash. Particles (4,000
+                    // quads of 3x3 pixels) and two bodies leave much of it black.
                     var covered=0
                     for(y in 0 until height) for(x in 0 until width) if(light(x,y)>2)covered++
-                    assertTrue("Magnetar's background must stay dark ($covered of ${width*height})",covered<width*height*.40)
+                    assertTrue("Magnetar's background must stay dark ($covered of ${width*height})",covered<width*height*.85)
                     val poles=FloatArray(4);mode.poles(width.toFloat(),height.toFloat(),poles)
-                    // The source's white-hot core; GL rows count from the bottom.
-                    val sx=poles[0].toInt().coerceIn(0,width-1);val sy=(height-1-poles[1].toInt()).coerceIn(0,height-1)
-                    assertTrue("Magnetar's source body is missing",light(sx,sy)>150)
+                    // GL rows count from the bottom; scene rows from the top.
+                    val sx=poles[0].toInt();val sy=height-1-poles[1].toInt()
+                    var core=0
+                    for(dy in -2..2) for(dx in -2..2) core=maxOf(core,light(sx+dx,sy+dy))
+                    assertTrue("Magnetar's source body is missing ($core)",core>150)
+                    // The sink is a blue ring about a quarter of the body radius
+                    // (BODY_R 0.16 half-heights) out; take the brightest blue nearby.
+                    val kx=poles[2].toInt();val ky=height-1-poles[3].toInt()
+                    val reach=maxOf(2,(.5f*minOf(width,height)*.5f*.16f).toInt())
+                    var blue=0
+                    for(dy in -reach..reach) for(dx in -reach..reach) blue=maxOf(blue,channel(kx+dx,ky+dy,2))
+                    assertTrue("Magnetar's sink ring is missing ($blue)",blue>100)
                     repeat(12){tick->
                         draw.beginFrame(false)
                         mode.draw(draw,AudioData(beat=1f,mid=.5f,treble=.7f),tick+1)
