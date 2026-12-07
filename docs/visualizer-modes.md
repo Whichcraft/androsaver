@@ -1,6 +1,6 @@
 # Visualizer Modes Reference
 
-The vendored reference is psysuals main `d8ddfee` (v3.24.0). The Kotlin/GLES
+The vendored reference is psysuals main `1f9cfd8` (v3.25.0). The Kotlin/GLES
 backport follows its 37 active modes. Morphogenesis, Mandelbox and Mycelium are
 removed.
 See the port notes for mobile simulation limits and desktop-only differences.
@@ -26,7 +26,7 @@ Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → b
 | 2 | `CubeMode` | Cube | Nested wireframe cubes + 2 orbiting satellite cubes |
 | 3 | `TriFluxMode` | TriFlux | Triangle mosaic wall — tiles pop to foreground on beat |
 | 4 | `LissajousMode` | Lissajous | 3D trefoil knot, neon glow |
-| 5 | `TunnelMode` | Tunnel | Gentle curved tunnel with stable ring stars and bounded triangle spawning |
+| 5 | `TunnelMode` | Tunnel | Forward-only ride through a curving tube; rings, lines and shards fixed along the path |
 | 6 | `CorridorMode` | Corridor | First-person ride down a solid neon corridor with ribs, light bars and beat pulses |
 | 7 | `NovaMode` | Nova | 7-fold mirror kaleidoscope waveform |
 | 8 | `SpiralMode` | Spiral | 6-arm neon helix |
@@ -87,7 +87,7 @@ Shader-based full-screen plasma (sine interference). Always animating — never 
 
 ## TunnelMode
 
-A gently curved first-person tunnel. Camera curvature is independent of audio; smoothed audio adjusts slow travel. Rings retain stable star identities through depth sorting and triangles spawn using bounded elapsed-time credit.
+A first-person ride through a curving neon tube. Rings, twisting side lines, colour bands and shards are fixed along the tube's world path and the camera only moves forward at a smoothed speed (bass and mids raise it; it never drops below the base speed), so the tube cannot read as running backwards. Audio never changes the tube's size. Beats add a short surge and a light pulse that rushes towards the viewer; treble adds shard and gate sparkle. Frames are fully repainted.
 
 ## LissajousMode
 

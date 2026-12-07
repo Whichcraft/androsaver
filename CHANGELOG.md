@@ -19,6 +19,17 @@
 
 ### Changed
 
+- 2026-12-07: Imported psysuals upstream `main` `1f9cfd8` (v3.25.0) into
+  `psysuals/` as a squashed subtree from `d8ddfee`.
+- 2026-12-07: Tunnel is rebuilt as in psysuals 3.25, because it sometimes
+  seemed to run backwards. Rings, twisting side lines, colour bands and shards
+  are now fixed along the tube's path and the camera only travels forward at
+  a smoothed speed that bass and mids raise; the tube no longer swells with
+  the music. Beats add a short surge and a light pulse that rushes towards the
+  viewer, and frames are fully repainted instead of leaving trails.
+- 2026-12-07: ChromaWeave, MandalaLoom and PrismTide draw their field at no
+  more than 1920x1080 pixels and scale it up smoothly on larger screens, so a 4K TV
+  shades a quarter of the pixels per frame.
 - 2026-12-07: Imported psysuals upstream `main` `d8ddfee` (v3.24.0) into
   `psysuals/` as a squashed subtree from `40711a5`.
 - 2026-12-07: Ported the psysuals 3.24 effect changes. Yantra slows to about

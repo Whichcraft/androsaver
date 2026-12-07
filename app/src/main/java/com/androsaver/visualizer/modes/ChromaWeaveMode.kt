@@ -6,6 +6,8 @@ import com.androsaver.visualizer.GLDraw
 /** Eightfold iridescent weave; same field equations as upstream ChromaWeave. */
 class ChromaWeaveMode : FullscreenEffectMode() {
     override val name = "ChromaWeave"
+    // Upstream AnalyticField.MAX_GL_PIXELS: larger screens draw a 1080p field and upscale it.
+    override val maxFieldPixels = 1920 * 1080
     private var time = 0f
     // Accumulated weave phase; total time times the live mid level flickered after minutes.
     private var weave = 0f

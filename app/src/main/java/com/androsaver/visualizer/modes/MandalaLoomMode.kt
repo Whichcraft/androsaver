@@ -19,6 +19,8 @@ import kotlin.math.pow
  */
 class MandalaLoomMode : FullscreenEffectMode() {
     override val name = "MandalaLoom"
+    // Upstream AnalyticField.MAX_GL_PIXELS: larger screens draw a 1080p field and upscale it.
+    override val maxFieldPixels = 1920 * 1080
 
     internal companion object {
         val RING_START = ln(0.12f)     // depth where a beat ring is launched

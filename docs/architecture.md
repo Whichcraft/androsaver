@@ -23,7 +23,7 @@
 ### Upstream visualizer source
 
 `psysuals/` is a Git subtree imported from the upstream psysuals repository.
-The source tracks main `d8ddfee` (v3.24.0). Both registries contain 37
+The source tracks main `1f9cfd8` (v3.25.0). Both registries contain 37
 effects; Morphogenesis, Mandelbox and Mycelium are removed.
 `EffectDynamics` provides elapsed time, separate motion/light smoothing and
 saved profiles; `HyperbolicMesh` builds connected sphere geometry;
@@ -84,7 +84,7 @@ See `docs/image-sources.md` for detailed auth patterns.
 | `CubeMode.kt` | Cube | Nested wireframe cubes + 2 orbiting satellite cubes (additive-blend trails) |
 | `TriFluxMode.kt` | TriFlux | Antialiased triangle mosaic with beat-edge activation and substepped springs |
 | `LissajousMode.kt` | Lissajous | 3D trefoil knot with neon glow; treble brightens glow |
-| `TunnelMode.kt` | Tunnel | First-person tunnel; slow camera curvature, stable ring stars and bounded elapsed-time triangle spawning |
+| `TunnelMode.kt` | Tunnel | First-person ride through a world-fixed curving tube; forward-only smoothed camera speed, beat surge and light pulse |
 | `CorridorMode.kt` | Corridor | First-person ride down a solid neon corridor with beat pulses |
 | `NovaMode.kt` | Nova | 7-fold mirror kaleidoscope waveform |
 | `SpiralMode.kt` | Spiral | 6-arm neon helix vortex |

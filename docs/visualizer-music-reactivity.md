@@ -76,7 +76,7 @@ Two fitted wireframe cubes and two independent satellites. Smoothed audio drives
 
 ## Tunnel
 
-A gently curved first-person tunnel. Camera curvature is independent of audio; smoothed audio adjusts slow travel. Rings retain stable star identities through depth sorting and triangles spawn using bounded elapsed-time credit.
+A first-person ride through a curving neon tube. Rings, twisting side lines, colour bands and shards are fixed along the tube's world path and the camera only moves forward at a smoothed speed (bass and mids raise it; it never drops below the base speed), so the tube cannot read as running backwards. Audio never changes the tube's size. Beats add a short surge and a light pulse that rushes towards the viewer; treble adds shard and gate sparkle. Frames are fully repainted.
 
 ## Lissajous
 

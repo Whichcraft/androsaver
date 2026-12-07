@@ -19,6 +19,8 @@ import kotlin.math.pow
  */
 class PrismTideMode : FullscreenEffectMode() {
     override val name = "PrismTide"
+    // Upstream AnalyticField.MAX_GL_PIXELS: larger screens draw a 1080p field and upscale it.
+    override val maxFieldPixels = 1920 * 1080
 
     internal companion object {
         // Every drift frequency in the shader is a multiple of 1/20, so wrapping here is seamless.

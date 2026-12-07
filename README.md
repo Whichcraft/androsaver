@@ -49,7 +49,7 @@ buffers are cleared on effect changes.
 - **Runtime hardening** — recent backports also improved resize safety, GL/audio lifecycle handling, small-display safety, isolated random state, and per-mode viewport handling. Synapse now grows, sheds, and wanders live nodes; high-energy Cube/Tunnel/Corridor motion scales with display size.
 - **Static image mode** — choose a local or configured-source image, with independent portrait and landscape behavior settings.
 - **Adaptive unused-space background** — fitted and centered images can use an automatically derived subdued color gradient, with a manual RGB color picker fallback.
-- **psysuals integration** — the upstream source is maintained as a Git subtree at `psysuals/`, pinned to upstream main `d8ddfee` (v3.24.0) while Android-applicable fixes are backported to Kotlin. The Android port follows the upstream FFT-driven effect response, Tunnel camera tracking, Chromatic ring cap, Spiral FFT/beat response, and Persistence fourth-coordinate rotation; desktop-only Python adapters remain in the subtree.
+- **psysuals integration** — the upstream source is maintained as a Git subtree at `psysuals/`, pinned to upstream main `1f9cfd8` (v3.25.0) while Android-applicable fixes are backported to Kotlin. The Android port follows the upstream FFT-driven effect response, Tunnel camera tracking, Chromatic ring cap, Spiral FFT/beat response, and Persistence fourth-coordinate rotation; desktop-only Python adapters remain in the subtree.
 
 ## What's New in v2.2
 
@@ -457,7 +457,7 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | **Cube** | Fitted dual cubes and satellites with smoothed angular motion and light accents |
 | **TriFlux** ✨ | Antialiased triangle mosaic with two rainbow sweeps; a beat edge activates a fitted foreground tile, which returns through elapsed-time spring motion |
 | **Lissajous** | Stable 3:2:5 knot with time-sampled trails and smooth bounded motion |
-| **Tunnel** | Gentle audio-independent camera curvature and stable ring stars |
+| **Tunnel** | Forward-only ride through a curving neon tube; bass and mids raise the speed, beats send a light pulse towards the viewer |
 | **Corridor** ✨ | First-person ride down a solid neon corridor — perspective walls, neon ribs and gates, wall light bars that follow the spectrum; bass drives speed; every beat sends a pulse of light down the corridor |
 | **Nova** | Waveform kaleidoscope with 7-fold mirror symmetry across 4 spinning layers |
 | **Spiral** | Neon helix vortex with 6 arms, audio-reactive radius breathing, cross-ring connections |

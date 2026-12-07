@@ -3,8 +3,8 @@
 ## Current reference and registry
 
 The `psysuals/` subtree matches upstream main
-`d8ddfeeb43295cde47e92d3a4985bc83a12457b0` (v3.24.0), imported from
-`40711a5` with the squash-subtree workflow. It is reference source, not an
+`1f9cfd83cd3e62e7083ebb1827fb2ed8a36ccba7` (v3.25.0), imported from
+`d8ddfee` with the squash-subtree workflow. It is reference source, not an
 Android runtime dependency. Importing Python does not update Kotlin effects.
 
 The Android registry contains 37 modes in upstream order. Mycelium was removed
@@ -14,6 +14,23 @@ Lanterns, MandalaLoom and PrismTide follow ChromaWeave; Spectrum and Waterfall
 remain last. Android effect preferences are name-based, so the upstream
 index-based settings migration is not needed, and `VisualizerSelection` adds
 newly known modes to a saved selection.
+
+## psysuals 3.25 ports
+
+- `TunnelMode` is rebuilt as upstream: rings every 0.5 world units, side lines
+  twisting with the ring index, colour bands and shards all sit at fixed path
+  positions, and the camera looks along the path tangent and only moves
+  forward at a smoothed speed between 1.5 and 3.6 units per second. Beats add
+  a surge and a light pulse closing on the viewer; frames are fully repainted.
+  Path distance is a `Double` so long sessions keep ring positions precise.
+  pygame stroke widths are drawn as concentric one-pixel outlines.
+- `FullscreenEffectMode.maxFieldPixels` mirrors `AnalyticField.MAX_GL_PIXELS`:
+  ChromaWeave, MandalaLoom and PrismTide fill at most a 1920x1080 offscreen
+  texture that is stretched over larger screens with linear filtering (a 4K
+  TV draws a quarter of the pixels). If the framebuffer cannot be created the
+  mode falls back to the full-size draw. Android has no frame governor, so the
+  upstream `quality_scale` coupling (also added to Phason and Ferrofluid) has
+  no Android equivalent and those two stay at full resolution.
 
 ## psysuals 3.24 ports
 
@@ -102,8 +119,8 @@ while drawing.
   at 1080p; its 4K output does not imply full-4K simulation.
 - Ferrofluid's peaks bounce on a spring driven by the beats and its skin
   carries a full spectrum instead of a single hue.
-- Tunnel's ride speed, tube width and winding follow the music, with a beat
-  kick that surges and settles.
+- Tunnel's ride speed and winding follow the music, with a beat kick that
+  surges and settles (superseded by the 3.25 rebuild).
 - Phason's wave directions and swell drift with the music; Tesseract keeps a
   bounded geometry trail like Cube.
 - Persistence pulses its solids with the music and cycles its colours faster.
