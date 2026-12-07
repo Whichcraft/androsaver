@@ -1,5 +1,9 @@
 # Mycelium — rebuild as a pulsing mycelial network
 
+> **Superseded 2026-12-07:** the Mycelium mode was removed from psysuals
+> (see CHANGELOG.md, 3.24.0). This plan and its task status are kept as
+> history only; do not execute it.
+
 Branch `dev`. Started 2026-11-12. The previous maintainability plan (cards
 R01–R05) now lives in [docs/plans/2026-11-11-maintainability.md](docs/plans/2026-11-11-maintainability.md);
 its execution status stays in [TODO.md](TODO.md). This file is the single

@@ -7,10 +7,10 @@ new visual experience to the collection, with its own silhouette, colour logic
 and movement.
 
 This guide draws on the established effect collection, including the stronger
-Hyperbolic bass response. Proposed directions below remain proposals; the
-ChromaWeave and Mycelium briefs record the implemented modes; Horizon, a
-spectrum landscape, and Caustics and Lanterns are implemented and
-described in EFFECTS.md.
+Hyperbolic bass response. Proposed directions below remain proposals unless
+marked otherwise; the ChromaWeave brief records an implemented mode; Horizon,
+a spectrum landscape, Caustics, Lanterns, Mandala Loom and Prism Tide are
+implemented and described in EFFECTS.md.
 See [EFFECTS.md](EFFECTS.md) for current behaviour and
 [ARCHITECTURE.md](ARCHITECTURE.md) for implementation contracts.
 
@@ -26,7 +26,7 @@ then develop a new relationship between form, colour and music.
 | Tunnel, Corridor | Repeated frames and perspective establish a convincing journey through space. | Let colours and local events travel through depth while the camera follows a smooth path. |
 | Plasma, Phason, Cymatica | Overlapping fields generate intricate patterns from a small set of coherent rules. | Use interference, nodal boundaries and slowly changing phase relationships to create apparent complexity. |
 | LiquidLight, Ferrofluid, SlimeMold | Flow, surface lighting and persistent trails give colour a material quality. | Make colour behave like dye, iridescent liquid or a growing chemical trace. |
-| Branches, Mycelium, Synapse, Butterflies | Growth, propagation and interacting agents create events that can be followed over time. | Give luminous organisms or networks a visible life cycle and local musical responses. |
+| Branches, Synapse, Butterflies | Growth, propagation and interacting agents create events that can be followed over time. | Give luminous organisms or networks a visible life cycle and local musical responses. |
 | FlowField, Magnetar, Fireworks | Many small elements become coherent when they share fields, forces or origins. | Make particles reveal an invisible structure, with controlled bursts that briefly disturb it. |
 | Hyperbolic, TriFlux, Lattice | Repeated cells create a stable reference against which local movement becomes obvious. | Send pressure, light and colour through a surface whose cells respond individually. |
 | Aurora, Bubbles, Chromatic, Heartbeat | Layered curtains, translucent bodies and expanding ripples give light a spatial rhythm. | Build broad atmosphere around readable pulses, overlaps and prismatic boundaries. |
@@ -113,7 +113,7 @@ are starting points; each effect should choose roles that suit its identity.
 | --- | --- | --- |
 | Bass energy | Weight and pressure: lift, swell, expansion or a stronger flow. | Hyperbolic facets; LiquidLight vortices; Heartbeat rings. |
 | Beat onset | A local event with a clear start and release. | TriFlux activation; Chromatic droplets; Synapse cascades. |
-| Mids | Continuing development: twist, travel, branching or colour-boundary motion. | Mycelium's swirl; Hyperbolic's travelling waves and rotation. |
+| Mids | Continuing development: twist, travel, branching or colour-boundary motion. | Hyperbolic's travelling waves and rotation. |
 | Treble | Fine light and texture: edge shimmer, reflections, sparks or small ripples. | Ferrofluid reflections; Corridor sparks; Hyperbolic edges. |
 | Waveform / FFT detail | Shape or spatial distribution that follows the sound. | Nova's waveform symmetry; Spectrum and Waterfall. |
 
@@ -141,7 +141,7 @@ These are proposals, not existing or scheduled effects.
   and Ferrofluid's surface lighting. Layer translucent petals around a dark core;
   bass opens successive rings, mids move interference bands across them and
   treble adds cyan or gold edge reflections.
-- **Opal Reef:** build on Mycelium's growth, SlimeMold's connected traces and
+- **Opal Reef:** build on Branches' growth, SlimeMold's connected traces and
   LiquidLight's circulation. Branching coral-like forms carry violet-to-turquoise
   currents; beats release bounded luminous spores that briefly colour nearby flow.
 - **Spectral Cathedral:** develop Tunnel's depth and Lattice's structural rhythm
@@ -155,6 +155,31 @@ These are proposals, not existing or scheduled effects.
 - **Neural Aurora:** connect Synapse's travelling signals with Aurora's broad
   ribbons. Visible pulses move between branching curtains; each arrival briefly
   changes local thickness and colour before the curtain returns to its slow flow.
+
+Two further directions, now implemented as Mandala Loom and Prism Tide (see
+EFFECTS.md), reuse ChromaWeave's engine: one analytic fullscreen
+shader with a matching tiled NumPy fallback, angular folding into symmetric
+wedges, three layered domain-warped fields, thin `exp(-k·f²)` threads over soft
+halos, and a `1 - exp(-colour)` tone curve.
+
+- **Mandala Loom:** a slow tunnel of woven rings. Change ChromaWeave's flat
+  radius to a log-polar depth coordinate, so the weave becomes concentric bands
+  that travel steadily towards the viewer, with a sixfold rather than eightfold
+  fold. Each band has its own thread phase, so successive rings visibly
+  interlace instead of repeating. Bass pushes a brighter ring outward from the
+  centre, mids set the travel speed and twist of the bands, and treble adds
+  cyan sparkle on the crossings. Colour moves from deep indigo at the core to
+  gold at the rim, with hue tied to depth. The extra cost over ChromaWeave is
+  one log and one fract per layer.
+- **Prism Tide:** caustic light on a slow sea. Drop the angular fold and
+  instead tile the plane with three gently drifting, domain-warped wave
+  fields, one per RGB channel and each slightly offset, so the threads split
+  into separate red, green and blue seams wherever they cross (chromatic
+  dispersion). Halos become wide, dim swells. Bass deepens and slows the
+  swell, mids shift the offset between the channels so the dispersion opens
+  and closes with the music, and treble adds sparkles along the brightest
+  seams. It reads as horizontal rather than radial, a calm, wide counterpart
+  to ChromaWeave's mandala, and costs about the same per pixel.
 
 Each proposal should earn its place through its own behaviour. Describe what
 changes over thirty seconds, what a beat does and what distinguishes its colour
@@ -182,43 +207,10 @@ relationships from the reference effects.
   the TV profile strengthens accents while retaining gentle global motion.
 - **Proof:** render silence, a short kick, isolated mids/treble and sustained
   audio; inspect both CPU/GPU output, colour separation and centre contrast.
-  Desktop uses a full-size fragment shader or row-tiled NumPy fallback with
-  a 640x360-equivalent sample budget and smooth scaling. Android's separate
+  Desktop uses a full-size fragment shader or a parallel row-tiled NumPy
+  fallback (the shared field engine) with a 512x288-equivalent sample budget
+  and smooth scaling. Android's separate
   full-resolution GLES2 counterpart follows the same field equations.
-
-### Mycelium — implemented brief
-
-- **Identity:** a bioluminescent hyphal colony. Three fruiting bodies on a
-  deep indigo ground grow an organic violet-magenta web that curves, branches
-  and tapers, while cyan light packets travel the filaments and hand over to
-  another filament at the junctions; amber spores drift and take root.
-- **References:** Branches' recursive taper, Synapse's travelling signals and
-  Chromatic's separated bright accents, grown as one persistent network
-  instead of a sampled mesh.
-- **Colour:** dominant violet-magenta filaments inside a narrow hue band that
-  drifts slowly; cyan-white packets are the only cool accent and amber
-  sparks and spores are rare warm highlights. Filaments fade with age, the
-  ground stays near-black indigo and only packets and body cores reach
-  near-white. A restrained substrate bloom supports the web instead of
-  covering it.
-- **Movement:** filaments grow outward from the bodies along a drifting field
-  with a tangential swirl, paced per tip so the colony renews itself instead
-  of churning; packets hand over at junctions and sometimes branch; spores
-  drift with the field. The colony keeps a slow heartbeat of its own, so
-  light travels even in silence.
-- **Music:** bass (beat) lengthens the growth step, lights the bodies, sends
-  a packet wave out of every body, sheds spores and rings the bodies; mids
-  raise the swirl, the branching probability and the packet speed; treble
-  adds tip sparks, spore release and shimmer. Onsets release and ring, with
-  bounded populations and a cooldown.
-- **Composition:** the three bodies anchor the eye, the web grows away from
-  them with filaments tapering from thick at the bodies to fine at the
-  frontier, and the packet traffic keeps a clear direction of reading on a
-  laptop and from across a room.
-- **Proof:** render silence, a short kick, mid-only and treble-only input and
-  sustained full-band audio; inspect the frame time at 1920x1080 and
-  3840x2160, the bounded filament, tip, packet and spore populations, the
-  connected share of the alive nodes and the tapering of the drawn widths.
 
 Describe a proposed effect using this short template:
 

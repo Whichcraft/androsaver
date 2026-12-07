@@ -29,8 +29,9 @@ class HorizonTests(unittest.TestCase):
 
     def test_registry_places_horizon_before_the_diagnostic_pair(self):
         names = [name for name, _ in MODES]
-        self.assertEqual(names[-5:], ['Horizon', 'Caustics', 'Lanterns', 'Spectrum', 'Waterfall'])
-        self.assertEqual(names.index('Horizon'), 31)
+        self.assertEqual(names[-7:], ['Horizon', 'Caustics', 'Lanterns', 'MandalaLoom', 'PrismTide',
+                                      'Spectrum', 'Waterfall'])
+        self.assertEqual(names.index('Horizon'), 30)
 
     def test_silence_still_shows_a_travelling_landscape(self):
         effect = self.host.create(Horizon)

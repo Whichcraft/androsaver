@@ -1,0 +1,105 @@
+"""Shared engine for analytic fullscreen field effects.
+
+An effect built on this engine is one fragment shader plus a NumPy function
+that evaluates the same field on the CPU. With a GL renderer the shader draws
+every output pixel; without one, the field is sampled on a bounded grid in
+parallel row tiles and smoothly scaled to the output. ChromaWeave, Mandala
+Loom and Prism Tide use it.
+
+Subclasses set FRAGMENT_SHADER and CPU_FIELD (a staticmethod taking x, y and
+the uniforms and returning uint8 RGB rows) and implement _advance(beat),
+which updates the effect's state and returns the shader uniforms.
+"""
+import math
+import os
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+import pygame
+
+from .base import Effect
+from .gl_field import FullscreenField
+
+
+# NumPy releases the GIL inside its ufuncs, so row tiles of the CPU fallback
+# run in parallel. One pool is shared by every field effect.
+_WORKERS = max(1, min(8, (os.cpu_count() or 1) - 1))
+_POOL = None
+
+
+def _pool():
+    global _POOL
+    if _POOL is None:
+        _POOL = ThreadPoolExecutor(max_workers=_WORKERS, thread_name_prefix="field")
+    return _POOL
+
+
+class AnalyticField(Effect):
+    IS_GL = True
+    TIME_BASED = True
+    CONTINUOUS_QUALITY = True
+    RES_DIV = 1
+    # CPU fallback sample budget. Fields are smooth and are upscaled with
+    # smoothscale, so 512x288 keeps their look at a modest cost.
+    MAX_CPU_PIXELS = 512 * 288
+    FRAGMENT_SHADER = None
+    CPU_FIELD = None
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._gl_field = FullscreenField(self.FRAGMENT_SHADER)
+        self._surface = self._scaled = None
+        self._x = self._y = None
+
+    def _advance(self, beat):
+        raise NotImplementedError
+
+    def _draw(self, surf, waveform, fft, beat, tick):
+        uniforms = self._advance(beat)
+        uniforms['u_resolution'] = tuple(map(float, surf.get_size()))
+        if self._gl_field.available(self.renderer):
+            self._gl_field.render(self.renderer, uniforms)
+            return
+        width, height, _ = self._render_size()
+        # CPU-only safety budget; the analytic GPU field stays full resolution.
+        # Apply quality below this cap too, so the governor can recover FPS.
+        budget_scale = min(1., math.sqrt(self.MAX_CPU_PIXELS /
+                                        (self.frame.width*self.frame.height)))
+        width, height = max(1, int(width*budget_scale)), max(1, int(height*budget_scale))
+        if self._surface is None or self._surface.get_size() != (width, height):
+            self._surface = pygame.Surface((width, height))
+            self._x = (2.*(np.arange(width, dtype=np.float32)+.5)-width)/height
+            self._y = (height-2.*(np.arange(height, dtype=np.float32)+.5))/height
+        # Tiles are computed in parallel, then written in order on this thread.
+        tile = max(8, -(-height // min(_WORKERS, 4)))
+        starts = range(0, height, tile)
+        x = self._x[None, :]
+        field = self.CPU_FIELD
+        jobs = [_pool().submit(field, x, self._y[first:first+tile, None], uniforms)
+                for first in starts]
+        pixels = pygame.surfarray.pixels3d(self._surface)
+        try:
+            for first, job in zip(starts, jobs):
+                colours = job.result()
+                pixels[:, first:first+colours.shape[0]] = colours.transpose(1, 0, 2)
+        finally:
+            del pixels
+        if (width, height) == surf.get_size():
+            surf.blit(self._surface, (0, 0))
+        else:
+            if self._scaled is None or self._scaled.get_size() != surf.get_size():
+                self._scaled = pygame.Surface(surf.get_size())
+            pygame.transform.smoothscale(self._surface, surf.get_size(), self._scaled)
+            surf.blit(self._scaled, (0, 0))
+
+    def _draw_frame(self, width, height, waveform, fft, beat, tick, renderer=None):
+        renderer = renderer or self.renderer
+        if not self._gl_field.available(renderer):
+            return super()._draw_frame(width, height, waveform, fft, beat, tick, renderer)
+        uniforms = self._advance(beat)
+        uniforms['u_resolution'] = (float(width), float(height))
+        return self._gl_field.draw_frame(renderer, width, height, uniforms)
+
+    def release(self):
+        super().release()
+        self._surface = self._scaled = self._x = self._y = None

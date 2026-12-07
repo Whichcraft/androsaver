@@ -29,6 +29,7 @@ from effects.mobius import Mobius
 from effects.synapse import Synapse
 from effects.triflux import Attractor
 from effects.tunnel import Tunnel
+from effects.yantra import Yantra
 from psysualizer import VisualizerApp
 from core.display_manager import DisplayManager
 import settings
@@ -509,9 +510,79 @@ class VisualResponseTests(unittest.TestCase):
             self.host.mid=self.host.treble=6. if tick%2 else 0.
             self.draw(effect,6. if tick%2 else 0.,tick)
             current=np.array([effect.rx,effect.ry,effect.rz,effect.orb_angle])
-            self.assertLess(np.max(np.abs(current-previous)),.012)
-            self.assertLessEqual(effect.scale,1.10)
-            self.assertGreaterEqual(effect.scale,1.)
+            # Rotation velocity caps (.08/.08/.05) plus the beat-driven orbit.
+            self.assertLessEqual(np.max(np.abs(current-previous)),.0921)
+            self.assertLessEqual(effect.scale,1.25)
+            self.assertGreaterEqual(effect.scale,.5)
+
+    def test_ferrofluid_spikes_move_without_a_threshold_and_faster_with_music(self):
+        old=(self.host.mid,self.host.treble)
+        try:
+            rates={}
+            for label,level,beat in (('quiet',.02,.02),('loud',.8,.9)):
+                self.host.mid=self.host.treble=level
+                effect=self.host.create(Ferrofluid)
+                for tick in range(60):
+                    effect._advance_state(beat)
+                start=effect._spike_time
+                for tick in range(60):
+                    effect._advance_state(beat)
+                rates[label]=effect._spike_time-start
+            self.assertGreater(rates['quiet'],.5)
+            self.assertGreater(rates['loud'],rates['quiet']*1.5)
+            # A small beat rise gives a small kick, not nothing.
+            effect=self.host.create(Ferrofluid)
+            for tick in range(30):
+                effect._advance_state(0.)
+            effect._advance_state(.3)
+            self.assertGreater(effect._bounce_vel,0.)
+        finally:
+            self.host.mid,self.host.treble=old
+
+    def test_liquidlight_never_reaches_full_brightness(self):
+        effect=self.host.create(LiquidLight)
+        surface=pygame.Surface((320,240))
+        for tick in range(600):
+            surface.fill((0,0,0))
+            self.draw(effect,1. if tick%30==0 else .2,tick,surface)
+        pixels=pygame.surfarray.array3d(surface)
+        self.assertLessEqual(int(pixels.max()),int(255*effect.MAX_GLOW)+1)
+        self.assertGreater(int(pixels.max()),60)
+
+    def test_yantra_slows_in_silence_and_keeps_its_speed_with_music(self):
+        old=self.host.is_silent
+        try:
+            travelled={}
+            for silent in (False,True):
+                self.host.is_silent=silent
+                effect=self.host.create(Yantra)
+                for tick in range(120):
+                    self.draw(effect,.3,tick)
+                start=list(effect.rot)
+                for tick in range(120,240):
+                    self.draw(effect,.3,tick)
+                travelled[silent]=sum(abs(r-s) for r,s in zip(effect.rot,start))
+                if not silent:
+                    self.assertAlmostEqual(effect.speed,1.)
+            self.assertLess(travelled[True],travelled[False]*.4)
+        finally:
+            self.host.is_silent=old
+
+    def test_cube_bumps_on_a_beat_and_settles(self):
+        effect=self.host.create(Cube)
+        self.host.mid=self.host.treble=0.
+        for tick in range(60):
+            self.draw(effect,0.,tick)
+        rest=effect.scale
+        beat,peak=1.2,rest
+        for tick in range(60,90):
+            self.draw(effect,beat,tick)
+            beat*=.9
+            peak=max(peak,effect.scale)
+        self.assertGreater(peak-rest,.1)
+        for tick in range(90,180):
+            self.draw(effect,0.,tick)
+        self.assertLess(abs(effect.scale-rest),.01)
 
     def test_profile_settings_validate_and_cli_can_override(self):
         self.assertEqual(settings._normalise({'visual_profile': 'tv'})['visual_profile'], 'tv')

@@ -33,6 +33,7 @@ class Horizon(Effect):
     VALLEY   = 1.3      # half width of the flat valley, in world units
     HORIZON  = 0.50     # horizon height as a fraction of the frame
     N_STARS  = 110
+    RIDE_SPEED = 1.15   # travel speed multiplier (raised 15 % in 2026-12)
     _SKY_BANDS = 20
 
     def __init__(self, **kwargs):
@@ -128,7 +129,7 @@ class Horizon(Effect):
 
         self._clock += step
         self.hue = (self.hue + (0.0006 + mid * 0.0010) * step) % 1.0
-        self.time += (0.028 + bass * 0.035 + mid * 0.02) * step * motion_scale
+        self.time += (0.028 + bass * 0.035 + mid * 0.02) * self.RIDE_SPEED * step * motion_scale
         self._update_spectrum(fft)
 
         horizon_y = int(H * self.HORIZON)

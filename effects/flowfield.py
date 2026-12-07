@@ -1,4 +1,4 @@
-"""FlowField — 8 000+ particles surfing a continuously-evolving noise field.
+"""FlowField — 25 000 particles surfing a continuously-evolving noise field.
 
 Particles ride a multi-layered noise field and paint vivid rainbow trails.
 Optimized for high particle count and high frame rates using NumPy surfarray vectorisation.
@@ -16,16 +16,21 @@ class FlowField(Effect):
     TRAIL_ALPHA = 0 # we manage the surface
     _RESEED = 0.003 # share of particles re-seeded per frame
     RES_DIV = 3 # 2 levels faster than default 1
+    # Internal trail height on every display (1080p / 3). Particles are one
+    # internal pixel, so this keeps their on-screen size and density the
+    # same on laptops, 1440p and 4K TVs, and the cost at the 1080p level.
+    _INTERNAL_HEIGHT = 360
+    # Particles per internal pixel, as at 1080p (25 000 on 640x360).
+    _DENSITY = 25000 / (640 * 360)
+    _MAX_PARTICLES = 40000
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self._rng = self.rng
         W, H, RD = self._render_size()
         self._scaled = pygame.Surface((self.frame.width, self.frame.height))
-        # Scale particle count dynamically based on screen area.
-        # Baseline: 25000 particles for a 1920x1080 (1080p) screen.
-        area = self.frame.width * self.frame.height
-        self._n = int(max(8000, min(100000, 25000 * area / (1920 * 1080))))
+        # Particle count follows the internal trail area, not the display.
+        self._n = int(max(8000, min(self._MAX_PARTICLES, self._DENSITY * W * H)))
         if self.options.low_spec:
             self._n = max(4000, self._n // 2)
         self._allocate_particles(self._n, W, H)
@@ -57,10 +62,22 @@ class FlowField(Effect):
     def adjust_particles(self, delta=2000):
         """Add or remove particles in fixed steps for interactive tuning."""
         minimum = 4000 if self.options.low_spec else 8000
-        target = max(minimum, min(100000, self._n + int(delta)))
+        target = max(minimum, min(self._MAX_PARTICLES, self._n + int(delta)))
         if target != self._n:
             W, H, _ = self._render_size()
             self._allocate_particles(target, W, H)
+
+    def _render_div(self) -> int:
+        """Divisor that keeps the internal trail near _INTERNAL_HEIGHT.
+
+        The shared default renders at full resolution on large displays,
+        which made FlowField's per-pixel trail work grow with the screen.
+        The quality governor can still lower the resolution further.
+        """
+        short = min(self.frame.width, self.frame.height)
+        div = max(self.RES_DIV, round(short / self._INTERNAL_HEIGHT))
+        quality_scale = max(0.5, min(1.0, float(self.frame.quality_scale)))
+        return max(1, min(8, max(div, int(math.ceil(div / quality_scale)))))
 
     def _field_angles(self, bass):
         x, y, t = self._px, self._py, self._t

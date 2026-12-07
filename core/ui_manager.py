@@ -22,6 +22,11 @@ class HUDState:
     preset_name: str | None
 
 
+# Settings pane rows: effect_gain, bg_alpha, transition, overlay switch.
+PANE_ITEMS = 4
+PANE_OVERLAY = 3
+
+
 class UIManager:
     def __init__(self, width=1280):
         self._last_width = 0
@@ -88,9 +93,10 @@ class UIManager:
             color = (255, 255, 100) if is_selected else (140, 140, 140)
             target.blit(self.font.render(label, True, color), (40, y))
 
-    def draw_pane(self, target: pygame.Surface, effect_gain: float, bg_alpha: int, cf_frames: float) -> None:
+    def draw_pane(self, target: pygame.Surface, effect_gain: float, bg_alpha: int, cf_frames: float,
+                  show_overlay: bool | None = None) -> None:
         self._check_resize(target)
-        panel_w, panel_h = 240, 160
+        panel_w, panel_h = 240, 30 + PANE_ITEMS * 42
         px = target.get_width() - panel_w - 12
         py = 50
         # Pane background (could be cached too, but it's small)
@@ -119,6 +125,19 @@ class UIManager:
             pygame.draw.rect(target, (50, 50, 50), (px + 10, y + 16, bar_total, 6))
             if bar_w > 0:
                 pygame.draw.rect(target, color, (px + 10, y + 16, bar_w, 6))
+        # On/off switch for the top-left status overlay.
+        if show_overlay is not None:
+            i = PANE_OVERLAY
+            y = py + 30 + i * 42
+            selected = i == self.pane_sel
+            color = (255, 255, 100) if selected else (150, 150, 150)
+            marker = ">> " if selected else "   "
+            state = "on" if show_overlay else "off"
+            target.blit(self.font_s.render(f"{marker}overlay: {state}  (</>)", True, color), (px + 10, y))
+            track = pygame.Rect(px + 10, y + 16, 28, 10)
+            pygame.draw.rect(target, (60, 140, 60) if show_overlay else (60, 60, 60), track, border_radius=5)
+            knob_x = track.right - 9 if show_overlay else track.left + 1
+            pygame.draw.rect(target, color, (knob_x, track.top + 1, 8, 8), border_radius=4)
 
     def draw_multiband_bars(self, target: pygame.Surface, beat_val: float, mid_val: float, treble_val: float) -> None:
         self._check_resize(target)

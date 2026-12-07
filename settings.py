@@ -13,6 +13,9 @@ _DEFAULTS = {
     "mode_idx": 0,
     "display_idx": 0,
     "show_hud": True,
+    # Top-left status text (FPS, mode, BPM, input). Off by default; the
+    # Settings pane switches it. The audio bars follow show_hud as before.
+    "show_overlay": False,
     "hud_level": 2,
     "auto_gain": False,
     "bg_on": False,
@@ -59,7 +62,7 @@ def _normalise(data: object) -> dict:
         result["effect_gain"] = _DEFAULTS["effect_gain"]
     else:
         result["effect_gain"] = max(0.0, min(2.0, float(value)))
-    for key in ("show_hud", "auto_gain", "bg_on"):
+    for key in ("show_hud", "show_overlay", "auto_gain", "bg_on"):
         if not isinstance(result[key], bool):
             result[key] = _DEFAULTS[key]
     for key in ("mode_name", "bg_mode_name"):

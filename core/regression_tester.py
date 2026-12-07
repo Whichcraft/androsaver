@@ -34,7 +34,7 @@ def test_all_files_registered():
     unregistered = []
     for f in files:
         basename = os.path.basename(f)
-        if basename.startswith("__") or basename in ("base.py", "utils.py", "palette.py"):
+        if basename.startswith("__") or basename in ("base.py", "utils.py", "palette.py", "field_engine.py"):
             continue
             
         # Check if the class inside is registered

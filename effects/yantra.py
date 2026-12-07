@@ -19,6 +19,8 @@ class Yantra(Effect):
 
     N_RINGS  = 7
     N_SPOKES = 24
+    # Motion speed while the input is silent, relative to music playback.
+    SILENT_SPEED = 0.3
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -29,6 +31,7 @@ class Yantra(Effect):
         self.rvel = [signs[i] * (0.010 + i * 0.0030) for i in range(self.N_RINGS)]
         self.poff = [0.0] * self.N_RINGS
         self.pvel = [0.0] * self.N_RINGS
+        self.speed = 1.0
 
     def _ring_verts(self, i, r, cx, cy):
         n   = 3 + i
@@ -38,13 +41,18 @@ class Yantra(Effect):
                 for v in range(n)]
 
     def _draw(self, surf, waveform, fft, beat, tick):
-        self.hue  += 0.005
+        # Ease towards a slower pace in silence (about one second either
+        # way); with music the speed factor is 1 and motion is unchanged.
+        target = self.SILENT_SPEED if self.frame.is_silent else 1.0
+        self.speed += (target - self.speed) * 0.05
+        speed = self.speed
+        self.hue  += 0.005 * speed
         W, H = surf.get_size()
         bass = beat
         mid  = self.frame.mid
         high = self.frame.treble
         
-        self.time += 0.02 + mid * 0.05 + high * 0.03
+        self.time += (0.02 + mid * 0.05 + high * 0.03) * speed
 
         cx, cy  = W // 2, H // 2
         max_r   = min(W, H) * 0.46
@@ -62,11 +70,11 @@ class Yantra(Effect):
 
         for i in range(self.N_RINGS):
             e = min(bands[i], 1.0)
-            self.pvel[i] += bass * (0.24 + e * 0.12)
+            self.pvel[i] += bass * (0.24 + e * 0.12) * speed
             self.pvel[i] += -self.poff[i] * 0.22
             self.pvel[i] *= 0.65
             self.poff[i] += self.pvel[i]
-            self.rot[i]  += self.rvel[i] * (1.0 + e * 2.8 + bass * 1.2 + mid * 1.5)
+            self.rot[i]  += self.rvel[i] * (1.0 + e * 2.8 + bass * 1.2 + mid * 1.5) * speed
 
         all_verts = []
         for i in range(self.N_RINGS):

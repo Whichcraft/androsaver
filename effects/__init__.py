@@ -14,7 +14,6 @@ from .flowfield          import FlowField
 from .fireworks        import Fireworks
 from .aurora             import Aurora
 from .lattice            import Lattice
-from .mycelium    import Mycelium
 from .magnetar    import Magnetar
 from .slimemold   import SlimeMold
 from .mobius      import Mobius
@@ -32,6 +31,8 @@ from .chromaweave import ChromaWeave
 from .horizon import Horizon
 from .caustics import Caustics
 from .lanterns import Lanterns
+from .mandalaloom import MandalaLoom
+from .prismtide import PrismTide
 from .spectrum           import Bars
 from .waterfall   import GlowSquares
 
@@ -52,7 +53,6 @@ MODES = [
     ("Fireworks",   Fireworks),   # ←/→ only
     ("Aurora",      Aurora),      # ←/→ only
     ("Lattice",     Lattice),     # ←/→ only
-    ("Mycelium",    Mycelium),    # ←/→ only
     ("Magnetar",    Magnetar),    # ←/→ only
     ("SlimeMold",   SlimeMold),   # ←/→ only
     ("Mobius",      Mobius),      # ←/→ only
@@ -70,6 +70,8 @@ MODES = [
     ("Horizon",      Horizon),        # ←/→ only
     ("Caustics",     Caustics),       # ←/→ only
     ("Lanterns",     Lanterns),       # ←/→ only
+    ("MandalaLoom",  MandalaLoom),    # ←/→ only
+    ("PrismTide",    PrismTide),      # ←/→ only
     # ── Spectrum and Waterfall must always be the final two entries ──
     ("Spectrum",    Bars),        # ←/→ only — always second-to-last
     ("Waterfall",   GlowSquares), # ←/→ only — always last
@@ -79,8 +81,16 @@ MODES = [
 MODE_NAMES = [name for name, _ in MODES]
 # Registry order up to 3.22.0, before settings stored mode names. Files saved
 # without a name hold an index into this list.
-_NAMELESS_ORDER = [name for name in MODE_NAMES
-                   if name not in ("Horizon", "Caustics", "Lanterns")]
+_NAMELESS_ORDER = [
+    "Yantra", "Cube", "TriFlux", "Lissajous", "Tunnel", "Corridor", "Nova",
+    "Spiral", "Bubbles", "Plasma", "Branches", "Butterflies", "FlowField",
+    "Fireworks", "Aurora", "Lattice", "Mycelium", "Magnetar", "SlimeMold",
+    "Mobius", "Chromatic", "Persistence", "Synapse", "Heartbeat", "Hyperbolic",
+    "LiquidLight", "Cymatica", "Phason", "Tesseract", "Ferrofluid",
+    "ChromaWeave", "Spectrum", "Waterfall",
+]
+# Effects that were removed; saved selections of them fall back to mode 0.
+_REMOVED = frozenset({"Mycelium"})
 
 
 def resolve_mode(index, name=None):
@@ -89,11 +99,13 @@ def resolve_mode(index, name=None):
     Settings and presets store the mode name next to its index, so registry
     insertions no longer move the user to a different effect. Data saved
     without a name predates them and is mapped through the 3.22 order.
+    Removed effects resolve to mode 0.
     """
     if isinstance(name, str):
         if name in MODE_NAMES:
             return MODE_NAMES.index(name)
-        return index
+        return 0 if name in _REMOVED else index
     if isinstance(index, int) and 0 <= index < len(_NAMELESS_ORDER):
-        return MODE_NAMES.index(_NAMELESS_ORDER[index])
+        old = _NAMELESS_ORDER[index]
+        return MODE_NAMES.index(old) if old in MODE_NAMES else 0
     return index

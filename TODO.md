@@ -1208,3 +1208,28 @@ Open follow-ups:
 Verification: 233 unit tests, the visual regression fixture and the headless
 smoke test for all 33 effects pass. The desktop window itself was not
 inspected for these effects.
+
+## Cube restore, Yantra silence pace, Mycelium removal — 2026-12-07
+
+- [x] Restore Cube's beat bump from v1.4.2 on the current Effect API and draw
+  its satellites straight onto the frame, so they leave no grey trails.
+- [x] Slow Yantra to about 30 % speed in silence; keep its speed with music.
+- [x] Enlarge Tesseract to a common screen share for all three shapes,
+  depth-cue its edges and replace the stacked trail with sparse echoes.
+- [x] Keep FlowField's trail near 640x360 and its particle count near 25 000
+  on every display; large screens no longer render at full resolution.
+- [x] Tone-map LiquidLight (peak 70 %), make Ferrofluid spikes move
+  independently without a threshold, and parallelise ChromaWeave's CPU tiles.
+- [ ] Decide on the shared resolution rule in effects/base.py: _auto_res_div()
+  returns 1 from 1800 px height, overriding RES_DIV, so CPU effects such as
+  LiquidLight render at full 3072x1920 (about 370 ms per frame).
+- [x] Implement both ChromaWeave-engine proposals (Mandala Loom, Prism Tide)
+  on a shared field engine.
+- [x] Horizon travel 15 % faster; Settings-pane switch for the top-left status
+  overlay, off by default.
+- [x] Remove the Mycelium mode, its tests and its current-behaviour docs.
+  Saved Mycelium selections fall back to Yantra; the 3.22 nameless index
+  order stays mapped. M13-I1 above refers to the removed effect.
+
+Verification: full unit suite and the headless smoke test pass. The desktop
+window was not inspected for these changes.

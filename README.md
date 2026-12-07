@@ -2,10 +2,41 @@
 
 **Welcome to the super-duper greatest music visualizer ever made.** psysuals delivers uncompromising visual intensity and rock-solid performance. Whether you're blasting psytrance in a dark room or driving a multi-monitor stage setup, it is built to melt your mind with precision and style.
 
-![Version](https://img.shields.io/badge/version-3.23.0-orange)
+![Version](https://img.shields.io/badge/version-3.24.0-orange)
  ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
+
+## Version 3.24.0: new modes Mandala Loom and Prism Tide, status-overlay switch, and effect fixes
+
+**Mandala Loom** (`--mode 33`) is a slow tunnel of woven rings with sixfold
+symmetry that travel towards you; each beat launches a gold ring from the
+centre, mids speed up and twist the bands, treble sparkles on the crossings.
+**Prism Tide** (`--mode 34`) is caustic light on a slow sea whose seams split
+into red, green and blue lines; bass deepens the swell and mids open and close
+the colour split. Both use ChromaWeave's field engine, now shared in
+`effects/field_engine.py`, and run on the GPU with `-g` or on a parallel CPU
+fallback. Spectrum and Waterfall move to `--mode 35` and `36`.
+
+The **status overlay** (top-left FPS, mode, BPM and input text) is now
+**off by default** and has an on/off switch in the Settings pane (`Tab`, then
+`↑` / `↓` to the overlay row, `→` on, `←` off). The audio bars keep following
+`H` as before. **Horizon** travels 15 % faster.
+
+**Mycelium is removed.** Every later mode moves down one place:
+Magnetar is now `--mode 16`, ChromaWeave `29`, Horizon `30`, Caustics `31` and
+Lanterns `32`. Settings and presets saved
+with a mode name keep their effect; a saved Mycelium selection starts on
+Yantra instead. **Yantra** eases down to about 30 % speed while the input is
+silent and returns to its normal pace as soon as music plays. **Cube** bumps
+on every beat again and its satellite cubes no longer leave grey trails.
+**Tesseract** fills much more of the screen, shades its edges by 4-D depth and
+keeps only a few faint trail echoes, so lines no longer blur into each other.
+**FlowField** keeps its 1080p look and cost on 1440p, HiDPI laptop and 4K
+screens instead of rendering up to 100 000 particles at full resolution.
+**LiquidLight** is far less bright, **Ferrofluid's** spikes move independently
+and keep moving in quiet passages, and **ChromaWeave's** CPU fallback is about
+2.5 times faster.
 
 ## New modes: Caustics and Lanterns
 
@@ -101,21 +132,6 @@ indices move from 30/31 to 31/32; reselect/re-save numeric presets for those two
 modes. All earlier indices stay in place. The native Android counterpart is
 prepared separately and awaits the combined GitHub/device verification batch.
 
-## Rebuilt mode: Mycelium
-
-Mycelium is now a living hyphal network instead of a colony of wandering
-cores. Three fruiting bodies sit on a deep indigo ground and grow an organic
-violet web that curves, branches and tapers from thick at the bodies to fine
-at the frontier. Cyan light packets travel the filaments and hand over to
-another filament at the junctions, and amber spores drift through the scene
-and take root as new growth. Bass swells the growth and sends a packet wave
-out of every body, mids raise the swirl and the branching, treble adds sparks
-and spores; the colony keeps its light travelling even in silence.
-
-The mode keeps its place in the registry, so mode indices and saved presets
-stay valid. See [EFFECTS.md](EFFECTS.md#17-mycelium) for the current
-behaviour.
-
 ## Maintenance pass
 
 The desktop app delegates CLI parsing, input, audio response, transitions and
@@ -156,9 +172,11 @@ selection is saved on exit. Auto uses output width as a fallback (TV from 2560
 pixels), so choose a profile explicitly for a 4K laptop or 1080p TV.
 
 Laptop keeps camera motion gentle and uses a 22×14 Lattice grid. TV uses a 14×9
-grid and stronger light accents. Both retain slow geometry transitions. The fifteen
-retuned effects (Cube, TriFlux, Lissajous, Tunnel, Corridor, Plasma, Lattice, Mobius,
-Chromatic, Persistence, Synapse, Hyperbolic, Cymatica, Phason and Ferrofluid)
+grid and stronger light accents. Both retain slow geometry transitions. Cube is
+the exception: it bumps on every beat in both profiles. Twenty-one effects
+(Cube, TriFlux, Lissajous, Tunnel, Corridor, Plasma, Lattice, Mobius,
+Chromatic, Persistence, Synapse, Hyperbolic, Cymatica, Phason, Ferrofluid,
+ChromaWeave, Horizon, Caustics, Lanterns, MandalaLoom and PrismTide)
 use elapsed time for motion rather than render-frame counts. External hosts supply FrameContext.dt in seconds per frame; its default is
 1/60 and consumed motion steps remain capped at 0.1 seconds.
 
@@ -181,7 +199,7 @@ gradually rather than immediately dropping to half size.
 - **🏗️ Modular Object-Oriented Architecture** — Re-written from a monolithic script into a sleek, professional engine. Specialized `AudioEngine`, `DisplayManager`, and `UIManager` classes ensure a clean, maintainable, and high-performance foundation.
 - **🖥️ Ultimate Multi-Monitor "Span Mode"** — Gone are the days of fixed dual-screen limits. The app scales dynamically, spawning child processes for every monitor you own, with synchronized mode switching across the entire span.
 - **🔊 Resilient Audio Pipeline** — Tolerant audio capture with a no-input fallback, silence-aware idle motion, live device switching, and spectral-flux beat detection.
-- **⚖️ Built-in Benchmarking & Regression Checks** — Measure speed with `benchmarks.py`; the smoke test validates registry order and instantiates all 36 registered effects, with focused tests for audio timing, display lifecycle, and effect safety bounds.
+- **⚖️ Built-in Benchmarking & Regression Checks** — Measure speed with `benchmarks.py`; the smoke test validates registry order and instantiates all 37 registered effects, with focused tests for audio timing, display lifecycle, and effect safety bounds.
 
 ---
 
@@ -289,7 +307,7 @@ Run on low-spec/low-power systems (caps framerate to 30 FPS and scales down simu
 
 The app restores the last saved display index on startup. Use `--display N` to
 override that for a single launch. Use `--mode N` to select the starting effect
-by its zero-based index from the 36-effect registry (`0`–`35`).
+by its zero-based index from the 37-effect registry (`0`–`36`).
 
 ### Controls
 
@@ -298,7 +316,7 @@ by its zero-based index from the 36-effect registry (`0`–`35`).
 | `←` / `→` or `Space` or click | Cycle to previous / next mode (or adjust pane slider when pane is open) |
 | `↑` / `↓` | Increase / decrease effect intensity (or adjust FlowField particles by 2,000, or navigate pane sliders when pane is open) |
 | `1` – `9` | Jump to modes 1–9 |
-| `Tab` | Toggle real-time settings pane (effect gain, bg alpha, parameter-transition length) |
+| `Tab` | Toggle real-time settings pane (effect gain, bg alpha, parameter-transition length, status-overlay on/off; the overlay is off by default) |
 | `P` | Save current state as a preset |
 | `Shift+P` | Morph to the next saved preset over eight beats (or a short time fallback) |
 | `A` | Toggle auto-gain (auto-scales beat to current volume) · in span mode: cycle the shared secondary-display effect backward |
@@ -309,7 +327,7 @@ by its zero-based index from the 36-effect registry (`0`–`35`).
 | `Shift+M` | Toggle span mode — single monitor: one effect NOFRAME full-screen; multi-monitor: one child process per other display |
 | `D` | Open device picker (↑↓ navigate, Enter confirm, Esc cancel) · in span mode: cycle the shared secondary-display effect forward |
 | `F` | Toggle fullscreen (effects are rebuilt for the new display dimensions) |
-| `H` | Toggle HUD on / off |
+| `H` | Toggle HUD on / off (audio bars, plus the status overlay when it is switched on) |
 | `Shift+H` | Cycle HUD detail: full → minimal → off |
 | `Q` / `Esc` | Quit |
 
@@ -319,7 +337,7 @@ Changing modes with `←` / `→`, `Space`, number keys, or mouse click resets i
 
 Press `D` while running to open the interactive device picker. Use `↑`/`↓` to navigate the list of available input devices, `Enter` to switch, `Esc` to cancel. The active device is shown in the HUD at the top of the screen.
 
-If no input device is available at startup, psysuals stays open in silent mode instead of crashing. The HUD shows `no input` until a device is selected successfully.
+If no input device is available at startup, psysuals stays open in silent mode instead of crashing. The status overlay (when switched on in the Settings pane) shows `no input` until a device is selected successfully.
 
 Before and after tracks, psysuals uses RMS/FFT silence detection with hysteresis. It enters silence after about 140 ms of quiet audio and exits after two fresh loud audio blocks (about 46 ms at the default 44.1 kHz / 1024-sample callback). Repeated video frames do not accelerate these timings, and invalid audio is ignored. During true silence, beat spikes are suppressed and effects fall back to a faint low-motion idle state instead of freezing completely or reacting to noise-floor normalization.
 
@@ -422,7 +440,7 @@ psysuals/
 │   ├── transitions.py        # Tick-based preset/parameter interpolation
 │   ├── frame_composer.py     # Surface ownership, layers, GL presentation
 │   ├── display_manager.py    # Monitors, X11, windowing, span mode
-│   ├── ui_manager.py         # HUD, pane, picker rendering
+│   ├── ui_manager.py         # HUD, settings pane (incl. overlay switch), picker
 │   ├── postprocess.py         # Optional bounded psychedelic post-processing
 │   ├── quality.py             # Adaptive frame-time quality governor
 │   └── regression_tester.py   # Headless effect contract checks
@@ -437,7 +455,8 @@ psysuals/
 │   ├── base.py               # Effect base class and contract
 │   ├── utils.py              # Shared colour helpers
 │   ├── palette.py            # Shared colour palette
-│   └── *.py                   # 36 registered visual implementations and helpers
+│   ├── field_engine.py       # Shared shader-field engine (GL + parallel CPU fallback)
+│   └── *.py                   # 37 registered visual implementations and helpers
 ├── ARCHITECTURE.md           # Code structure and extension guide
 ├── EFFECTS.md                # Full parameter reference for all effects
 ├── tests/                    # Automated settings, audio, graphics, and cleanup tests
@@ -532,7 +551,7 @@ RGBA frames matched the pre-change source. Resolution, populations and visual
 baseline tolerances were retained. The temporary pre-change reference is not a
 versioned benchmark artifact; this table records a one-off paired experiment.
 
-Run the reproducible current-state survey, including all 36 registered effects:
+Run the reproducible current-state survey, including all 37 registered effects:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/diagnostics/fps_survey.py --backend egl --json-output /tmp/psysuals-fps.json

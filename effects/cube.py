@@ -7,14 +7,14 @@ from .base import Effect
 class Cube(Effect):
     """Dual rotating wireframe cubes — each axis driven by a different band.
 
-    Satellites are rendered on a dedicated persistent surface (faded more
-    slowly than the main surface) so they leave long trailing lines that
-    are always composited above the main cubes.
+    Ported from the early (v1.4.2) behaviour: beats kick the rotation and a
+    spring on the scale makes the cubes bump with the music. Satellites are
+    drawn straight onto the frame (no persistent trail layer), so they never
+    leave grey residue behind.
     """
 
     TIME_BASED = True
-    TRAIL_ALPHA  = 18
-    _SAT_FADE    = 16
+    TRAIL_ALPHA = 18
 
     VERTS = np.array([
         [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
@@ -30,12 +30,11 @@ class Cube(Effect):
         self.fade_hue = 0.0
         self.scale    = 1.0
         self.svel     = 0.0
+        self._prev_beat = 0.0
         self.rvx = self.rvy = self.rvz = 0.0
         self.orb_angle  = 0.0
         self.sat_rx = 0.0
         self.sat_ry = 0.0
-        self.sat_surf   = None
-        self._sat_fade  = None
 
     def _target_size(self):
         return getattr(self, "_canvas_size", (self.frame.width, self.frame.height))
@@ -62,16 +61,6 @@ class Cube(Effect):
         return [(int(cx_s + v[0] * scale_s), int(cy_s + v[1] * scale_s))
                 for v in verts_3d]
 
-    def _init_sat_surf(self):
-        W, H = self._target_size()
-        if self.sat_surf is None:
-            self.sat_surf = pygame.Surface((W,H),pygame.SRCALPHA)
-            self.sat_surf.fill((0,0,0,0))
-        else:
-            self.sat_surf = pygame.transform.smoothscale(self.sat_surf,(W,H))
-        self._sat_fade_surf = pygame.Surface((W, H), pygame.SRCALPHA)
-        self._sat_fade_surf.fill((0, 0, 0, self._SAT_FADE))
-
     @staticmethod
     def _Rx(a):
         c, s = math.cos(a), math.sin(a)
@@ -89,56 +78,63 @@ class Cube(Effect):
 
     def _draw(self, surf, waveform, fft, beat, tick):
         self._canvas_size = surf.get_size()
-        if self.sat_surf is None or self.sat_surf.get_size() != self._target_size():
-            self._init_sat_surf()
-
         step = self._frame_step()
-        motion,light = self._audio_response(beat)
-        bass,mid,high = motion
-        motion_scale,accent = self._profile_response()
-        self.fade_hue += (.0012+mid*.0005)*step
-        self.rvx = self._smooth(self.rvx,.004+mid*.002+bass*.003,.04)
-        self.rvy = self._smooth(self.rvy,.005+bass*.004,.04)
-        self.rvz = self._smooth(self.rvz,.002+high*.0015,.04)
-        self.rx += self.rvx*step*motion_scale
-        self.ry += self.rvy*step*motion_scale
-        self.rz += self.rvz*step*motion_scale
-        previous_scale = self.scale
-        self.scale = self._smooth(self.scale,1.+bass*.06,.035)
-        self.svel = self.scale-previous_scale
+        beat = float(np.clip(np.nan_to_num(beat), 0.0, 2.0))
+        bass = float(np.clip(np.nan_to_num(np.mean(fft[:5])) if len(fft) else 0.0, 0.0, 1.0))
+        mid = float(np.clip(np.nan_to_num(self.frame.mid), 0.0, 1.0))
+        high = float(np.clip(np.nan_to_num(self.frame.treble), 0.0, 1.0))
+
+        self.fade_hue += 0.0018 * step
+
+        # Rotation: steady spin plus per-band drive and beat kicks, heavily
+        # damped and capped so it bumps without spinning out.
+        damp = 0.94 ** step
+        self.rvx = float(np.clip((self.rvx + (0.00165 + mid * 0.012 + beat * 0.10) * step) * damp, -0.08, 0.08))
+        self.rvy = float(np.clip((self.rvy + (0.00248 + bass * 0.015 + beat * 0.12) * step) * damp, -0.08, 0.08))
+        self.rvz = float(np.clip((self.rvz + (0.00083 + high * 0.008 + beat * 0.05) * step) * damp, -0.05, 0.05))
+        self.rx += self.rvx * step
+        self.ry += self.rvy * step
+        self.rz += self.rvz * step
+
+        # Scale spring: beats kick outward, the spring pulls back to a rest
+        # size that bass lifts slightly; the cap stops it growing too large.
+        # The live beat decays over many frames, so only its rise kicks the
+        # spring; otherwise the scale would sit at the cap.
+        rise = max(0.0, beat - self._prev_beat)
+        self._prev_beat = beat
+        rest = 1.0 + bass * 0.08
+        self.svel += rise * 0.12 + (rest - self.scale) * 0.18 * step
+        self.svel *= 0.68 ** step
+        self.scale = max(0.5, min(1.25, self.scale + self.svel * step))
+        pulse = min(max(self.svel, 0.0), 1.0)
 
         R = self._Rx(self.rx) @ self._Ry(self.ry) @ self._Rz(self.rz)
 
         for base_scale, hue_off in ((self.scale, 0.0), (self.scale * 0.45, 0.5)):
             verts = (R @ (self.VERTS * base_scale).T).T
             proj = self._fit_viewport([self._project(v) for v in verts], *surf.get_size()).astype(int).tolist()
+            lw = max(1, int(2 + self.svel * 4)) if base_scale > 0.4 else 1
             for ei, (a, b) in enumerate(self.EDGES):
                 h = (self.fade_hue + hue_off + ei / len(self.EDGES) * 0.4) % 1.0
-                lw = max(1, int(2 + light[2])) if base_scale > 0.4 else 1
-                color = hsl(h,l=min(.72,.40+light[0]*.12*accent+light[2]*.04))
+                color = hsl(h, l=0.40 + pulse * 0.25)
                 pygame.draw.line(surf, color, proj[a], proj[b], lw)
 
+        # Satellites: two cubes 180 degrees apart with their own rotation,
+        # drawn directly onto the frame above the main cubes.
         sat_scale = min(self.scale * 0.28, 0.55)
         ORB_R = 2.6
-        self.orb_angle += (.006+bass*.002+mid*.001)*step*motion_scale
-        self.sat_rx += .008*step*motion_scale; self.sat_ry += .010*step*motion_scale
+        self.orb_angle += (0.012 + beat * 0.04) * step
+        self.sat_rx += 0.018 * step
+        self.sat_ry += 0.026 * step
         Rs = self._Rx(self.sat_rx) @ self._Ry(self.sat_ry)
-
-        # Fade satellite trail
-        alpha = round(255*(1-(1-self._SAT_FADE/255)**step))
-        self._sat_fade_surf.fill((0,0,0,alpha))
-        self.sat_surf.blit(self._sat_fade_surf, (0, 0))
 
         for si in range(2):
             theta = self.orb_angle + si * math.pi
             ox, oy = ORB_R * math.cos(theta), ORB_R * math.sin(theta)
             verts = (Rs @ (self.VERTS * sat_scale).T).T
-            proj = self._fit_viewport(self._project_sat(verts,ox,oy,sat_scale),*surf.get_size()).astype(int).tolist()
+            proj = self._fit_viewport(self._project_sat(verts, ox, oy, sat_scale), *surf.get_size()).astype(int).tolist()
             h_off = si * 0.5
             for ei, (a, b) in enumerate(self.EDGES):
                 h = (self.fade_hue + h_off + ei / len(self.EDGES) * 0.4) % 1.0
-                color = hsl(h,l=min(.65,.22+light[0]*.10*accent))
-                pygame.draw.line(self.sat_surf, color, proj[a], proj[b], 1)
-
-        # Use BLEND_RGBA_MAX to preserve alpha 255 from satellite lines
-        surf.blit(self.sat_surf, (0, 0), special_flags=pygame.BLEND_RGBA_MAX)
+                color = hsl(h, l=0.38 + pulse * 0.20)
+                pygame.draw.line(surf, color, proj[a], proj[b], 1)

@@ -19,7 +19,7 @@ BASELINE = {
     "Branches": (4578, 123481), "Butterflies": (17292, 625300),
     "FlowField": (19200, 892884), "Fireworks": (1017, 68958),
     "Aurora": (14009, 124197), "Lattice": (17787, 406107),
-    "Mycelium": (17941, 423082), "Magnetar": (18720, 205784),
+    "Magnetar": (18720, 205784),
     "SlimeMold": (16606, 732669), "Mobius": (6025, 168840),
     "Chromatic": (3308, 108091), "Persistence": (9335, 126875),
     "Synapse": (2070, 50689), "Heartbeat": (11644, 153948),
@@ -30,6 +30,7 @@ BASELINE = {
     "ChromaWeave": (19200, 428073),
     "Horizon": (19200, 269235),
     "Caustics": (19200, 589797), "Lanterns": (19155, 184059),
+    "MandalaLoom": (19200, 416576), "PrismTide": (19200, 332753),
     "Spectrum": (3299, 210051), "Waterfall": (2592, 57384),
 }
 
