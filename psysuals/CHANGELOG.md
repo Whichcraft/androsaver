@@ -21,6 +21,63 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [3.26.0] — 2026-12-07
+
+### Changed
+
+- 2026-12-07: Ferrofluid's spikes are calmer. Their clock runs about a third
+  as fast, loudness and sway change gradually instead of frame by frame, and
+  the beat spring is softer, so the peaks swell and settle instead of
+  trembling.
+- 2026-12-07: Cube spins calmly again. Beat kicks applied on every frame of
+  a decaying beat held the spin at its cap; now only a beat's rise kicks it,
+  the steady spin is back near its pre-3.24 pace, the caps are lower, and the
+  satellites orbit and turn more slowly.
+- 2026-12-07: Tunnel's gate stars come all the way to the front. They used to
+  fade out while still small in the middle of the screen; they now stay
+  visible until just before the camera passes through their gate.
+- 2026-12-07: Nova starts one intensity step lower. Effects can now declare
+  a `DEFAULT_GAIN`; switching modes selects it instead of a fixed 0.7, and
+  Nova uses 0.6. Saved presets still restore their own intensity.
+- 2026-12-07: Spiral no longer looks like it runs at a low frame rate. Its
+  travel per frame used to jump several point spacings on a beat, so the dots
+  strobed. Travel is now smoothed, follows the frame time and stays under one
+  spacing, each arm has twice as many points, and the point maths runs in
+  numpy, so it renders faster than before (about 255 instead of 220 fps in
+  the 1080p CPU benchmark).
+- 2026-12-07: Magnetar's background is dark. The full-frame field-contour
+  wash is gone; only the two magnetars and their particles are visible. One
+  magnetar is a source that emits particles, the other a sink that absorbs
+  them, and particles flow along the field from one to the other. Motion
+  follows smoothed bass instead of a beat shockwave. It also renders much
+  faster (about 30 to 230 fps in the 1080p CPU benchmark).
+- 2026-12-07: Bubbles no longer piles up into one big layer. The population
+  starts at 200 as before, is capped at 260 (was 700), and new bubbles spawn
+  at a smooth fractional rate instead of up to 20 per frame. Bubble sprites
+  are cached more effectively. Under loud input the frame rate stays flat
+  instead of dropping to about 12 fps.
+- 2026-12-07: Aurora's band thickness varies by up to 30 % around its nominal
+  width, driven by a slow 9-second wave and heavily smoothed mids, instead of
+  jittering with the raw mid level every frame.
+- 2026-12-07: Chromatic's rings last longer, grow larger and slower, keep
+  their brightness longer, and new drops land near a live ring, so
+  consecutive rings overlap. Up to 7 rings live at once (was 5).
+- 2026-12-07: LiquidLight is dimmer again: glow tops out at 50 % (was 70 %),
+  injections are weaker and the dye fades faster. Mean brightness is about
+  half of before.
+- 2026-12-07: Mandala Loom and ChromaWeave render about twice as fast on
+  4K/TV outputs (about four times under frame-rate pressure). On screens above
+  1080p the field shaders draw at most 1280x720 and are upscaled; the
+  frame-rate governor now lowers that further (it had no effect at 4K
+  before); invisible sparkle work is skipped. Prism Tide also follows the
+  governor at 4K. Field effects skip the trail fade, since they repaint every
+  frame.
+- 2026-12-07: FlowField is faster: particle colours come from a lookup table,
+  updates reuse buffers, and the app no longer runs a redundant full-screen
+  alpha pass for effects that repaint every frame (about 3 ms per 4K frame).
+
+---
+
 ## [3.25.0] — 2026-12-07
 
 ### Changed

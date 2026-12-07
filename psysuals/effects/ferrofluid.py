@@ -229,15 +229,17 @@ class Ferrofluid(Effect):
         # Spikes move all the time at a pace set by the music: no threshold,
         # quiet passages keep a slow drift and louder ones speed it up.
         energy = min(1.5, float(light[0])*.6 + mid*.5 + float(light[2])*.3)
-        self._energy += (energy - self._energy)*(1 - .9**step)
-        self._spike_time += (1.6 + self._energy*4.5)/60*step
-        self._sway = .15 + min(.35, mid*.35)
+        self._energy += (energy - self._energy)*(1 - .97**step)
+        self._spike_time += (.7 + self._energy*1.6)/60*step
+        sway = .15 + min(.2, mid*.25)
+        self._sway += (sway - self._sway)*(1 - .95**step)
         # Springy peaks: every rise of the beat kicks them in proportion to its
-        # size, so small beats give small kicks instead of nothing.
+        # size, so small beats give small kicks instead of nothing. The spring
+        # is soft so the peaks swell and settle instead of trembling.
         pulse = float(light[0])
-        self._bounce_vel += max(0., pulse - self._beat_prev)*1.4
+        self._bounce_vel += max(0., pulse - self._beat_prev)*.8
         self._beat_prev = pulse
-        accel = -self._bounce * .22 - self._bounce_vel * .30
+        accel = -self._bounce * .08 - self._bounce_vel * .22
         self._bounce_vel += accel * step
         self._bounce = max(-.5, min(1.5, self._bounce + self._bounce_vel * step))
         high = float(light[2]) * self._profile_response()[1]

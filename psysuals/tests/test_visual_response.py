@@ -21,6 +21,8 @@ from effects.slimemold import SlimeMold
 from effects.chromatic import Chromatic
 from effects.cube import Cube
 from effects.ferrofluid import Ferrofluid
+from effects.spiral import Spiral
+from effects.nova import Nova
 from effects.gl_field import FullscreenField
 from effects.hyperbolic import Hyperbolic
 from effects.lattice import Lattice
@@ -331,6 +333,26 @@ class VisualResponseTests(unittest.TestCase):
         renderer.ctx.clear.assert_called_once_with(0.,0.,0.,1.)
         app.postfx.release.assert_called_once()
 
+    def test_switching_to_nova_selects_one_intensity_step_lower(self):
+        app=self._composition_app(self.host.create(Butterflies))
+        app.tick,app.cf_frames=0,45
+        app.display.renderer=types.SimpleNamespace(ctx=mock.Mock())
+        app.postfx=mock.Mock()
+        modes=[('Butterflies',Butterflies),('Nova',Nova),('Tunnel',Tunnel)]
+        with mock.patch('psysualizer.MODES',modes):
+            app._switch_mode(1)
+            self.assertAlmostEqual(app.effect_gain,.6)
+            app._switch_mode(2)
+            self.assertAlmostEqual(app.effect_gain,.7)
+
+    def test_spiral_points_move_less_than_a_spacing_per_frame(self):
+        effect=self.host.create(Spiral)
+        spacing=(Spiral.Z_FAR-Spiral.Z_NEAR)/Spiral.N_PTS
+        for tick in range(60):
+            before=effect.time
+            self.draw(effect,1.5,tick)
+            self.assertLess(effect.time-before,spacing)
+
     def test_phason_geometry_is_slow_and_wave_count_does_not_jump(self):
         effect=self.host.create(Phason)
         previous=None
@@ -542,7 +564,7 @@ class VisualResponseTests(unittest.TestCase):
             self.host.mid=self.host.treble=6. if tick%2 else 0.
             self.draw(effect,6. if tick%2 else 0.,tick)
             current=np.array([effect.rx,effect.ry,effect.rz,effect.orb_angle])
-            # Rotation velocity caps (.08/.08/.05) plus the beat-driven orbit.
+            # Rotation velocity caps (.03/.03/.02) plus the beat-driven orbit.
             self.assertLessEqual(np.max(np.abs(current-previous)),.0921)
             self.assertLessEqual(effect.scale,1.25)
             self.assertGreaterEqual(effect.scale,.5)

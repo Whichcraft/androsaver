@@ -12,6 +12,9 @@ class Effect:
     # Optional — controls trail fade speed (lower = longer trails, default 48)
     TRAIL_ALPHA = 48
     
+    # Intensity the app selects when switching to this effect
+    DEFAULT_GAIN = 0.7
+
     # Resolution divisor for performance-heavy effects
     RES_DIV = 1
     

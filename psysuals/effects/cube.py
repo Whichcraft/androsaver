@@ -86,21 +86,24 @@ class Cube(Effect):
 
         self.fade_hue += 0.0018 * step
 
-        # Rotation: steady spin plus per-band drive and beat kicks, heavily
-        # damped and capped so it bumps without spinning out.
+        # Rotation: a slow steady spin plus per-band drive. Only the rise of a
+        # beat kicks it (the live beat decays over many frames, so kicking on
+        # its level pinned the spin at the cap); damping and low caps make the
+        # kick a short bump that settles back to the calm spin.
+        motion_scale = self._profile_response()[0]
+        rise = max(0.0, beat - self._prev_beat)
         damp = 0.94 ** step
-        self.rvx = float(np.clip((self.rvx + (0.00165 + mid * 0.012 + beat * 0.10) * step) * damp, -0.08, 0.08))
-        self.rvy = float(np.clip((self.rvy + (0.00248 + bass * 0.015 + beat * 0.12) * step) * damp, -0.08, 0.08))
-        self.rvz = float(np.clip((self.rvz + (0.00083 + high * 0.008 + beat * 0.05) * step) * damp, -0.05, 0.05))
-        self.rx += self.rvx * step
-        self.ry += self.rvy * step
-        self.rz += self.rvz * step
+        self.rvx = float(np.clip((self.rvx + (0.00035 + mid * 0.0008) * step + rise * 0.020) * damp, -0.03, 0.03))
+        self.rvy = float(np.clip((self.rvy + (0.00045 + bass * 0.0010) * step + rise * 0.025) * damp, -0.03, 0.03))
+        self.rvz = float(np.clip((self.rvz + (0.00015 + high * 0.0005) * step + rise * 0.010) * damp, -0.02, 0.02))
+        self.rx += self.rvx * step * motion_scale
+        self.ry += self.rvy * step * motion_scale
+        self.rz += self.rvz * step * motion_scale
 
         # Scale spring: beats kick outward, the spring pulls back to a rest
         # size that bass lifts slightly; the cap stops it growing too large.
         # The live beat decays over many frames, so only its rise kicks the
         # spring; otherwise the scale would sit at the cap.
-        rise = max(0.0, beat - self._prev_beat)
         self._prev_beat = beat
         rest = 1.0 + bass * 0.08
         self.svel += rise * 0.12 + (rest - self.scale) * 0.18 * step
@@ -123,9 +126,9 @@ class Cube(Effect):
         # drawn directly onto the frame above the main cubes.
         sat_scale = min(self.scale * 0.28, 0.55)
         ORB_R = 2.6
-        self.orb_angle += (0.012 + beat * 0.04) * step
-        self.sat_rx += 0.018 * step
-        self.sat_ry += 0.026 * step
+        self.orb_angle += (0.005 + beat * 0.006) * step * motion_scale
+        self.sat_rx += 0.008 * step * motion_scale
+        self.sat_ry += 0.011 * step * motion_scale
         Rs = self._Rx(self.sat_rx) @ self._Ry(self.sat_ry)
 
         for si in range(2):

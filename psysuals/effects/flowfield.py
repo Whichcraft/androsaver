@@ -11,6 +11,20 @@ from .base import Effect
 
 _FS = 0.0022
 _LAYERS = 2
+# Hue lookup resolution. 1024 steps is below one 8-bit colour level per step,
+# so the table looks identical to evaluating three sines per particle.
+_HUE_STEPS = 1024
+
+
+def _hue_table():
+    hx = np.arange(_HUE_STEPS, dtype=np.float64) / _HUE_STEPS
+    r = (np.sin(hx * math.tau) * 127 + 128).astype(np.uint32)
+    g = (np.sin((hx + 0.33) * math.tau) * 127 + 128).astype(np.uint32)
+    b = (np.sin((hx + 0.66) * math.tau) * 127 + 128).astype(np.uint32)
+    return (r << 16) | (g << 8) | b
+
+
+_HUE_LUT = _hue_table()
 
 class FlowField(Effect):
     TRAIL_ALPHA = 0 # we manage the surface
@@ -53,11 +67,12 @@ class FlowField(Effect):
             keep = min(old_n, self._n)
             self._px[:keep] = old_px[:keep] % W
             self._py[:keep] = old_py[:keep] % H
+        # Per-frame work buffers: the update runs in place on these instead
+        # of allocating a dozen temporaries per frame.
         self._angles = np.empty(self._n, dtype=np.float32)
-        self._ir = np.empty(self._n, dtype=np.uint32)
-        self._ig = np.empty(self._n, dtype=np.uint32)
-        self._ib = np.empty(self._n, dtype=np.uint32)
-        self._colors_arr = np.empty(self._n, dtype=np.uint32)
+        self._tmp = np.empty(self._n, dtype=np.float32)
+        self._ix = np.empty(self._n, dtype=np.int32)
+        self._iy = np.empty(self._n, dtype=np.int32)
 
     def adjust_particles(self, delta=2000):
         """Add or remove particles in fixed steps for interactive tuning."""
@@ -81,13 +96,20 @@ class FlowField(Effect):
 
     def _field_angles(self, bass):
         x, y, t = self._px, self._py, self._t
-        a = self._angles
+        a, tmp = self._angles, self._tmp
         a[:] = 0.0
         for i in range(_LAYERS):
             f = 1.6 ** i
-            a += (np.sin(x * _FS * f + t * (0.29 + i * 0.08)) *
-                  np.cos(y * _FS * f * 0.75 + t * (0.21 - i * 0.06)))
-        return a * (math.pi * (2.2 + bass * 1.8))
+            np.multiply(x, np.float32(_FS * f), out=tmp)
+            tmp += np.float32(t * (0.29 + i * 0.08))
+            np.sin(tmp, out=tmp)
+            layer = np.multiply(y, np.float32(_FS * f * 0.75))
+            layer += np.float32(t * (0.21 - i * 0.06))
+            np.cos(layer, out=layer)
+            tmp *= layer
+            a += tmp
+        a *= np.float32(math.pi * (2.2 + bass * 1.8))
+        return a
 
     def _draw(self, surf, waveform, fft, beat, tick):
         W, H, RD = self._render_size()
@@ -116,8 +138,12 @@ class FlowField(Effect):
         angles = self._field_angles(bass)
         spd = 1.8 + bass * 1.6 + mid * 1.2 + self._boost
         
-        self._px = (self._px + np.cos(angles) * spd) % W
-        self._py = (self._py + np.sin(angles) * spd) % H
+        spd = np.float32(spd)
+        tmp = self._tmp
+        np.cos(angles, out=tmp); tmp *= spd; self._px += tmp
+        np.sin(angles, out=tmp); tmp *= spd; self._py += tmp
+        np.mod(self._px, np.float32(W), out=self._px)
+        np.mod(self._py, np.float32(H), out=self._py)
 
         # Treble transient spikes push particles outward from screen center
         if high > 0.45:
@@ -133,9 +159,11 @@ class FlowField(Effect):
         # Particles follow a deterministic field and used to merge onto a few
         # pixels within a minute. Re-seeding a small share every frame keeps
         # them spread; each particle lives about six seconds on average.
-        reseed = self._rng.random(self._n) < self._RESEED
-        count = int(reseed.sum())
+        # Draw the count, then the indices, instead of one random number per
+        # particle per frame (same expected rate, far less work).
+        count = int(self._rng.binomial(self._n, self._RESEED)) if self._RESEED > 0 else 0
         if count:
+            reseed = self._rng.integers(0, self._n, count)
             self._px[reseed] = self._rng.uniform(0, W, count)
             self._py[reseed] = self._rng.uniform(0, H, count)
 
@@ -145,16 +173,19 @@ class FlowField(Effect):
         self._trail.fill((2, 2, 2), special_flags=pygame.BLEND_RGB_SUB)
 
         # Fast color calc
-        hx = (self._hue + self._px / W * 0.30) % 1.0
-        self._ir[:] = (np.sin(hx * math.tau) * 127 + 128).astype(np.uint32)
-        self._ig[:] = (np.sin((hx + 0.33) * math.tau) * 127 + 128).astype(np.uint32)
-        self._ib[:] = (np.sin((hx + 0.66) * math.tau) * 127 + 128).astype(np.uint32)
-        np.bitwise_or(self._ir << 16, self._ig << 8, out=self._colors_arr)
-        np.bitwise_or(self._colors_arr, self._ib, out=self._colors_arr)
-        colors = self._colors_arr
+        # Colour from a hue lookup table: hue = base + 0.3 * x / W.
+        tmp = self._tmp
+        np.multiply(self._px, np.float32(0.30 * _HUE_STEPS / W), out=tmp)
+        tmp += np.float32(self._hue * _HUE_STEPS)
+        ix, iy = self._ix, self._iy
+        ix[:] = tmp
+        np.bitwise_and(ix, _HUE_STEPS - 1, out=ix)
+        colors = _HUE_LUT[ix]
 
-        ix = np.clip(self._px.astype(np.int32), 0, W - 1)
-        iy = np.clip(self._py.astype(np.int32), 0, H - 1)
+        ix[:] = self._px
+        iy[:] = self._py
+        np.clip(ix, 0, W - 1, out=ix)
+        np.clip(iy, 0, H - 1, out=iy)
         
         # NumPy vectorized pixel assignment is extremely fast
         pixels = surfarray.pixels2d(self._trail)

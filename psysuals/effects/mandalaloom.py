@@ -40,6 +40,7 @@ void main() {
     float centre=smoothstep(0.04,0.20,radius);
     vec3 rim=mix(vec3(0.30,0.22,1.0),vec3(1.0,0.72,0.28),smoothstep(0.25,1.35,radius));
     vec3 colour=vec3(0.010,0.006,0.030);
+    float sparkleGain=u_high*0.18*u_accent;
     for(int i=0;i<3;++i) {
         float layer=float(i);
         float u=depth*(2.6+layer*0.7)-u_travel*(1.0+layer*0.15);
@@ -56,8 +57,12 @@ void main() {
         vec3 tint=weaveColour(hue)*0.55+rim*0.45;
         float light=((0.62+u_pulse*0.25*u_accent)*thread+halo*0.14)*seam;
         colour+=tint*light*centre/(1.0+layer*0.6);
-        float sparkle=pow(max(0.0,sin(v*6.0+u_time*0.4)*cos(f*12.0)),16.0);
-        colour+=vec3(0.25,0.85,1.0)*sparkle*thread*seam*u_high*0.18*u_accent*centre;
+        // Sparkle only shows on a thread; skipping it elsewhere saves four
+        // transcendental calls per layer on most pixels.
+        if(sparkleGain>0.0001 && thread>0.002) {
+            float sparkle=pow(max(0.0,sin(v*6.0+u_time*0.4)*cos(f*12.0)),16.0);
+            colour+=vec3(0.25,0.85,1.0)*sparkle*thread*seam*sparkleGain*centre;
+        }
     }
     float ring=depth-u_ring;
     colour+=vec3(1.0,0.78,0.38)*u_ring_amp*exp(-30.0*ring*ring)*centre*0.6;
@@ -117,6 +122,9 @@ def _loom_rgb(x, y, uniforms):
 
 class MandalaLoom(AnalyticField):
     FRAGMENT_SHADER = _FRAGMENT_SHADER
+    # On screens above 1080p (TVs) shade at most 1280x720 and upscale 3x at
+    # 4K; at 1080p this shader alone misses 60 FPS on integrated GPUs.
+    LARGE_SCREEN_GL_PIXELS = 1280 * 720
     CPU_FIELD = staticmethod(_loom_rgb)
     RING_START = math.log(0.12)     # depth where a beat ring is launched
     RING_END = math.log(2.5)        # depth beyond the frame corners

@@ -1,5 +1,5 @@
 <!-- Frame/options inputs replace ambient config; effect formulas are unchanged. -->
-# psysuals — Effects Reference (3.25.0)
+# psysuals — Effects Reference (3.26.0)
 
 There are 37 registered modes. Mandelbox and Morphogenesis are removed in 3.20.0; Mycelium is removed in 3.24.0.
 

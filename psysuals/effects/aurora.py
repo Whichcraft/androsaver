@@ -6,7 +6,8 @@ drift speeds.
 
   Bass   → amplitude (curtains billow and swell)
   Treble → shimmer speed (phase velocity of all harmonics)
-  Mid    → ribbon height / thickness
+  Mid    → slow drift of ribbon thickness (heavily smoothed)
+  Time   → each ribbon breathes within ±30 % of its nominal thickness
   Beat   → bloom flash + hue shift
 """
 import math
@@ -28,6 +29,13 @@ _STEP = 5   # pixels between polygon vertices (lower → smoother, slower)
 
 class Aurora(Effect):
     TRAIL_ALPHA = 14
+    # Nominal ribbon thickness as a fraction of the height. Each ribbon
+    # breathes within 1 +/- THICKNESS_SWING of it, driven by a slow per-ribbon
+    # LFO plus heavily smoothed mids, so the width never jitters per frame.
+    BAND_THICKNESS = 0.10
+    THICKNESS_SWING = 0.30
+    THICKNESS_PERIOD = 9.0      # seconds per LFO cycle
+    THICKNESS_MID_RATE = 0.008  # per 60 Hz frame (~2 s time constant)
 
     # (y_fraction, hue_offset, [(k_multiplier, speed_rad_per_frame, amp_weight)])
     # k_mult is relative to tau/W (one full wave = k_mult 1.0)
@@ -47,6 +55,9 @@ class Aurora(Effect):
         self._beat_prev = 0.0
         self._tmp       = pygame.Surface((W, self.frame.height))
         self._xs        = self._samples(W)
+        self._thick_phase = 0.0
+        self._thick_mid   = 0.0
+        self._thickness   = [self.frame.height * self.BAND_THICKNESS] * len(self._DEFS)
 
         k_unit = math.tau / W
         self._phases: list[list[float]] = []
@@ -82,7 +93,19 @@ class Aurora(Effect):
 
         spd = 1.0 + treble * 4.0 + beat * 1.5
         amp = H * (0.04 + bass * 0.12 + self._bloom * 0.07)
-        rh  = H * (0.09  + mid  * 0.05)
+        # Slow thickness modulation: LFO at 0.6 of the swing, smoothed mids
+        # at 0.4, clamped to the +/-30 % band.
+        step = self._frame_step()
+        self._thick_phase = (self._thick_phase
+                             + math.tau * step / (60.0 * self.THICKNESS_PERIOD)) % math.tau
+        self._thick_mid = self._smooth(self._thick_mid, min(1.0, max(0.0, mid)),
+                                       self.THICKNESS_MID_RATE)
+        swing = self.THICKNESS_SWING
+        for ri in range(len(self._DEFS)):
+            mod = (0.6 * math.sin(self._thick_phase + ri * 1.7)
+                   + 0.4 * (2.0 * self._thick_mid - 1.0))
+            self._thickness[ri] = H * self.BAND_THICKNESS * (
+                1.0 + swing * max(-1.0, min(1.0, mod)))
 
         xs = self._xs
         self._tmp.fill((0, 0, 0))
@@ -92,6 +115,7 @@ class Aurora(Effect):
             phases = self._phases[ri]
             ks     = self._ks[ri]
             hue    = (self._hue + h_off) % 1.0
+            rh     = self._thickness[ri]
 
             # Sum harmonics → displacement curve
             wave  = np.zeros(len(xs), dtype=np.float32)

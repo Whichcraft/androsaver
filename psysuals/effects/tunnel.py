@@ -170,9 +170,9 @@ class Tunnel(Effect):
                     glow = tuple(int(c) for c in _hsl_batch(hue[i], l=light[i]*0.35))
                     pygame.draw.circle(surf, glow, centre, r + 3, width + 3)
                 pygame.draw.circle(surf, tuple(int(c) for c in ring_rgb[i]), centre, r, width)
-            # Stars fade out before they grow large, so a gate's star never
-            # becomes a slab that blocks the view as it passes.
-            star_fade = min(1.0, max(0.0, (z[i] - 2.0) / 2.5))
+            # Stars ride with their gate all the way to the front and only
+            # fade in the last stretch before the camera passes through them.
+            star_fade = min(1.0, max(0.0, (z[i] - 0.5) / 0.9))
             if gate[i] and r >= 4 and star_fade > 0.0:
                 self._draw_star(surf, k[i], centre, r, hue[i], light[i]*star_fade, sparkle*star_fade)
 
