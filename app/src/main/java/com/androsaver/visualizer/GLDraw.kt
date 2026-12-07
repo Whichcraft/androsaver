@@ -37,11 +37,12 @@ open class GLDraw(var W: Int, var H: Int) {
         attribute vec2 aPos;
         attribute vec4 aColor;
         uniform mat4 uProj;
+        uniform float uPointSize;
         varying vec4 vColor;
         void main() {
             gl_Position = uProj * vec4(aPos, 0.0, 1.0);
             vColor = aColor;
-            gl_PointSize = 3.0;
+            gl_PointSize = uPointSize;
         }
     """.trimIndent()
 
@@ -119,6 +120,7 @@ open class GLDraw(var W: Int, var H: Int) {
     private var aPos    = 0
     private var aColor  = 0
     private var uProj   = 0
+    private var uPointSize = -1
     private val projMatrix = FloatArray(16)
 
     // ── GL objects — bloom pipeline ────────────────────────────────────────────
@@ -187,6 +189,7 @@ open class GLDraw(var W: Int, var H: Int) {
         aPos   = GLES20.glGetAttribLocation(program, "aPos")
         aColor = GLES20.glGetAttribLocation(program, "aColor")
         uProj  = GLES20.glGetUniformLocation(program, "uProj")
+        uPointSize = GLES20.glGetUniformLocation(program, "uPointSize")
 
         val buf = IntArray(1)
         GLES20.glGenBuffers(1, buf, 0); vbo = buf[0]
@@ -528,8 +531,38 @@ open class GLDraw(var W: Int, var H: Int) {
         }
     }
 
+    /**
+     * Square particles as one GL point each: [vertices] holds [count] packed
+     * x, y, r, g, b, a records (the batch layout), copied to staging in one bulk
+     * write and drawn immediately with the current blend mode. Six separately
+     * written vertices per [particle] made dense particle effects CPU-bound on
+     * Android TV boxes. [size] is the square's edge in pixels.
+     */
+    open fun points(vertices: FloatArray, count: Int, size: Float) {
+        flushBatches()
+        triCount = 0; lineCount = 0; batchType = 0
+        val n = minOf(count, MAX_VERTS, vertices.size / STRIDE)
+        if (n <= 0) return
+        val buf = vertexStorage.upload
+        buf.position(0)
+        buf.put(vertices, 0, n * STRIDE)
+        buf.position(0)
+        lastSubmittedVertices += n
+        GLES20.glUseProgram(program)
+        GLES20.glUniformMatrix4fv(uProj, 1, false, projMatrix, 0)
+        GLES20.glUniform1f(uPointSize, size.coerceAtLeast(1f))
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, vbo)
+        GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, n * STRIDE * 4, buf, GLES20.GL_DYNAMIC_DRAW)
+        val stride = STRIDE * 4
+        GLES20.glEnableVertexAttribArray(aPos)
+        GLES20.glVertexAttribPointer(aPos, 2, GLES20.GL_FLOAT, false, stride, 0)
+        GLES20.glEnableVertexAttribArray(aColor)
+        GLES20.glVertexAttribPointer(aColor, 4, GLES20.GL_FLOAT, false, stride, 2 * 4)
+        GLES20.glDrawArrays(GLES20.GL_POINTS, 0, n)
+    }
+
     /** Centered rectangle particle — fast, allocation-free, and trig-free. */
-    fun particle(x: Float, y: Float, radius: Float,
+    open fun particle(x: Float, y: Float, radius: Float,
                  r: Float, g: Float, b: Float, a: Float = 1f) {
         val x1 = x - radius; val x2 = x + radius
         val y1 = y - radius; val y2 = y + radius
@@ -760,6 +793,9 @@ open class GLDraw(var W: Int, var H: Int) {
     // ── Companion: colour helpers ──────────────────────────────────────────────
 
     companion object {
+        /** Floats per packed vertex for [points]: x, y, r, g, b, a. */
+        const val VERTEX_FLOATS = 6
+
         /**
          * Convert HSL to RGBA FloatArray. Matches Python's colorsys.hls_to_rgb
          * (note: Python uses HLS order, we keep standard HSL parameter names here).

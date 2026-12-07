@@ -23,6 +23,9 @@ class MandalaLoomMode : FullscreenEffectMode() {
     override val maxFieldPixels = 1920 * 1080
     // psysuals 3.26: on screens above 1080p (TVs) shade at most 1280x720.
     override val largeScreenFieldPixels = 1280 * 720
+    // Android TV boxes report 1080p surfaces, where the cap above never applies
+    // and this shader ran at 6-8 FPS; let frame time lower the field instead.
+    override val adaptiveFieldScale = true
 
     internal companion object {
         val RING_START = ln(0.12f)     // depth where a beat ring is launched

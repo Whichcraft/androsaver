@@ -1,6 +1,7 @@
 package com.androsaver.visualizer.modes
 
 import android.opengl.GLES20
+import com.androsaver.visualizer.FieldScaleGovernor
 import com.androsaver.visualizer.GLDraw
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -21,6 +22,17 @@ abstract class FullscreenEffectMode : BaseMode() {
      * upstream `LARGE_SCREEN_GL_PIXELS`; 0 keeps [maxFieldPixels].
      */
     protected open val largeScreenFieldPixels: Int = 0
+    /**
+     * Opt-in frame-time governor for heavy shaders: frames slower than about
+     * 30 FPS lower the field resolution down to [minFieldPixels], and it climbs
+     * back with headroom. Android TV boxes report 1080p surfaces on 4K panels,
+     * so [largeScreenFieldPixels] alone never applies there.
+     */
+    protected open val adaptiveFieldScale: Boolean = false
+    /** Smallest field the governor may draw; the fields stay smooth when upscaled. */
+    protected open val minFieldPixels: Int = 512 * 288
+    private val governor = FieldScaleGovernor()
+    private var lastFieldNs = 0L
     private var program = 0
     private var vbo = 0
     private var position = 0
@@ -57,6 +69,7 @@ abstract class FullscreenEffectMode : BaseMode() {
         program = 0; vbo = 0; locations.clear(); resolutionLocation = -1
         upscaleProgram = 0; upscaleTexture = -1
         fieldFbo = 0; fieldTex = 0; fieldW = 0; fieldH = 0; offscreenFailed = false
+        lastFieldNs = 0L
     }
     private fun shader(type: Int, code: String): Int {
         val id = GLES20.glCreateShader(type)
@@ -103,7 +116,7 @@ abstract class FullscreenEffectMode : BaseMode() {
     protected fun renderField(draw: GLDraw, uniforms: Map<String, FloatArray>) {
         initialise()
         val scale = if (offscreenFailed) 1f else fieldScale(draw.W, draw.H,
-            pixelBudget(draw.W, draw.H, maxFieldPixels, largeScreenFieldPixels))
+            pixelBudget(draw.W, draw.H, maxFieldPixels, largeScreenFieldPixels)) * adaptiveScale(draw)
         val width = maxOf(1, kotlin.math.round(draw.W * scale).toInt())
         val height = maxOf(1, kotlin.math.round(draw.H * scale).toInt())
         if ((width == draw.W && height == draw.H) || !ensureOffscreen(width, height)) {
@@ -131,6 +144,18 @@ abstract class FullscreenEffectMode : BaseMode() {
         GLES20.glUniform1i(upscaleTexture, 0)
         drawQuad(upscalePosition)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
+    }
+
+    /** Governor scale relative to the static budget; 1 unless [adaptiveFieldScale]. */
+    private fun adaptiveScale(draw: GLDraw): Float {
+        if (!adaptiveFieldScale) return 1f
+        val now = System.nanoTime()
+        val budget = pixelBudget(draw.W, draw.H, maxFieldPixels, largeScreenFieldPixels)
+        val base = fieldScale(draw.W, draw.H, budget)
+        governor.minScale = minOf(1f, fieldScale(draw.W, draw.H, minFieldPixels) / base)
+        if (lastFieldNs != 0L) governor.observe((now - lastFieldNs) / 1_000_000f)
+        lastFieldNs = now
+        return governor.scale
     }
 
     private fun drawField(uniforms: Map<String, FloatArray>, width: Int, height: Int) {

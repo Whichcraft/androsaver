@@ -32,6 +32,20 @@ class FlowFieldMode : BaseMode() {
         const val INTERNAL_HEIGHT = 360f
         const val DENSITY = 25000f / (640f * 360f)
         const val MIN_DIV = 3
+        /** Field grid spacing in pixels; the field is smooth over ~1800 px. */
+        const val CELL = 24f
+        private const val TRIG_STEPS = 4096
+        private const val HUE_STEPS = 1024
+        private val SIN = FloatArray(TRIG_STEPS) { sin(it * 2.0 * PI / TRIG_STEPS).toFloat() }
+        private val TRIG_INDEX = (TRIG_STEPS / (2.0 * PI)).toFloat()
+        /** Particle colours hsl(h, .9, .62) on a hue lookup table, as upstream's _HUE_LUT. */
+        private val HUE_RGB = FloatArray(HUE_STEPS * 3).also { rgb ->
+            val c = FloatArray(4)
+            for (i in 0 until HUE_STEPS) {
+                GLDraw.hsl(i.toFloat() / HUE_STEPS, 0.90f, 0.62f, 1f, c)
+                rgb[i * 3] = c[0]; rgb[i * 3 + 1] = c[1]; rgb[i * 3 + 2] = c[2]
+            }
+        }
 
         /** Internal-pixel divisor for a display, as upstream `_render_div` without the quality governor. */
         fun renderDiv(W: Float, H: Float): Int =
@@ -47,7 +61,12 @@ class FlowFieldMode : BaseMode() {
         private set
     internal var py   = FloatArray(0)
         private set
-    private val particleColour = FloatArray(4)
+    /** Packed point vertices (GLDraw.VERTEX_FLOATS per particle), reused every frame. */
+    private var vertices = FloatArray(0)
+    private var field = FloatArray(0)
+    private var fieldCols = 0
+    private var fieldRows = 0
+    private var reseedCarry = 0f
     private var n     = 0
     private var hue   = 0f
     private var t     = 0f
@@ -59,6 +78,8 @@ class FlowFieldMode : BaseMode() {
         hue = 0f; t = 0f; boost = 0f
         px = FloatArray(0)
         py = FloatArray(0)
+        vertices = FloatArray(0)
+        reseedCarry = 0f
         n = 0
         lastW = 0f
         lastH = 0f
@@ -95,9 +116,8 @@ class FlowFieldMode : BaseMode() {
         if (target != n) allocateParticles(target, W, H, preserve = true)
     }
 
-    private fun fieldAngle(i: Int, bass: Float): Float {
+    internal fun fieldAngle(x: Float, y: Float, bass: Float): Float {
         var a = 0f
-        val x = px[i]; val y = py[i]
         for (layer in 0 until LAYERS) {
             val f = 1.6f.pow(layer)
             a += sin(x * FS * f + t * (0.29f + layer * 0.08f)) *
@@ -107,15 +127,45 @@ class FlowFieldMode : BaseMode() {
     }
 
     /**
+     * Samples the flow angle on a CELL-spaced grid once per frame. The field is
+     * smooth over far more than a cell, so bilinear sampling per particle matches
+     * the per-particle trig within a few hundredths of a radian at a fraction of
+     * the cost.
+     */
+    internal fun sampleField(W: Float, H: Float, bass: Float) {
+        fieldCols = (W / CELL).toInt() + 2
+        fieldRows = (H / CELL).toInt() + 2
+        if (field.size < fieldCols * fieldRows) field = FloatArray(fieldCols * fieldRows)
+        for (row in 0 until fieldRows) for (col in 0 until fieldCols)
+            field[row * fieldCols + col] = fieldAngle(col * CELL, row * CELL, bass)
+    }
+
+    internal fun fieldAt(x: Float, y: Float): Float {
+        val fx = (x / CELL).coerceIn(0f, fieldCols - 1.001f)
+        val fy = (y / CELL).coerceIn(0f, fieldRows - 1.001f)
+        val c = fx.toInt(); val r = fy.toInt()
+        val tx = fx - c; val ty = fy - r
+        val i = r * fieldCols + c
+        val top = field[i] + (field[i + 1] - field[i]) * tx
+        val bottom = field[i + fieldCols] + (field[i + fieldCols + 1] - field[i + fieldCols]) * tx
+        return top + (bottom - top) * ty
+    }
+
+    /**
      * Particles follow a deterministic field and used to merge onto a few pixels.
-     * Re-seeding a small share every frame keeps them spread.
+     * Re-seeding a small share every frame keeps them spread. As upstream, the
+     * count is drawn once and then the indices, instead of one random number
+     * per particle per frame (same expected rate, far less work).
      */
     internal fun reseedParticles(W: Float, H: Float) {
-        for (i in 0 until n) {
-            if (rng.nextFloat() < RESEED) {
-                px[i] = rng.nextFloat() * W
-                py[i] = rng.nextFloat() * H
-            }
+        if (n == 0) return
+        reseedCarry += n * RESEED
+        val count = reseedCarry.toInt()
+        reseedCarry -= count
+        repeat(count) {
+            val i = rng.nextInt(n)
+            px[i] = rng.nextFloat() * W
+            py[i] = rng.nextFloat() * H
         }
     }
 
@@ -153,43 +203,51 @@ class FlowFieldMode : BaseMode() {
         // Treble burst: push particles outward from center when high > 0.45
         val doBurst = high > 0.45f
 
-        // Move particles and draw them as tiny dots (additive)
+        // Move particles and draw them as tiny squares (additive), one GL point each.
         draw.setAdditiveBlend()
+        sampleField(W, H, bass)
         val cx = W * 0.5f; val cy = H * 0.5f
         val minDim = minOf(W, H)
-        // One internal pixel on screen: 1.5 px at 1080p, twice that at 4K.
-        val particleRadius = 1.5f * renderDiv(W, H) / MIN_DIV
+        val pull = bass * 0.0018f
+        val stride = GLDraw.VERTEX_FLOATS
+        if (vertices.size < n * stride) vertices = FloatArray(n * stride)
+        val v = vertices
+        val invW = 1f / W; val invH = 1f / H
+        val quarter = TRIG_STEPS / 4
         for (i in 0 until n) {
-            val ang = fieldAngle(i, bass)
+            val x = px[i]; val y = py[i]
+            val k = (fieldAt(x, y) * TRIG_INDEX).toInt() and (TRIG_STEPS - 1)
+            val sinA = SIN[k]; val cosA = SIN[(k + quarter) and (TRIG_STEPS - 1)]
 
-            // Bass gravity: pull toward screen centre
-            val attractX = (cx - px[i]) * (bass * 0.0018f)
-            val attractY = (cy - py[i]) * (bass * 0.0018f)
-
-            // Treble scatter: random kick in any direction
-            val scatterX = (rng.nextFloat() * 2f - 1f) * scatter
-            val scatterY = (rng.nextFloat() * 2f - 1f) * scatter
-
-            var nx = px[i] + cos(ang) * spd + attractX + scatterX
-            var ny = py[i] + sin(ang) * spd + attractY + scatterY
+            // Bass gravity pulls toward the centre; treble scatter kicks randomly.
+            var nx = x + cosA * spd + (cx - x) * pull
+            var ny = y + sinA * spd + (cy - y) * pull
+            if (scatter > 0f) {
+                nx += (rng.nextFloat() * 2f - 1f) * scatter
+                ny += (rng.nextFloat() * 2f - 1f) * scatter
+            }
 
             // Treble burst: radial push from center
             if (doBurst) {
-                val dx = px[i] - cx; val dy = py[i] - cy
+                val dx = x - cx; val dy = y - cy
                 val dist = sqrt(dx * dx + dy * dy) + 1e-5f
                 val push = high * 22f * (1f - (dist / (minDim * 0.5f)).coerceAtMost(1f))
                 nx += (dx / dist) * push
                 ny += (dy / dist) * push
             }
 
-            px[i] = ((nx % W) + W) % W
-            py[i] = ((ny % H) + H) % H
+            if (nx < 0f || nx >= W) nx = ((nx % W) + W) % W
+            if (ny < 0f || ny >= H) ny = ((ny % H) + H) % H
+            px[i] = nx; py[i] = ny
 
-            val h = (hue + px[i] / W * 0.30f + py[i] / H * 0.18f) % 1f
-            GLDraw.hsl(h, 0.90f, 0.62f, 1f, particleColour)
-            val c = particleColour
-            draw.particle(px[i], py[i], particleRadius, c[0], c[1], c[2], 0.85f)
+            val h = ((hue + nx * invW * 0.30f + ny * invH * 0.18f) * HUE_STEPS).toInt() and (HUE_STEPS - 1)
+            val o = i * stride
+            v[o] = nx; v[o + 1] = ny
+            v[o + 2] = HUE_RGB[h * 3]; v[o + 3] = HUE_RGB[h * 3 + 1]; v[o + 4] = HUE_RGB[h * 3 + 2]
+            v[o + 5] = 0.85f
         }
+        // One internal pixel on screen: 3 px at 1080p, twice that at 4K.
+        draw.points(v, n, 3f * renderDiv(W, H) / MIN_DIV)
         draw.setNormalBlend()
     }
 }

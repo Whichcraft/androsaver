@@ -465,7 +465,7 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | **Plasma** | Seven-wave full-screen plasma with slow phase, smoothed bounded domain warp and separate light accents |
 | **Branches** ✨ | Psychedelic fractal lightning tree — nine neon arms split recursively to depth 7 with glowing halos and bright cores; mid frequencies twist branch angles live; beats fire extra arms |
 | **Butterflies** | Neon butterfly pairs in mutual-pursuit spirals with periodic wander breaks, synchronized wing phases, and beat-fired sparkles |
-| **FlowField** | 8 000+ rainbow particles surfing a continuously evolving field; bass pulls toward center, treble scatters, and beats reshape the flow |
+| **FlowField** | 8 000+ rainbow particles surfing a continuously evolving field; bass pulls toward center, treble scatters, and beats reshape the flow. Particles are drawn as GL points from a grid-sampled field so TV boxes keep a smooth frame rate |
 | **Fireworks** | Firework rockets arc upward, explode into glowing embers, and auto-launch in the background; beats fire extra rockets |
 | **Aurora** | Five layered Northern Lights curtains with additive glow; bass billows amplitude, treble drives shimmer speed, and beats trigger bloom flashes |
 | **Lattice** | Profile-based crystal grid with smoothed scale and elapsed-time decay |
@@ -474,7 +474,7 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | **Mobius** | Solid shaded Mobius ribbon standing upright in the screen plane, fitted to the viewport, with a light shiver on beats |
 | **Chromatic** | Raindrop ripples whose rims split into a clean spectral band; treble widens the band |
 | **Persistence** | Five rigid solids with smooth axis reversals, speed accents and colour drift |
-| **Synapse** | Gradual branch births and oldest-node retirement with surviving signals |
+| **Synapse** | Gradual branch births and oldest-node retirement with surviving signals; music grows new branches (up to 150 points) and quiet prunes them, with firing rings, spark bursts and red/blue beat fringes |
 | **Heartbeat** | Expanding morphing rings that swing between circular and polygonal forms and pulse in layered neon glows |
 | **Hyperbolic** | Connected sphere facets that lift, hinge and sink with shaded walls |
 | **LiquidLight** | Fluorescent dye-like interference waves |
@@ -482,11 +482,11 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | **Phason** | Seven-wave full-resolution GLES interference with slow bounded pulse |
 | **Tesseract** | Projected rotating 4-D hypercube wireframe |
 | **Ferrofluid** | Metallic liquid envelope with sharp magnetic peaks and surface lighting |
-| **ChromaWeave** | Eightfold iridescent ribbons and breathing petals; bass opens the weave, treble lights fine cyan glints |
+| **ChromaWeave** | Eightfold iridescent ribbons and breathing petals; bass opens the weave, treble lights fine cyan glints; on slow GPUs the field resolution drops (down to 512x288, upscaled) until frames reach about 30 FPS |
 | **Horizon** | Spectrum-shaped mountain ridges scroll toward the camera through a valley, toward a sun under a starry sky |
 | **Caustics** | Light on the floor of a pool; bass sharpens the net, mids drive the wind, treble adds glints, beats drop ripples |
 | **Lanterns** | Paper lanterns rising over a dark lake with shimmering reflections; beats release new lanterns |
-| **MandalaLoom** | A slow tunnel of woven sixfold rings travelling outward; beat rises launch a gold ring, mids speed and twist the bands, treble sparkles on the crossings |
+| **MandalaLoom** | A slow tunnel of woven sixfold rings travelling outward; beat rises launch a gold ring, mids speed and twist the bands, treble sparkles on the crossings; on slow GPUs the field resolution drops (down to 512x288, upscaled) until frames reach about 30 FPS |
 | **PrismTide** | Caustic light on a slow sea whose seams split into red, green and blue lines; bass deepens the swell, mids open the colour split, treble adds glints |
 | **Spectrum** | Log-spaced spectrum analyser with peak markers and waveform overlay |
 | **Waterfall** | Scrolling time-frequency spectrogram; beat flashes the leading edge |

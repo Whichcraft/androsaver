@@ -10,6 +10,9 @@ class ChromaWeaveMode : FullscreenEffectMode() {
     override val maxFieldPixels = 1920 * 1080
     // psysuals 3.26: on screens above 1080p (TVs) shade at most 1280x720.
     override val largeScreenFieldPixels = 1280 * 720
+    // Android TV boxes report 1080p surfaces, where the cap above never applies
+    // and this shader ran at 6-8 FPS; let frame time lower the field instead.
+    override val adaptiveFieldScale = true
     private var time = 0f
     // Accumulated weave phase; total time times the live mid level flickered after minutes.
     private var weave = 0f

@@ -69,6 +69,17 @@ class Psysuals322Test {
         assertTrue(draw.polygons > 0)
     }
 
+    @Test fun chromaticSecondDropLandsAwayFromTheFirst() {
+        // psysuals 3.27: each drop lands as far as possible from live ripples.
+        repeat(10) {
+            val mode = ChromaticMode(); mode.reset()
+            mode.spawn(.5f, 320f, 240f); mode.spawn(.5f, 320f, 240f)
+            val rings = mode.ringGeometry()
+            val gap = kotlin.math.hypot(rings[0] - rings[3], rings[1] - rings[4])
+            assertTrue("second drop is $gap px from the first", gap > 80f)
+        }
+    }
+
     private class RecordingDraw(width: Int, height: Int) : GLDraw(width, height) {
         var minimumX = Float.POSITIVE_INFINITY; var minimumY = Float.POSITIVE_INFINITY
         var maximumX = Float.NEGATIVE_INFINITY; var maximumY = Float.NEGATIVE_INFINITY

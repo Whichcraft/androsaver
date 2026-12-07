@@ -4,17 +4,35 @@ import com.androsaver.visualizer.AudioData
 import com.androsaver.visualizer.GLDraw
 import kotlin.math.*
 
-/** psysuals 3.20 living graph: gradual parent-linked births and oldest-node retirement; surviving edge signals are remapped rather than discarded. */
+/**
+ * psysuals living graph: gradual parent-linked births and oldest-node retirement;
+ * surviving edge signals are remapped rather than discarded.
+ *
+ * Music grows the network: busy passages sprout visible branches from recently
+ * fired nodes (up to 150 points) and quiet passages prune it back to 70. Firing
+ * nodes send out rings, arriving signals burst into sparks, signals shift
+ * colour along their path, and strong beats add red/blue RGB-split fringes.
+ */
 class SynapseMode : BaseMode() {
 
     override val name = "Synapse"
 
-    private companion object {
+    internal companion object {
         const val INITIAL_NODES = 55
         const val MIN_NODES = 28
-        const val MAX_NODES = 90
+        const val MAX_NODES = 150
+        /** Without music the turnover stops growing here; quiet prunes back to it. */
+        const val QUIET_NODES = 70
+        const val GROWTH_FLOOR = .12f
+        const val GROWTH_RATE = 2.4f      // sprouts per second per unit of drive above the floor
         const val EDGES_PER_NODE = 3
         const val MAX_SIGNALS = 240
+        const val MAX_RINGS = 60
+        const val MAX_SPARKS = 400
+        const val SPARKS_PER_ARRIVAL = 4
+        const val BURSTS_PER_FRAME = 3
+        private const val RING_FLOATS = 6   // x, y, radius, max radius, hue, life
+        private const val SPARK_FLOATS = 6  // x, y, vx, vy, hue, life
         val TAU = (2.0 * PI).toFloat()
     }
 
@@ -34,8 +52,23 @@ class SynapseMode : BaseMode() {
 
     private val visibility=ArrayList<Float>(MAX_NODES)
     private val originX=ArrayList<Float>(MAX_NODES);private val originY=ArrayList<Float>(MAX_NODES)
+    private val rings = FloatArray(MAX_RINGS * RING_FLOATS)
+    private val sparks = FloatArray(MAX_SPARKS * SPARK_FLOATS)
+    private val colour = FloatArray(4)
+    private val nearestIdx = IntArray(EDGES_PER_NODE)
+    private val nearestDist = FloatArray(EDGES_PER_NODE)
     private var retiring=false
-    private var nNodes = INITIAL_NODES
+    internal var nNodes = INITIAL_NODES
+        private set
+    internal var ringCount = 0
+        private set
+    internal var sparkCount = 0
+        private set
+    internal var energy = 0f
+        private set
+    internal var split = 0f
+        private set
+    private var growth = 0f
     private var hue = 0f
     private var beatPrev = 0f
     private var autoFireCd = 30f
@@ -43,6 +76,9 @@ class SynapseMode : BaseMode() {
     private var initialized = false
     private var lastW = 0f
     private var lastH = 0f
+
+    internal val edgeCount: Int get() = edges.size
+    internal fun signalEdgesValid(): Boolean = signals.all { it.edgeIdx in edges.indices }
 
     override fun reset() {
         nNodes = INITIAL_NODES
@@ -58,6 +94,8 @@ class SynapseMode : BaseMode() {
         outgoing.clear()
         glow.clear()
         signals.clear()
+        ringCount = 0; sparkCount = 0
+        energy = 0f; growth = 0f; split = 0f
         hue = 0f
         beatPrev = 0f
         autoFireCd = 30f
@@ -84,8 +122,15 @@ class SynapseMode : BaseMode() {
         val origin=if(parent>=0) nodeX[parent] to nodeY[parent] else randomNode(W,H)
         val a=atan2(origin.second-H*.5f,origin.first-W*.5f)+(Math.random().toFloat()*2.4f-1.2f)
         val distance=(.05f+Math.random().toFloat()*.06f)*minOf(W,H)
-        val x=if(parent>=0)(origin.first+cos(a)*distance).coerceIn(W*.06f,W*.94f) else origin.first
-        val y=if(parent>=0)(origin.second+sin(a)*distance).coerceIn(H*.06f,H*.94f) else origin.second
+        var x=origin.first; var y=origin.second
+        if(parent>=0) {
+            x=origin.first+cos(a)*distance; y=origin.second+sin(a)*distance
+            if(x !in W*.06f..W*.94f || y !in H*.06f..H*.94f) {
+                // Branch back inward instead of piling sprouts on the border.
+                x=origin.first-cos(a)*distance; y=origin.second-sin(a)*distance
+            }
+            x=x.coerceIn(W*.06f,W*.94f); y=y.coerceIn(H*.06f,H*.94f)
+        }
         visibility.add(if(parent>=0)0f else 1f);originX.add(origin.first);originY.add(origin.second)
         nodeX.add(x)
         nodeY.add(y)
@@ -111,13 +156,24 @@ class SynapseMode : BaseMode() {
         outgoing.clear()
         repeat(nNodes) { outgoing.add(ArrayList()) }
 
-        for (i in 0 until nNodes) {
-            val nearest = (0 until nNodes)
-                .filter { it != i }
-                .sortedBy { hypot(nodeX[it] - nodeX[i], nodeY[it] - nodeY[i]) }
-            for (j in nearest.take(EDGES_PER_NODE)) {
-                edges.add(intArrayOf(i, j))
+        // Allocation-free top-3 scan; the graph rewires on every sprout and
+        // reaches 150 nodes, where sorting a boxed list per node was wasteful.
+        // Ties keep the lower index first, as a stable sort would.
+        val k = minOf(EDGES_PER_NODE, nNodes - 1)
+        for (i in 0 until if (k > 0) nNodes else 0) {
+            var found = 0
+            val xi = nodeX[i]; val yi = nodeY[i]
+            for (j in 0 until nNodes) {
+                if (j == i) continue
+                val d = hypot(nodeX[j] - xi, nodeY[j] - yi)
+                if (found == k && d >= nearestDist[k - 1]) continue
+                var p = if (found < k) found++ else k - 1
+                while (p > 0 && nearestDist[p - 1] > d) {
+                    nearestDist[p] = nearestDist[p - 1]; nearestIdx[p] = nearestIdx[p - 1]; p--
+                }
+                nearestDist[p] = d; nearestIdx[p] = j
             }
+            for (n in 0 until found) edges.add(intArrayOf(i, nearestIdx[n]))
         }
         for ((edgeIndex, edge) in edges.withIndex()) {
             outgoing[edge[0]].add(edgeIndex)
@@ -167,10 +223,39 @@ class SynapseMode : BaseMode() {
         rebuildEdges(if(add)null else 0)
     }
 
-    private fun fire(idx: Int, fanout: Int = 2) {
+    private fun ring(idx: Int, size: Float, h: Float) {
+        if (ringCount == MAX_RINGS) {
+            System.arraycopy(rings, RING_FLOATS, rings, 0, (MAX_RINGS - 1) * RING_FLOATS)
+            ringCount--
+        }
+        val o = ringCount++ * RING_FLOATS
+        rings[o] = nodeX[idx]; rings[o + 1] = nodeY[idx]; rings[o + 2] = 0f
+        rings[o + 3] = size * minOf(lastW, lastH); rings[o + 4] = h; rings[o + 5] = 1f
+    }
+
+    /** Sparks fly outward where a signal arrives. */
+    private fun burst(x: Float, y: Float, h: Float, speedScale: Float) {
+        if (sparkCount + SPARKS_PER_ARRIVAL > MAX_SPARKS) {
+            val drop = sparkCount + SPARKS_PER_ARRIVAL - MAX_SPARKS
+            System.arraycopy(sparks, drop * SPARK_FLOATS, sparks, 0, (sparkCount - drop) * SPARK_FLOATS)
+            sparkCount -= drop
+        }
+        repeat(SPARKS_PER_ARRIVAL) {
+            val angle = Math.random().toFloat() * TAU
+            val speed = (.6f + Math.random().toFloat() * 1.2f) * speedScale
+            val o = sparkCount++ * SPARK_FLOATS
+            sparks[o] = x; sparks[o + 1] = y
+            sparks[o + 2] = cos(angle) * speed; sparks[o + 3] = sin(angle) * speed
+            sparks[o + 4] = ((h + .25f + (Math.random().toFloat() - .5f) * .1f) % 1f + 1f) % 1f
+            sparks[o + 5] = .7f + Math.random().toFloat() * .3f
+        }
+    }
+
+    private fun fire(idx: Int, fanout: Int = 2, ringSize: Float = 0f) {
         if (idx !in 0 until nNodes || visibility[idx]<.9f || (idx==0 && retiring)) return
         glow[idx] = 1f
         val h = (hue + idx.toFloat() / nNodes.coerceAtLeast(1) * 0.4f) % 1f
+        if (ringSize > 0f) ring(idx, ringSize, h)
         val outList = outgoing.getOrNull(idx) ?: return
         if (outList.isEmpty() || signals.size >= MAX_SIGNALS) return
         val count = fanout.coerceIn(1, outList.size)
@@ -189,15 +274,25 @@ class SynapseMode : BaseMode() {
             val sx=W/lastW;val sy=H/lastH
             for(i in nodeX.indices){nodeX[i]*=sx;nodeY[i]*=sy;anchorX[i]*=sx;anchorY[i]*=sy;originX[i]*=sx;originY[i]*=sy;wanderAmp[i]*=minOf(sx,sy)}
             lastW=W;lastH=H
+            // Rings and sparks are short-lived; drop them instead of rescaling.
+            ringCount=0;sparkCount=0
         }
+        val span = minOf(W, H)
 
         hue=(hue+(.003f+mid*.002f)*step)%1f
         for(i in nodeX.indices) visibility[i]=(visibility[i]+if(i==0&&retiring)-step/60f else step/75f).coerceIn(0f,1f)
+        val quiet = energy < GROWTH_FLOOR
         if(retiring && visibility[0]<=1e-8f) {
-            mutateTopology(W,H,false);retiring=false;mutateTopology(W,H,true);mutateTopology(W,H,true)
+            mutateTopology(W,H,false);retiring=false
+            // Below the quiet size the turnover still grows the graph by one;
+            // above it, quiet passages only prune.
+            if(nNodes<QUIET_NODES || !quiet) {
+                mutateTopology(W,H,true)
+                if(nNodes<QUIET_NODES) mutateTopology(W,H,true)
+            }
         }
         topologyCd-=step
-        if(topologyCd<=0f && !retiring){retiring=true;topologyCd+=180f}
+        if(topologyCd<=0f && !retiring){retiring=true;topologyCd+=if(quiet && nNodes>QUIET_NODES)45f else 180f}
 
         val minX = minOf(4f, W / 2f)
         val maxX = maxOf(minX, W - minX)
@@ -218,10 +313,12 @@ class SynapseMode : BaseMode() {
         if (audio.beat > 0.65f && beatPrev <= 0.65f) {
             repeat((1 + bass * 3).toInt()) {
                 val idx = (Math.random() * nNodes).toInt().coerceIn(0, nNodes - 1)
-                fire(idx, fanout = 2 + (high * 2f).toInt())
+                fire(idx, fanout = 2 + (high * 2f).toInt(), ringSize = .12f + .08f * minOf(1f, audio.beat / 1.5f))
             }
+            split = maxOf(split, minOf(1f, audio.beat * .6f) * response.accent)
         }
         beatPrev = audio.beat
+        split *= .88f.pow(step)
 
         autoFireCd-=step
         if (autoFireCd <= 0) {
@@ -240,7 +337,47 @@ class SynapseMode : BaseMode() {
         }
         signals.clear()
         signals.addAll(liveSignals)
-        for (idx in firedNodes.take(18)) fire(idx, fanout = 1 + (mid * 2f).toInt())
+        for ((n, idx) in firedNodes.take(18).withIndex()) {
+            if (n < BURSTS_PER_FRAME && idx in 0 until nNodes) {
+                burst(nodeX[idx], nodeY[idx], (hue + idx.toFloat() / nNodes * .4f) % 1f, span * .0016f * (1f + bass))
+            }
+            fire(idx, fanout = 1 + (mid * 2f).toInt(), ringSize = if (Math.random() < .08) .05f else 0f)
+        }
+
+        // Music grows the graph: sprouts appear on recently fired nodes at a
+        // rate that follows the bass/mid drive and the signal traffic.
+        val drive = minOf(1.5f, .5f * (bass + mid) + firedNodes.size * .015f)
+        energy += (drive - energy) * (1f - .97f.pow(step))
+        if (energy > GROWTH_FLOOR && nNodes < MAX_NODES) {
+            growth += (energy - GROWTH_FLOOR) * GROWTH_RATE * step / 60f
+            if (growth >= 1f) { growth -= 1f; mutateTopology(W, H, true) }
+        } else growth = 0f
+
+        // Rings expand and fade; sparks drift outward and fade.
+        var kept = 0
+        for (r in 0 until ringCount) {
+            val o = r * RING_FLOATS
+            val life = rings[o + 5] - step / 45f
+            if (life <= 0f) continue
+            val d = kept++ * RING_FLOATS
+            if (d != o) System.arraycopy(rings, o, rings, d, RING_FLOATS)
+            rings[d + 5] = life
+            rings[d + 2] = rings[d + 3] * (1f - life * life)
+        }
+        ringCount = kept
+        kept = 0
+        val drag = .94f.pow(step)
+        for (p in 0 until sparkCount) {
+            val o = p * SPARK_FLOATS
+            val life = sparks[o + 5] - step / 32f
+            if (life <= 0f) continue
+            val d = kept++ * SPARK_FLOATS
+            if (d != o) System.arraycopy(sparks, o, sparks, d, SPARK_FLOATS)
+            sparks[d] += sparks[d + 2] * step; sparks[d + 1] += sparks[d + 3] * step
+            sparks[d + 2] *= drag; sparks[d + 3] *= drag
+            sparks[d + 5] = life
+        }
+        sparkCount = kept
 
         for (i in 0 until nNodes) glow[i] = maxOf(0f, glow[i] - 0.035f*step)
 
@@ -256,16 +393,51 @@ class SynapseMode : BaseMode() {
         }
 
         draw.setAdditiveBlend()
+        // Growing branches: a bright tendril from the parent to each sprout.
+        for (i in 0 until nNodes) {
+            val vis = visibility[i]
+            if (vis >= 1f || (i == 0 && retiring)) continue
+            GLDraw.hsl((hue + i.toFloat() / nNodes * .4f) % 1f, .9f, .15f + .45f * (1f - vis), 1f, colour)
+            draw.antiAliasedLine(originX[i], originY[i], nodeX[i], nodeY[i], colour[0], colour[1], colour[2], 1f, 2f)
+        }
+
+        // Rings from firing nodes, with RGB fringes during a beat split.
+        val offset = split * span * .007f
+        for (r in 0 until ringCount) {
+            val o = r * RING_FLOATS
+            val x = rings[o]; val y = rings[o + 1]; val radius = rings[o + 2]; val life = rings[o + 5]
+            if (radius < 2f) continue
+            if (offset > .5f) {
+                draw.circle(x - offset, y, radius, .63f * life, 0f, .16f * life, 1f, filled = false, segments = 40)
+                draw.circle(x + offset, y, radius, 0f, .2f * life, .67f * life, 1f, filled = false, segments = 40)
+            }
+            GLDraw.hsl(rings[o + 4], 1f, .40f * life, 1f, colour)
+            draw.circle(x, y, radius, colour[0], colour[1], colour[2], 1f, filled = false, segments = 40)
+        }
+
+        // Sparks
+        val sparkRadius = maxOf(1f, span / 720f)
+        for (p in 0 until sparkCount) {
+            val o = p * SPARK_FLOATS
+            GLDraw.hsl(sparks[o + 4], 1f, .65f * sparks[o + 5], 1f, colour)
+            draw.particle(sparks[o], sparks[o + 1], sparkRadius, colour[0], colour[1], colour[2], 1f)
+        }
+
         for (signal in signals) {
             val edge = edges.getOrNull(signal.edgeIdx) ?: continue
             val sx = nodeX[edge[0]] + (nodeX[edge[1]] - nodeX[edge[0]]) * signal.t
             val sy = nodeY[edge[0]] + (nodeY[edge[1]] - nodeY[edge[0]]) * signal.t
+            val h = (signal.hue + signal.t * .3f) % 1f   // colour shifts as the signal travels
             val bright = minOf(.95f,.55f+response.light[0]*.2f*response.accent+response.light[2]*.1f)*minOf(visibility[edge[0]],visibility[edge[1]])
             val radius = maxOf(2f, 3f + bass * 2f)
-            val glowColor = GLDraw.hsl(signal.hue, l = bright * 0.30f)
+            if (offset > .5f) {
+                draw.circle(sx - offset, sy, radius, .9f * bright, 0f, .24f * bright, 1f, filled = true, segments = 8)
+                draw.circle(sx + offset, sy, radius, 0f, .31f * bright, .94f * bright, 1f, filled = true, segments = 8)
+            }
+            val glowColor = GLDraw.hsl(h, l = bright * 0.30f)
             draw.circle(sx, sy, radius + 3f, glowColor[0], glowColor[1], glowColor[2],
                 glowColor[3], filled = true, segments = 8)
-            val color = GLDraw.hsl(signal.hue, l = bright)
+            val color = GLDraw.hsl(h, l = bright)
             draw.circle(sx, sy, radius, color[0], color[1], color[2], color[3],
                 filled = true, segments = 8)
         }
@@ -275,6 +447,10 @@ class SynapseMode : BaseMode() {
             val h = (hue + i.toFloat() / nNodes * 0.4f) % 1f
             if (g > 0.05f) {
                 val radius = maxOf(2f, 4f + g * 8f + bass * 4f)
+                if (offset > .5f) {
+                    draw.circle(nodeX[i] - offset, nodeY[i], radius, .86f * g, 0f, .24f * g, 1f, filled = true, segments = 8)
+                    draw.circle(nodeX[i] + offset, nodeY[i], radius, 0f, .31f * g, .9f * g, 1f, filled = true, segments = 8)
+                }
                 val glowColor = GLDraw.hsl(h, l = g * 0.22f)
                 draw.circle(nodeX[i], nodeY[i], radius + 3f, glowColor[0], glowColor[1],
                     glowColor[2], glowColor[3], filled = true, segments = 8)

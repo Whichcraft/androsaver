@@ -23,6 +23,27 @@
 
 ### Changed
 
+- 2026-12-07: Imported psysuals upstream `main` `ebfe77c` (v3.27.0) into
+  `psysuals/` as a squashed subtree from `3ec6bc9`.
+- 2026-12-07: Chromatic drops land as far as possible from the live ripples
+  (best of 16 candidates) instead of about 0.8 of a ripple's maximum radius
+  beside one, as in psysuals 3.27, so the rings no longer crowd together.
+  Android keeps its cap of nine drops.
+- 2026-12-07: Synapse grows with the music, as in upstream psysuals: busy
+  passages sprout visible new branches from recently fired nodes (up to 150
+  points, previously 90) and quiet passages prune the network back to 70.
+  Firing nodes send out rings, arriving signals burst into sparks, signals
+  shift colour along their path, and strong beats add red/blue RGB-split
+  fringes. Nearest-neighbour rewiring no longer sorts a list per node.
+- 2026-12-07: ChromaWeave, MandalaLoom and FlowField run much faster on
+  Android TV boxes, where they managed only 6-8 FPS. TV boxes usually report a
+  1080p surface even on 4K panels, so the 1280x720 cap never applied.
+  ChromaWeave and MandalaLoom now lower their field resolution when frames run
+  slower than about 30 FPS (down to 512x288 at most, smoothly upscaled, so the
+  image gets slightly softer) and raise it again when there is headroom.
+  FlowField samples its flow field on a coarse grid, takes directions and
+  colours from lookup tables, reseeds without a random draw per particle, and
+  draws each particle as one GL point instead of six vertices.
 - 2026-12-07: Imported psysuals upstream `main` `3ec6bc9` (v3.26.0) into
   `psysuals/` as a squashed subtree from `1f9cfd8`.
 - 2026-12-07: Ported the psysuals 3.26 effect changes. Magnetar is rebuilt:

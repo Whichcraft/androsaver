@@ -27,7 +27,7 @@ class ChromaticMode : BaseMode() {
         const val MAX_RINGS = 9     // user-requested Android cap; upstream keeps seven
         const val SPEED = 0.7f      // psysuals 3.26 expansion speed scale
         const val STEPS = 60
-        const val CANDIDATES = 12
+        const val CANDIDATES = 16
         val TAU = (2.0 * Math.PI).toFloat()
         // Inner to outer edge of a ripple: red through violet.
         val BAND_HUES = floatArrayOf(0.0f, 0.09f, 0.30f, 0.52f, 0.66f, 0.78f)
@@ -61,19 +61,18 @@ class ChromaticMode : BaseMode() {
 
     internal fun spawn(bass: Float, W: Float, H: Float) {
         if (rings.size >= MAX_RINGS) return
-        // psysuals 3.26: drops land near, but not on top of, a live ripple, so
-        // the rims overlap without stacking into concentric rings.
+        // psysuals 3.27: drops land as far as possible from every live ripple.
+        // Aiming next to one (0.8 max radius away) packed the rims too closely.
         val maxR = minOf(W, H) * (0.28f + minOf(1.5f, bass) * 0.10f)
         var bestX = W * 0.5f; var bestY = H * 0.5f
-        var bestErr = Float.POSITIVE_INFINITY
+        var bestNear = -1f
         for (attempt in 0 until CANDIDATES) {
             val cx = W * (0.10f + rng.nextFloat() * 0.80f)
             val cy = H * (0.10f + rng.nextFloat() * 0.80f)
             if (rings.isEmpty()) { bestX = cx; bestY = cy; break }
             var near = Float.POSITIVE_INFINITY
             for (ring in rings) near = minOf(near, hypot(cx - ring.cx, cy - ring.cy))
-            val err = abs(near - maxR * 0.8f)
-            if (err < bestErr) { bestX = cx; bestY = cy; bestErr = err }
+            if (near > bestNear) { bestX = cx; bestY = cy; bestNear = near }
         }
         rings.add(Ring(bestX, bestY, 0f, maxR, 1.6f + bass * 2.2f, 0.6f + bass * 0.4f,
             rng.nextFloat() * TAU))
