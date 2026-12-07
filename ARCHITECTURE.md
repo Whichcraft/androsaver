@@ -1,4 +1,4 @@
-# psysuals — Architecture (3.24.0)
+# psysuals — Architecture (3.25.0)
 
 ## Ownership
 
@@ -104,9 +104,13 @@ Fullscreen field effects subclass effects.field_engine.AnalyticField instead of
 writing their own GL/CPU plumbing. They set FRAGMENT_SHADER and CPU_FIELD (a
 NumPy function of x, y and the uniforms that evaluates the same field) and
 implement _advance(beat), which updates state and returns the uniforms. With a
-renderer the shader draws every pixel; otherwise the field is sampled on at most
+renderer the shader draws through FullscreenField.render_screen: it uses at most
+MAX_GL_PIXELS (1920x1080) times the quality governor's scale, rendering into a
+reduced offscreen framebuffer that is upscaled with linear filtering when that
+is below the screen size. Otherwise the field is sampled on at most
 MAX_CPU_PIXELS (512x288) in row tiles on a shared thread pool and smoothly
-scaled to the output. The pool is internal; callers still serialize per instance.
+scaled to the output. Phason and Ferrofluid use render_screen with the quality
+scale only, so they stay at full resolution until the governor steps down. The pool is internal; callers still serialize per instance.
 
 Host initialization changes deliberately: pass EffectOptions instead of global
 dimensions/an initialization flag. An optional initial frame can be supplied

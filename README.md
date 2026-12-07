@@ -2,8 +2,24 @@
 
 **Welcome to the super-duper greatest music visualizer ever made.** psysuals delivers uncompromising visual intensity and rock-solid performance. Whether you're blasting psytrance in a dark room or driving a multi-monitor stage setup, it is built to melt your mind with precision and style.
 
-![Version](https://img.shields.io/badge/version-3.24.0-orange)
+![Version](https://img.shields.io/badge/version-3.25.0-orange)
  ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+
+---
+
+## Version 3.25.0: rebuilt Tunnel and faster GPU field shaders on large screens
+
+On the GPU (`-g`), **ChromaWeave**, **Mandala Loom** and **Prism Tide** now
+draw at no more than 1920x1080 pixels and are smoothly upscaled to the screen,
+which makes ChromaWeave about 2.7x faster at 4K. These
+three, plus **Phason** and **Ferrofluid**, now also follow the adaptive quality
+governor on the GPU and lower their internal resolution when frames run slow.
+
+**Tunnel** (`--mode 5`) is rebuilt and no longer seems to run backwards at
+times. Rings, twisting side lines, colour bands and triangle shards are fixed
+along a curving tube, and the camera only ever travels forward through it.
+Bass and mids speed up the ride, each beat sends a pulse of light rushing
+towards you, and the tube no longer swells and shrinks with the music.
 
 ---
 

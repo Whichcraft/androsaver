@@ -114,7 +114,8 @@ class Phason(Effect):
             self._reset_state()
         bass, mid, high = self._advance_state(beat)
         if self._gl_field.available(self.renderer):
-            self._gl_field.render(self.renderer, self._gl_uniforms(surf.get_size(), bass, mid, high, tick))
+            self._gl_field.render_screen(self.renderer, self._gl_uniforms(surf.get_size(), bass, mid, high, tick),
+                                         self.frame.quality_scale)
             return
         wave_count = 7
         indices = np.arange(self.MAX_WAVES)
