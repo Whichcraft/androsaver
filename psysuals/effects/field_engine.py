@@ -42,6 +42,10 @@ class AnalyticField(Effect):
     # CPU fallback sample budget. Fields are smooth and are upscaled with
     # smoothscale, so 512x288 keeps their look at a modest cost.
     MAX_CPU_PIXELS = 512 * 288
+    # GPU sample budget for the on-screen draw. Above it (e.g. 4K) the shader
+    # fills a 1080p-sized framebuffer that is upscaled with linear filtering;
+    # the frame governor's quality scale lowers it further under load.
+    MAX_GL_PIXELS = 1920 * 1080
     FRAGMENT_SHADER = None
     CPU_FIELD = None
 
@@ -58,11 +62,12 @@ class AnalyticField(Effect):
         uniforms = self._advance(beat)
         uniforms['u_resolution'] = tuple(map(float, surf.get_size()))
         if self._gl_field.available(self.renderer):
-            self._gl_field.render(self.renderer, uniforms)
+            self._gl_field.render_screen(self.renderer, uniforms,
+                                         self.frame.quality_scale, self.MAX_GL_PIXELS)
             return
         width, height, _ = self._render_size()
-        # CPU-only safety budget; the analytic GPU field stays full resolution.
-        # Apply quality below this cap too, so the governor can recover FPS.
+        # CPU safety budget. Apply quality below this cap too, so the
+        # governor can recover FPS.
         budget_scale = min(1., math.sqrt(self.MAX_CPU_PIXELS /
                                         (self.frame.width*self.frame.height)))
         width, height = max(1, int(width*budget_scale)), max(1, int(height*budget_scale))

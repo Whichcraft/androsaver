@@ -7,6 +7,8 @@ import numpy as np
 import pygame
 
 from core.context import EffectOptions, FrameContext
+from effects.chromaweave import ChromaWeave
+from effects.gl_field import screen_scale
 from effects.mandalaloom import MandalaLoom, _loom_rgb
 from effects.prismtide import PrismTide, _tide_rgb
 
@@ -107,6 +109,58 @@ class FieldEffectTests(unittest.TestCase):
                     error = np.abs(expected-actual[..., :3])
                     self.assertLess(error.mean(), .8)
                     self.assertLess(np.quantile(error, .999), 6.)
+
+    def test_screen_scale_follows_quality_and_pixel_budget(self):
+        self.assertEqual(screen_scale((1920, 1080)), 1.)
+        self.assertEqual(screen_scale((1920, 1080), .6), .6)
+        self.assertEqual(screen_scale((1920, 1080), .1), .5)
+        self.assertEqual(screen_scale((1920, 1080), 1., 1920*1080), 1.)
+        self.assertAlmostEqual(screen_scale((3840, 2160), 1., 1920*1080), .5)
+        self.assertAlmostEqual(screen_scale((3840, 2160), .8, 1920*1080), .5)
+
+    def test_real_egl_reduced_screen_draw_matches_full_resolution(self):
+        try:
+            import moderngl
+            context = moderngl.create_standalone_context(backend='egl', require=330)
+        except Exception as exc:
+            self.skipTest(f'EGL OpenGL 3.3 context unavailable: {exc}')
+        from gl_renderer import GLRenderer
+        self.addCleanup(context.release)
+        width, height = 384, 216
+        screen_tex = context.texture((width, height), 4)
+        screen = context.framebuffer(color_attachments=[screen_tex])
+        self.addCleanup(screen_tex.release)
+        self.addCleanup(screen.release)
+
+        class ScreenContext:
+            """Real context whose default framebuffer is a test FBO."""
+            def __getattr__(self, name):
+                return screen if name == 'screen' else getattr(context, name)
+
+            def __setattr__(self, name, value):
+                setattr(context, name, value)
+
+        renderer = GLRenderer(width, height, ctx=ScreenContext())
+        self.addCleanup(renderer.release)
+        images = []
+        for quality in (1., .5):
+            effect, frame = self.make(ChromaWeave, width, height, beat=.8, mid=.4, treble=.6,
+                                      quality_scale=quality)
+            effect.renderer = renderer
+            screen.clear(0., 0., 0., 1.)
+            effect.render(pygame.Surface((width, height), pygame.SRCALPHA), frame)
+            images.append(renderer.read_pixels(screen)[..., :3].astype(float))
+        self.assertIn((192, 108), renderer._offscreen_cache)
+        full, reduced = images
+        self.assertGreater(full.max(), 100)
+        # Compare 4x4 block means: thin threads alias per pixel at this tiny
+        # test size, but the upscaled field must match where it is resolved.
+        def blocks(image):
+            return image.reshape(height//4, 4, width//4, 4, 3).mean((1, 3))
+        error = np.abs(blocks(full)-blocks(reduced)).mean()
+        self.assertLess(error, 3.5)
+        # An upside-down upscale would match far worse than the real one.
+        self.assertLess(error*2, np.abs(blocks(full)-blocks(reduced[::-1])).mean())
 
 
 if __name__ == '__main__':

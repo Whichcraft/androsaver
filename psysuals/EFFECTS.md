@@ -1,5 +1,5 @@
 <!-- Frame/options inputs replace ambient config; effect formulas are unchanged. -->
-# psysuals — Effects Reference (3.24.0)
+# psysuals — Effects Reference (3.25.0)
 
 There are 37 registered modes. Mandelbox and Morphogenesis are removed in 3.20.0; Mycelium is removed in 3.24.0.
 
@@ -79,7 +79,7 @@ for Waterfall); the number keys directly select only modes 1–9.
 | 2 | `2` | Cube | Dual wireframe cubes with orbiting satellites |
 | 3 | `3` | TriFlux | Triangle mosaic wall with popping foreground tiles |
 | 4 | `4` | Lissajous | 3-D knot with neon trail and BPM-sensitive motion |
-| 5 | `5` | Tunnel | Curving polygon tube rushing toward the camera |
+| 5 | `5` | Tunnel | First-person ride through a curving neon tube |
 | 6 | `6` | Corridor | Solid neon corridor ride with ribs, light bars and beat pulses |
 | 7 | `7` | Nova | Waveform kaleidoscope with layered symmetry |
 | 8 | `8` | Spiral | Multi-arm helix vortex with cross-ring links |
@@ -147,10 +147,11 @@ A neon 3-D knot traces a dense trail with threefold rotational symmetry and a gl
 
 ## 5. Tunnel
 
-A first-person ride through a curving polygon tube, with incoming triangles flying toward the viewer from the far end.
+A first-person ride through a curving neon tube, with spinning triangle shards hanging in it.
 
-- Audio: slow audio envelopes make small changes to forward speed, with quicker light accents. Camera curvature is independent of transients, and ring decoration follows stable ring identities instead of changing on depth sorting.
-- Visual notes: the tube bends continuously, smoothed audio gently changes travel speed and ring brightness, and the triangle count is kept lean (max 30 live) so the mid-tunnel stays uncluttered.
+- Motion: the rings, the twisting side lines, the colour bands and the shards are all fixed in place along the tube's path; only the camera moves, and only forward. The camera looks along the tube, so straight stretches recede to the centre and bends swing away in the distance. Every frame is fully repainted (no trails).
+- Audio: bass and mids raise the ride speed, smoothed and never below the base speed. Each beat adds a short surge and sends a pulse of light rushing down the tube towards the viewer. Treble makes the shards and gate stars sparkle. Audio never changes the tube's size.
+- Visual notes: every sixth ring is a brighter gate carrying a slowly turning star; all stars and shards turn the same way, and stars fade before they get large. Rings fade in from the fog and fade out just before they pass the camera. At most 24 shards are live.
 
 ## 6. Corridor
 
@@ -349,8 +350,9 @@ bodies meet cyan, green and gold seams; small sparkles accent crossings.
   a full-frame GL shader, or a NumPy fallback that computes row tiles in
   parallel threads, uses at most 512x288-equivalent samples, preserves aspect
   ratio, and smoothly scales to the output; the shared quality governor can
-  reduce this further. GPU/Android preserve full output detail. TV
-  strengthens light accents.
+  reduce this further. The GL shader draws at most 1920x1080 pixels (less
+  when the quality governor steps down) and is upscaled with linear
+  filtering on larger screens. TV strengthens light accents.
 - Selection: `--mode 29`, or `←` / `→`.
 
 ## 31. Horizon
@@ -416,7 +418,8 @@ separates them. Colour runs from deep indigo at the core to gold at the rim.
 - Silence: the bands keep travelling at the base speed.
 - Rendering: built on the shared field engine (`effects/field_engine.py`), as
   ChromaWeave: a full-frame GL shader, or a parallel row-tiled NumPy fallback
-  of at most 512x288 samples smoothly scaled to the output.
+  of at most 512x288 samples smoothly scaled to the output. The GL shader is
+  capped at 1920x1080 pixels and upscaled, as ChromaWeave.
 - Selection: `--mode 33`, or `←` / `→`.
 
 ## 35. PrismTide

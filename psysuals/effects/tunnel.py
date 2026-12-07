@@ -1,192 +1,209 @@
+"""Tunnel — a first-person ride through a curving neon tube.
+
+Everything lives at a fixed position along the tube's world path: rings sit
+every SPACING units, the longitudinal lines twist with the ring index, colour
+bands are painted onto ring indices and shards hang at fixed path positions.
+Only the camera moves, and it only ever moves forward, so the whole tube
+streams towards the viewer and cannot read as running backwards. Audio
+changes the ride speed (smoothed, never below the base speed) and the light,
+never the tube's size.
+
+  Bass  → ride speed and glow
+  Mid   → ride speed and colour drift
+  Treble→ shard and gate sparkle
+  Beat  → a short speed surge and a pulse of light that rushes towards the
+          viewer
+"""
 import math
 
 import numpy as np
 import pygame
 
-from .utils import hsl
-
-
 from .base import Effect
+from .utils import _hsl_batch, hsl
+
 
 class Tunnel(Effect):
-    """First-person ride through a curving tube.
-
-    Each ring has a fixed position on the tube path and a z-depth that
-    decreases every frame so rings physically fly toward the camera.
-    When a ring passes through (z < Z_NEAR) it is recycled to the far end.
-    """
     TIME_BASED = True
+    TRAIL_ALPHA = 255     # fully repainted; trails would smear the motion cue
 
-    N_RINGS = 30
-    N_SIDES = 20
-    TUBE_R  = 2.8
-    Z_FAR   = 10.0
-    Z_NEAR  = 0.06
-    MAX_TRIS = 30
+    SPACING = 0.5         # world units between rings
+    Z_NEAR = 0.35
+    Z_FAR = 14.0
+    TUBE_R = 1.0
+    N_SIDES = 16
+    TWIST = 0.07          # side-line twist per ring, fixed in the world
+    GATE_EVERY = 6        # every sixth ring is a brighter gate with a star
+    HUE_PER_RING = 0.026
+    BASE_SPEED = 1.5      # world units per second
+    MAX_SPEED = 3.6
+    PULSE_SPEED = 9.0     # extra closing speed of a beat pulse
+    MAX_PULSES = 3
+    MAX_SHARDS = 24
+    SHARD_EVERY = 1.4     # world units between shard spawn chances
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self._rng = self.rng
-        self.hue  = 0.0
-        self.time = 0.0
+        self.time = 0.0            # distance travelled along the path
+        self.hue = 0.0
+        self._speed = self.BASE_SPEED
         self._surge = 0.0
         self._beat_prev = 0.0
-        self._audio = np.zeros(3)
-        spacing = (self.Z_FAR - self.Z_NEAR) / self.N_RINGS
-        self.rings = [
-            {"id": i, "z": self.Z_NEAR + i * spacing,
-             "pt": self.Z_NEAR + i * spacing}
-            for i in range(self.N_RINGS)
-        ]
-        self._tri_count = 0
-        self._tz    = np.empty(self.MAX_TRIS, dtype=np.float32)
-        self._tpt   = np.empty(self.MAX_TRIS, dtype=np.float32)
-        self._trot  = np.empty(self.MAX_TRIS, dtype=np.float32)
-        self._trvel = np.empty(self.MAX_TRIS, dtype=np.float32)
-        self._tsize = np.empty(self.MAX_TRIS, dtype=np.float32)
-        self._thue  = np.empty(self.MAX_TRIS, dtype=np.float32)
+        self._pulses = []          # depth of each light pulse ahead of the camera
+        self._shards = []          # [s, angle, radius, size, spin, hue]
+        self._next_shard = self.Z_FAR * 0.5
 
-    def _path(self, t, treble=0.0):
-        # Camera curvature stays independent of fast audio changes
-        scale = 1.0
-        return (math.sin(t * 0.12) * 0.35 * scale,
-                math.cos(t * 0.09) * 0.25 * scale)
+    # ── World ───────────────────────────────────────────────────────────────
 
-    def _proj(self, wx, wy, wz, W, H):
+    @staticmethod
+    def _path(s):
+        """Tube centreline offset at path distance *s* (pure function of s)."""
+        s = np.asarray(s, dtype=float)
+        return (1.3*np.sin(s*0.17) + 0.6*np.sin(s*0.071 + 1.0),
+                0.9*np.cos(s*0.13) + 0.4*np.sin(s*0.053))
+
+    @staticmethod
+    def _slope(s):
+        return (1.3*0.17*math.cos(s*0.17) + 0.6*0.071*math.cos(s*0.071 + 1.0),
+                -0.9*0.13*math.sin(s*0.13) + 0.4*0.053*math.cos(s*0.053))
+
+    def _view(self, s, W, H):
+        """Project path positions *s* to screen centres and pixels-per-unit."""
+        z = np.asarray(s, dtype=float) - self.time
+        px, py = self._path(s)
+        cx, cy = self._path(self.time)
+        dx, dy = self._slope(self.time)
+        # The camera looks along the tube's tangent, so straight sections
+        # recede to the centre and bends swing away in the distance.
+        rx = px - cx - z*dx
+        ry = py - cy - z*dy
         fov = min(W, H) * 0.75
-        z   = max(wz, 0.01)
-        return (int(wx * fov / z + W / 2),
-                int(wy * fov / z + H / 2),
-                fov / z)
+        scale = fov / np.maximum(z, 0.01)
+        return W*0.5 + rx*scale, H*0.5 + ry*scale, scale, z
 
-    def _draw(self, surf, waveform, fft, beat, tick):
-        step = self._frame_step()
-        self.hue += 0.006 * step
-        W, H = surf.get_size()
-        motion_audio, light_audio = self._audio_response(beat)
-        bass, mid, high = motion_audio
-        light_bass = light_audio[0] * self._profile_response()[1]
-        motion     = self._display_motion_scale()
-        bass_m     = bass * motion
-        mid_m      = mid * motion
-        high_m     = high * motion
+    def _fog(self, z):
+        far = np.clip((self.Z_FAR - z) / (self.Z_FAR*0.4), 0.0, 1.0)
+        near = np.clip((z - self.Z_NEAR) / 0.5, 0.0, 1.0)
+        return far*far*near
 
-        # Beats kick the ride: it surges forward and settles again.
+    # ── Frame ───────────────────────────────────────────────────────────────
+
+    def _advance(self, beat, step):
+        motion, light = self._audio_response(beat)
+        bass, mid, high = motion
+        motion_scale, accent = self._profile_response()
         if beat > 0.6 and self._beat_prev <= 0.6:
             self._surge = 1.0
+            if len(self._pulses) < self.MAX_PULSES:
+                self._pulses.append(self.Z_FAR)
         self._beat_prev = beat
-        self._surge = max(0.0, self._surge - 0.05 * step)
+        self._surge *= 0.94 ** step
+        target = self.BASE_SPEED * (1.0 + (bass*0.7 + mid*0.35 + self._surge*0.35) * motion_scale)
+        self._speed = self._smooth(self._speed, min(self.MAX_SPEED, target), 0.04)
+        ds = max(0.0, self._speed) * step / 60.0
+        self.time += ds
+        self.hue = (self.hue + (0.0008 + mid*0.0012) * step) % 1.0
+        closing = ds + self.PULSE_SPEED * step / 60.0
+        self._pulses = [z - closing for z in self._pulses if z - closing > self.Z_NEAR]
+        return high, float(light[0]) * accent, float(light[2]) * accent
 
-        dt         = (0.006 + bass_m * 0.003 + mid_m * 0.0015 + self._surge * 0.002) * step
-        self.time += dt
-        # The tube widens with the bass and with the beat kick.
-        tube_r = self.TUBE_R * (1.0 + bass_m * 0.16 + self._surge * 0.12)
-
-        # Follow the tube's current path position so the viewer remains at
-        # the center of the tunnel while the distant rings still curve away.
-        camera_cx, camera_cy = self._path(
-            self.time + self.Z_NEAR, treble=high_m
-        )
-
-        # Spawn only in the far third of the tube and cap the live count so the
-        # mid-range doesn't fill up with spinning triangles.
-        self._spawn_credit = getattr(self, "_spawn_credit", 0.0) + (0.025 + bass_m * 0.08 + mid_m * 0.04) * step
-        spawn_n = int(self._spawn_credit)
-        self._spawn_credit -= spawn_n
-        for _ in range(min(spawn_n, self.MAX_TRIS - self._tri_count)):
-            i = self._tri_count
-            self._tz[i]    = float(self._rng.uniform(self.Z_FAR * 0.80, self.Z_FAR * 0.98))
-            self._tpt[i]   = self.time + self._tz[i]
-            self._trot[i]  = float(self._rng.uniform(0, math.tau))
-            self._trvel[i] = float(self._rng.choice([-1, 1]) * self._rng.uniform(0.005, 0.015) * (1.0 + mid_m * 1.5))
-            self._tsize[i] = float(self._rng.uniform(0.45, 1.1) * (1.0 + bass_m * 1.5 + high_m * 0.5))
-            self._thue[i]  = float((self.hue + self._rng.uniform(0, 0.5)) % 1.0)
-            self._tri_count += 1
-
-        for r in self.rings:
-            r["z"] -= dt
-            if r["z"] < self.Z_NEAR:
-                r["z"]  += self.Z_FAR
-                r["pt"]  = self.time + r["z"]
-
-        ordered = sorted(self.rings, key=lambda r: -r["z"])
-
-        for i in range(len(ordered) - 1):
-            r1 = ordered[i]
-            r2 = ordered[i + 1]
-
-            cx1, cy1 = self._path(r1["pt"], treble=high_m)
-            cx2, cy2 = self._path(r2["pt"], treble=high_m)
-            cx1 -= camera_cx
-            cy1 -= camera_cy
-            cx2 -= camera_cx
-            cy2 -= camera_cy
-
-            sx1, sy1, sc1 = self._proj(cx1, cy1, r1["z"], W, H)
-            sx2, sy2, sc2 = self._proj(cx2, cy2, r2["z"], W, H)
-
-            sr1 = max(1, int(tube_r * sc1))
-            sr2 = max(1, int(tube_r * sc2))
-
-            near_t = max(0.0, 1.0 - r1["z"] / self.Z_FAR)
-            h      = (self.hue + near_t) % 1.0
-            bright = 0.06 + near_t * 0.60 + mid_m * 0.22 * near_t + light_bass * near_t * 0.18 + self._surge * near_t * 0.10
-            lw     = max(1, int(1 + bass_m * 2.5 * near_t + high_m * 1.5 * near_t))
-
-            pygame.draw.circle(surf, hsl(h, l=bright * 0.35), (sx1, sy1), sr1 + 4, lw + 3)
-            pygame.draw.circle(surf, hsl(h, l=bright),        (sx1, sy1), sr1,     lw)
-
-            for side in range(self.N_SIDES):
-                angle = side / self.N_SIDES * math.tau
-                p1 = (sx1 + int(math.cos(angle) * sr1),
-                      sy1 + int(math.sin(angle) * sr1))
-                p2 = (sx2 + int(math.cos(angle) * sr2),
-                      sy2 + int(math.sin(angle) * sr2))
-                hs = (h + side / self.N_SIDES * 0.25 + high * 0.10) % 1.0
-                pygame.draw.line(surf, hsl(hs, l=bright * 0.55), p1, p2, 1)
-
-            n_star  = 3 + (r1["id"] % 4)
-            s_dir   = 1 if r1["id"] % 2 == 0 else -1
-            s_rot   = self.time * (0.12 + mid_m * 0.08) * s_dir + r1["id"] * 0.52
-            s_r     = max(2, int(sr1 * (0.24 + high_m * 0.12)))
-            s_h     = (h + 0.5) % 1.0
-            s_l     = min(bright * 1.1 + mid_m * 0.25 + high_m * 0.15, 0.95)
-            s_pts   = [
-                (sx1 + int(math.cos(v / n_star * math.tau + s_rot) * s_r),
-                 sy1 + int(math.sin(v / n_star * math.tau + s_rot) * s_r))
-                for v in range(n_star)
-            ]
-            pygame.draw.polygon(surf, hsl(s_h, l=s_l), s_pts, max(1, lw))
-
-        # Update + compact triangles in-place (struct-of-arrays)
-        new_n = 0
-        for i in range(self._tri_count):
-            self._tz[i]   -= dt
-            self._trot[i] += self._trvel[i] * (1.0 + mid_m * 0.3) * step
-            if self._tz[i] < self.Z_NEAR:
+    def _spawn_shards(self, high):
+        while self._next_shard < self.time + self.Z_FAR:
+            s = self._next_shard
+            self._next_shard += self.SHARD_EVERY
+            if len(self._shards) >= self.MAX_SHARDS or self.rng.random() > 0.55 + high*0.3:
                 continue
-            tcx, tcy   = self._path(self._tpt[i], treble=high_m)
-            tcx -= camera_cx
-            tcy -= camera_cy
-            sx, sy, sc = self._proj(tcx, tcy, self._tz[i], W, H)
-            near_t     = max(0.0, 1.0 - self._tz[i] / self.Z_FAR)
-            tr         = max(3, int(self._tsize[i] * sc))
-            h          = (self._thue[i] + near_t * 0.4) % 1.0
-            bright     = 0.35 + near_t * 0.60
-            lw         = max(1, int(1 + near_t * 3 + high_m * 1.5))
-            pts = [
-                (sx + int(math.cos(self._trot[i] + v * math.tau / 3) * tr),
-                 sy + int(math.sin(self._trot[i] + v * math.tau / 3) * tr))
-                for v in range(3)
-            ]
-            pygame.draw.polygon(surf, hsl(h, l=bright * 0.30), pts, lw + 4)
-            pygame.draw.polygon(surf, hsl(h, l=bright),         pts, lw)
-            if new_n != i:
-                self._tz[new_n]    = self._tz[i]
-                self._tpt[new_n]   = self._tpt[i]
-                self._trot[new_n]  = self._trot[i]
-                self._trvel[new_n] = self._trvel[i]
-                self._tsize[new_n] = self._tsize[i]
-                self._thue[new_n]  = self._thue[i]
-            new_n += 1
-        self._tri_count = new_n
+            self._shards.append([
+                s, float(self.rng.uniform(0, math.tau)),
+                float(self.rng.uniform(0.25, 0.7)) * self.TUBE_R,
+                float(self.rng.uniform(0.08, 0.16)),
+                float(self.rng.uniform(0.6, 1.4)),
+                float(self.rng.uniform(0, 0.5)),
+            ])
+        self._shards = [sh for sh in self._shards if sh[0] - self.time > self.Z_NEAR]
+
+    def _draw(self, surf, waveform, fft, beat, tick):
+        W, H = surf.get_size()
+        step = self._frame_step()
+        high, flash, sparkle = self._advance(beat, step)
+        self._spawn_shards(high)
+        surf.fill((0, 0, 0))
+
+        first = math.floor((self.time + self.Z_NEAR) / self.SPACING) + 1
+        last = math.floor((self.time + self.Z_FAR) / self.SPACING)
+        if last <= first:
+            return
+        k = np.arange(first, last + 1)
+        sx, sy, scale, z = self._view(k * self.SPACING, W, H)
+        radius = self.TUBE_R * scale
+        fog = self._fog(z)
+        gate = (k % self.GATE_EVERY) == 0
+        pulse = np.zeros_like(z)
+        for zp in self._pulses:
+            pulse += np.exp(-((z - zp) / 0.9) ** 2)
+        light = fog * (0.16 + 0.34*(1.0 - z/self.Z_FAR) + 0.12*gate + 0.18*flash)
+        light = np.minimum(0.72, light + fog*np.minimum(pulse, 1.0)*0.35)
+        hue = self.hue + k*self.HUE_PER_RING
+        ring_rgb = _hsl_batch(hue, l=light)
+        line_rgb = _hsl_batch(hue + 0.08, l=light*0.55)
+
+        angles = np.arange(self.N_SIDES) * (math.tau / self.N_SIDES)
+        theta = angles[None, :] + (k * self.TWIST)[:, None]
+        px = sx[:, None] + np.cos(theta) * radius[:, None]
+        py = sy[:, None] + np.sin(theta) * radius[:, None]
+        reach = math.hypot(W, H)
+
+        # Far to near, so nearer rings paint over the distance.
+        for i in range(len(k) - 1, -1, -1):
+            if fog[i] <= 0.0 or radius[i] > reach * 3:
+                continue
+            centre = (int(sx[i]), int(sy[i]))
+            r = int(radius[i])
+            width = 1 + int(gate[i]) + int(2*radius[i] > min(W, H))
+            if i + 1 < len(k):
+                colour = tuple(int(c) for c in line_rgb[i])
+                for j in range(self.N_SIDES):
+                    pygame.draw.line(surf, colour, (px[i, j], py[i, j]),
+                                     (px[i+1, j], py[i+1, j]), 1)
+            if r >= 1:
+                if gate[i]:
+                    glow = tuple(int(c) for c in _hsl_batch(hue[i], l=light[i]*0.35))
+                    pygame.draw.circle(surf, glow, centre, r + 3, width + 3)
+                pygame.draw.circle(surf, tuple(int(c) for c in ring_rgb[i]), centre, r, width)
+            # Stars fade out before they grow large, so a gate's star never
+            # becomes a slab that blocks the view as it passes.
+            star_fade = min(1.0, max(0.0, (z[i] - 2.0) / 2.5))
+            if gate[i] and r >= 4 and star_fade > 0.0:
+                self._draw_star(surf, k[i], centre, r, hue[i], light[i]*star_fade, sparkle*star_fade)
+
+        self._draw_shards(surf, W, H, sparkle)
+
+    def _draw_star(self, surf, index, centre, r, hue, light, sparkle):
+        n = 3 + int(index // self.GATE_EVERY) % 4
+        spin = index * 0.6 + self.time * 0.25     # one direction for every gate
+        star_r = r * 0.22
+        points = [(centre[0] + math.cos(spin + v*math.tau/n) * star_r,
+                   centre[1] + math.sin(spin + v*math.tau/n) * star_r) for v in range(n)]
+        pygame.draw.polygon(surf, hsl(hue + 0.5, l=min(0.85, light*1.2 + sparkle*0.15)),
+                            points, 1 + int(r > 120))
+
+    def _draw_shards(self, surf, W, H, sparkle):
+        if not self._shards:
+            return
+        shards = sorted(self._shards, key=lambda sh: -sh[0])
+        s = np.array([sh[0] for sh in shards])
+        sx, sy, scale, z = self._view(s, W, H)
+        fog = self._fog(z)
+        for (_, angle, radial, size, spin, hue), x, y, sc, depth, f in zip(shards, sx, sy, scale, z, fog):
+            if f <= 0.0:
+                continue
+            ox, oy = math.cos(angle) * radial * sc, math.sin(angle) * radial * sc
+            r = max(2.0, size * sc)
+            rot = angle + self.time * spin
+            points = [(x + ox + math.cos(rot + v*math.tau/3) * r,
+                       y + oy + math.sin(rot + v*math.tau/3) * r) for v in range(3)]
+            near = 1.0 - depth / self.Z_FAR
+            h = self.hue + hue + (self.time + depth) * self.HUE_PER_RING + 0.5
+            light = f * (0.3 + 0.4*near + 0.2*sparkle)
+            pygame.draw.polygon(surf, hsl(h, l=light*0.3), points, max(1, int(r // 8)) + 3)
+            pygame.draw.polygon(surf, hsl(h, l=min(0.8, light)), points, max(1, int(r // 8)))

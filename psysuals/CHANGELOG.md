@@ -21,6 +21,30 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [3.25.0] — 2026-12-07
+
+### Changed
+
+- 2026-12-07: Tunnel is rebuilt. It sometimes seemed to run backwards. The
+  tube's radius used to swell with bass and beats and shrink back, colour and
+  brightness were tied to screen depth instead of to the rings, ring stars
+  spun in alternating directions, and long trails smeared the motion. Rings,
+  side lines, colour bands and shards are now fixed along the tube's world
+  path, and the camera only travels forward at a smoothed speed (bass and
+  mids raise it; it never drops below the base speed). Beats add a short
+  surge and a light pulse that rushes towards the viewer. Frames are fully
+  repainted, and the frame cost is unchanged.
+- 2026-12-07: The GPU path of the shared field shaders is cheaper on large
+  screens. ChromaWeave, Mandala Loom and Prism Tide draw at most 1920x1080
+  pixels into an offscreen framebuffer that is upscaled with linear filtering;
+  ChromaWeave at 4K went from 14.4 ms to 5.3 ms per frame on an AMD Radeon
+  integrated GPU. These three, plus Phason and Ferrofluid, now follow the
+  quality governor's scale on the GPU as well (new
+  `FullscreenField.render_screen`). Previously the GPU path always drew every
+  screen pixel.
+
+---
+
 ## [3.24.0] — 2026-12-07
 
 ### Added

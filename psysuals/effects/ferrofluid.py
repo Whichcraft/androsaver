@@ -163,7 +163,8 @@ class Ferrofluid(Effect):
             self._reset_state()
         bass, mid, high = self._advance_state(beat)
         if self._gl_field.available(self.renderer):
-            self._gl_field.render(self.renderer, self._gl_uniforms(surf.get_size(), bass, high, tick))
+            self._gl_field.render_screen(self.renderer, self._gl_uniforms(surf.get_size(), bass, high, tick),
+                                         self.frame.quality_scale)
             return
         angle = self._time * 0.35
         cos_a, sin_a = math.cos(angle), math.sin(angle)

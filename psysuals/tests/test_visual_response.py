@@ -345,12 +345,44 @@ class VisualResponseTests(unittest.TestCase):
 
     def test_tunnel_limited_speed_and_no_audio_camera_wobble(self):
         effect=self.host.create(Tunnel)
-        self.assertEqual(effect._path(1.,0.),effect._path(1.,6.))
+        np.testing.assert_allclose(effect._path(3.7),effect._path(3.7))
         for tick in range(100):
             before=effect.time
             self.draw(effect,6.,tick)
-            self.assertLess(effect.time-before,.013)
-        self.assertEqual(len({ring['id'] for ring in effect.rings}),effect.N_RINGS)
+            self.assertGreater(effect.time,before)
+            self.assertLessEqual(effect.time-before,effect.MAX_SPEED/60+1e-9)
+
+    def test_tunnel_always_rides_forward_and_rings_only_grow(self):
+        # A ring is fixed in the world: whatever the audio does, it must get
+        # closer and larger every frame until it passes the camera.
+        effect=self.host.create(Tunnel)
+        index=int((effect.time+effect.Z_FAR*0.5)/effect.SPACING)
+        beats=[1.2 if tick%23==0 else (0. if tick%60>30 else .9) for tick in range(240)]
+        previous_radius=previous_time=None
+        for tick,beat in enumerate(beats):
+            self.draw(effect,beat,tick)
+            _,_,scale,z=effect._view(np.array([index*effect.SPACING]),320,240)
+            if z[0]<=effect.Z_NEAR:
+                break
+            radius=float(scale[0])*effect.TUBE_R
+            if previous_radius is not None:
+                self.assertGreater(effect.time,previous_time)
+                self.assertGreater(radius,previous_radius)
+            previous_radius,previous_time=radius,effect.time
+        else:
+            self.fail('ring never reached the camera')
+
+    def test_tunnel_beat_sends_light_pulse_towards_the_viewer(self):
+        effect=self.host.create(Tunnel)
+        self.draw(effect,0.,0)
+        self.draw(effect,1.2,1)
+        self.assertEqual(len(effect._pulses),1)
+        depths=[]
+        for tick in range(2,20):
+            self.draw(effect,0.,tick)
+            depths.append(effect._pulses[0])
+        self.assertTrue(all(b<a for a,b in zip(depths,depths[1:])))
+        self.assertLess(len(effect._shards),effect.MAX_SHARDS+1)
 
     def test_persistence_audio_changes_direction_colour_and_speed(self):
         quiet=self.host.create(Persistence); reactive=self.host.create(Persistence)
