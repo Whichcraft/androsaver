@@ -2,8 +2,8 @@
 
 Every ripple is one closed outline drawn as contiguous spectral strokes that
 share the same shape, so the colours sit side by side like light through a
-prism instead of crossing each other. Ripples live long enough for the
-next drops to land beside them, so neighbouring rims overlap and cross.
+prism instead of crossing each other. Each drop lands as far as it can from
+the live ripples, so rims only meet once they have grown.
 
   Bass   → expansion speed, drop strength
   Mid    → hue drift, idle drops
@@ -126,11 +126,11 @@ class Chromatic(Effect):
     def _spawn(self, bass, W, H):
         if len(self._rings) >= _MAX_RINGS:
             return
-        # Drops land near, but not on top of, a live ripple, so the rims
-        # overlap without stacking into concentric rings.
+        # Drops land as far as possible from every live ripple. Aiming next to
+        # one (0.8 max radius away) packed the rims too closely together.
         max_r = min(W, H) * (0.28 + min(1.5, bass) * 0.10)
-        best, best_err = None, math.inf
-        for _ in range(12):
+        best, best_near = None, -1.0
+        for _ in range(16):
             cx = W * (0.10 + self._rng.random() * 0.80)
             cy = H * (0.10 + self._rng.random() * 0.80)
             near = min((math.hypot(cx - ring[0], cy - ring[1]) for ring in self._rings),
@@ -138,9 +138,8 @@ class Chromatic(Effect):
             if near is None:
                 best = (cx, cy)
                 break
-            err = abs(near - max_r * 0.8)
-            if err < best_err:
-                best, best_err = (cx, cy), err
+            if near > best_near:
+                best, best_near = (cx, cy), near
         speed = 1.6 + bass * 2.2
         inten = 0.6 + bass * 0.4
         self._rings.append([int(best[0]), int(best[1]), 0.0, max_r, speed, inten,

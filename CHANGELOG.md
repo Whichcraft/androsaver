@@ -21,6 +21,22 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [3.27.0] — 2026-12-07
+
+### Changed
+
+- 2026-12-07: Chromatic drops land as far as possible from the live ripples
+  instead of about 0.8 of a ripple's maximum radius beside one, so the rings
+  no longer crowd together; rims still cross once they have grown.
+- 2026-12-07: Synapse grows with the music: busy passages sprout visible new
+  branches from recently fired nodes (up to 150 points, previously 90) and
+  quiet passages prune the network back to 70. Firing nodes send out rings,
+  arriving signals burst into sparks, signals shift colour along their path,
+  and strong beats add red/blue RGB-split fringes. Nearest-neighbour rewiring
+  is vectorised so the larger graph stays cheap.
+
+---
+
 ## [3.26.0] — 2026-12-07
 
 ### Changed

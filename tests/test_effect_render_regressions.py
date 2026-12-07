@@ -444,6 +444,35 @@ class EffectRenderRegressionTests(unittest.TestCase):
             self.assertLess(ei, len(effect._edges))
         self.assertEqual(len(effect._glow), effect.n_nodes)
 
+    def test_synapse_music_grows_past_the_quiet_size_and_quiet_prunes_it(self):
+        from effects.synapse import _QUIET_NODES, _MAX_NODES, _MAX_RINGS, _MAX_SPARKS
+        effect = self.host.create(Synapse)
+        self.host.mid, self.host.treble = 0.8, 0.5
+        for tick in range(60 * 60):
+            effect.draw(self.surface, self.waveform, self.fft, 1.2 if tick % 30 == 0 else 0.4, tick)
+            self.assertLessEqual(len(effect._rings), _MAX_RINGS)
+            self.assertLessEqual(len(effect._sparks), _MAX_SPARKS)
+        grown = effect.n_nodes
+        self.assertGreater(grown, _QUIET_NODES + 10)
+        self.assertLessEqual(grown, _MAX_NODES)
+        self.assertTrue(effect._rings and len(effect._sparks))
+        self.host.mid, self.host.treble = 0.0, 0.0
+        for tick in range(60 * 40):
+            effect.draw(self.surface, self.waveform, self.fft, 0.0, tick)
+        self.assertLess(effect.n_nodes, grown - 10)
+        self.assertGreaterEqual(effect.n_nodes, _QUIET_NODES)
+        self.assertLess(effect._split, 0.01)
+        self.assertEqual(len(effect._glow), effect.n_nodes)
+        for ei, *_ in effect._signals:
+            self.assertLess(ei, len(effect._edges))
+
+    def test_synapse_beat_rings_and_rgb_split(self):
+        effect = self.host.create(Synapse)
+        effect.draw(self.surface, self.waveform, self.fft, 0.0, 0)
+        effect.draw(self.surface, self.waveform, self.fft, 1.5, 1)
+        self.assertGreater(effect._split, 0.5)
+        self.assertTrue(effect._rings)
+
     def test_cymatica_alternating_fft_has_no_mode_jumps(self):
         effect = self.host.create(Cymatica)
         previous = None
