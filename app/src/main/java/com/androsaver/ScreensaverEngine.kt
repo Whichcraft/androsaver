@@ -23,7 +23,6 @@ import com.androsaver.source.ImageSource
 import com.androsaver.source.ImageSourceResult
 import com.androsaver.source.ImageSourceRegistry
 import com.androsaver.visualizer.VisualizerView
-import com.androsaver.visualizer.PerformanceOverlay
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
@@ -502,23 +501,6 @@ class ScreensaverEngine(
             }
         }
 
-        if (BuildConfig.DEBUG_LOGGING) {
-            val performance = PerformanceOverlay()
-            vv.onPerformanceUpdate = { sample ->
-                if (visualizerSession == sessionWork.generation && performance.shouldPublish(System.nanoTime())) {
-                    handler.post {
-                        if (visualizerSession == sessionWork.generation && visualizerView === vv &&
-                            sessionWork.mode == Prefs.MODE_VISUALIZER) {
-                            binding.devPerformanceOverlay.text = performance.text(sample)
-                            binding.devPerformanceOverlay.visibility = View.VISIBLE
-                            binding.devPerformanceOverlay.bringToFront()
-                            if (devTransitionErrorVisible) binding.devErrorOverlay.bringToFront()
-                        }
-                    }
-                }
-            }
-        }
-
         val allNames = vv.renderer.modeNames.toSet()
         val storedModes = prefs.getStringSet(Prefs.VIZ_ENABLED_MODES, null)
         val knownModes = prefs.getStringSet(Prefs.VIZ_KNOWN_MODES, null)
@@ -576,12 +558,11 @@ class ScreensaverEngine(
         audioStatusRunnable = object : Runnable {
             override fun run() {
                 if (visualizerView !== vv || visualizerSession != sessionWork.generation) return
+                // Only surface the box when no audio signal is being received,
+                // including when the audio permission is missing.
                 val message = when (vv.audioStatus) {
-                    com.androsaver.visualizer.AudioCaptureMonitor.Status.ACTIVE -> R.string.audio_status_active
-                    com.androsaver.visualizer.AudioCaptureMonitor.Status.PERMISSION_REQUIRED -> R.string.audio_status_permission
-                    com.androsaver.visualizer.AudioCaptureMonitor.Status.UNAVAILABLE -> R.string.audio_status_unavailable
                     com.androsaver.visualizer.AudioCaptureMonitor.Status.NO_SIGNAL -> R.string.audio_status_no_signal
-                    com.androsaver.visualizer.AudioCaptureMonitor.Status.STARTING -> R.string.audio_status_starting
+                    com.androsaver.visualizer.AudioCaptureMonitor.Status.PERMISSION_REQUIRED -> R.string.audio_status_permission
                     else -> null
                 }
                 binding.audioCaptureStatus.text = message?.let { context.getString(it) }.orEmpty()

@@ -29,6 +29,11 @@
   dimension and leaves three faint echoes instead of a smear. LiquidLight is
   less glaring, Horizon travels 15 % faster, and FlowField keeps its 1080p
   particle count and cost on 1440p and 4K screens, with larger particles.
+- 2026-12-07: The visualizer no longer shows the dev-build performance box.
+  The audio status box now appears only when no signal is received, reading
+  "Audio: not receiving signal", or when the audio permission is missing,
+  keeping the existing permission notice; it stays hidden in every other
+  audio state.
 - 2026-11-14: Increased dev publication identity to 2.15.0 (397) for the next
   dev-channel publication.
 - 2026-11-14: Imported psysuals upstream `main` `40711a5` (v3.23.0 plus the
