@@ -2,8 +2,8 @@
 
 Every ripple is one closed outline drawn as contiguous spectral strokes that
 share the same shape, so the colours sit side by side like light through a
-prism instead of crossing each other. Drops stay local and land away from
-the ripples already on screen, which keeps separate drops from interfering.
+prism instead of crossing each other. Ripples live long enough for the
+next drops to land beside them, so neighbouring rims overlap and cross.
 
   Bass   → expansion speed, drop strength
   Mid    → hue drift, idle drops
@@ -18,7 +18,9 @@ import pygame
 from .base import Effect
 from .utils import hsl
 
-_MAX_RINGS = 5
+_MAX_RINGS = 7
+# Expansion speed scale; slower growth lets each ripple linger on screen.
+_SPEED = 0.7
 _STEPS = 96
 # Inner to outer edge of a ripple: red through violet.
 _BAND_HUES = (0.0, 0.09, 0.30, 0.52, 0.66, 0.78)
@@ -67,7 +69,7 @@ class Chromatic(Effect):
         self._beat_prev = beat
 
         self._auto_cd -= step
-        if self._auto_cd <= 0 and len(self._rings) < 3:
+        if self._auto_cd <= 0 and len(self._rings) < 4:
             self._spawn(mid * 0.5, W, H)
             self._auto_cd = 55
 
@@ -85,11 +87,15 @@ class Chromatic(Effect):
         for ring in self._rings:
             cx, cy, _, max_r, speed, intensity, phase = ring
 
-            ring[2] += (speed + bass * 1.0) * display_scale * step * motion_scale
+            # A drop starts with a small visible rim; slow growth would
+            # otherwise keep it below the drawable radius for several frames.
+            ring[2] = max(ring[2] + (speed + bass * 1.0) * _SPEED * display_scale * step * motion_scale,
+                          unit * 4.0)
             ring[6] += (0.012 + mid * 0.012) * step
             r = ring[2]
 
-            fade = max(0.0, 1.0 - (r / max_r) ** 2)
+            # Hold brightness for most of the life, then fade near max_r.
+            fade = max(0.0, 1.0 - (r / max_r) ** 3)
             bright = min(1.0, intensity * fade * (1.0 + light[0] * 0.35 * accent))
             if bright < 0.04:
                 continue
@@ -120,19 +126,21 @@ class Chromatic(Effect):
     def _spawn(self, bass, W, H):
         if len(self._rings) >= _MAX_RINGS:
             return
-        # Drops stay local and land where the frame is emptiest, so the
-        # spectral rims of separate drops rarely cross.
-        max_r = min(W, H) * (0.23 + min(1.5, bass) * 0.10)
-        best, best_gap = None, -math.inf
+        # Drops land near, but not on top of, a live ripple, so the rims
+        # overlap without stacking into concentric rings.
+        max_r = min(W, H) * (0.28 + min(1.5, bass) * 0.10)
+        best, best_err = None, math.inf
         for _ in range(12):
             cx = W * (0.10 + self._rng.random() * 0.80)
             cy = H * (0.10 + self._rng.random() * 0.80)
-            gap = min((math.hypot(cx - ring[0], cy - ring[1]) - ring[3] for ring in self._rings),
-                      default=math.inf)
-            if gap > best_gap:
-                best, best_gap = (cx, cy), gap
-            if gap >= max_r:
+            near = min((math.hypot(cx - ring[0], cy - ring[1]) for ring in self._rings),
+                       default=None)
+            if near is None:
+                best = (cx, cy)
                 break
+            err = abs(near - max_r * 0.8)
+            if err < best_err:
+                best, best_err = (cx, cy), err
         speed = 1.6 + bass * 2.2
         inten = 0.6 + bass * 0.4
         self._rings.append([int(best[0]), int(best[1]), 0.0, max_r, speed, inten,

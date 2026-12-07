@@ -12,7 +12,18 @@ from .base import Effect
 class Bubbles(Effect):
     """Translucent rising bubbles — fills the full screen; size and spawn rate driven by bass."""
 
-    MAX = 700
+    # The opening screen holds INITIAL bubbles. Live population is capped a
+    # modest margin above that: the old cap of 700 filled the screen with a
+    # solid layer under loud music and every bubble costs several alpha
+    # circle draws plus a blit, so the frame rate collapsed over time.
+    INITIAL = 200
+    MAX = 260
+    # Spawn rate in bubbles per frame (fractional, accumulated). The old
+    # rate of 2 + 12*beat + 6*bass per frame refilled the pool far faster
+    # than bubbles could rise off screen.
+    SPAWN_BASE = 0.35
+    SPAWN_BEAT = 2.5
+    SPAWN_BASS = 0.6
     MAX_CACHED_SURFACES = 32
 
     def __init__(self, **kwargs):
@@ -21,7 +32,9 @@ class Bubbles(Effect):
         self.pulse      = 0.0
         self.pvel       = 0.0
         self._bass_flash = 0.0   # spikes on strong bass, inflates rendered bubble size
-        self.pool = [self._make(y=self._random.uniform(0, self.frame.height)) for _ in range(200)]
+        self._spawn_acc = 0.0
+        self.pool = [self._make(y=self._random.uniform(0, self.frame.height))
+                     for _ in range(self.INITIAL)]
         self._surf_cache = OrderedDict()
 
     def _make(self, y=None):
@@ -52,7 +65,13 @@ class Bubbles(Effect):
     def _spawn(self, beat, bass):
         beat_sel = min(beat, 1.0)
         hue_spread = 0.35 + beat_sel * 0.30
-        for _ in range(int(2 + beat_sel * 12 + bass * 6)):
+        # Accumulate a fractional rate; cap the backlog so a long quiet or
+        # saturated stretch cannot release a burst all at once.
+        self._spawn_acc = min(8.0, self._spawn_acc + self.SPAWN_BASE
+                              + beat_sel * self.SPAWN_BEAT + bass * self.SPAWN_BASS)
+        count = min(int(self._spawn_acc), max(0, self.MAX - len(self.pool)))
+        self._spawn_acc -= int(self._spawn_acc)
+        for _ in range(count):
             b = self._make()
             b["vy"]  *= (1 + beat_sel * 0.8)
             b["r"]   *= (1 + bass * 1.2)
@@ -101,7 +120,10 @@ class Bubbles(Effect):
             # every bubble needed a huge glow surface and frames stalled.
             swell = min(3.0, 1 + self.pulse * 0.90 + mid * 0.15 + self._bass_flash * 0.45)
             r     = max(2, min(int(b["r"] * swell), max_r))
-            pad   = r + 14
+            # Round the sprite up to an 8 px step so a few cached surfaces
+            # serve every size; allocating a new alpha surface per bubble
+            # was a large share of the frame cost.
+            pad   = min(-(-(r + 14) // 8) * 8, max_r + 14)
             alpha = int(life * 160)
             bsurf = self._get_bsurf(pad * 2)
             cc = pad

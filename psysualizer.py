@@ -25,7 +25,7 @@ Controls:
 
 from __future__ import annotations
 
-__version__ = "3.25.0"
+__version__ = "3.26.0"
 
 import atexit
 import os
@@ -390,7 +390,8 @@ class VisualizerApp:
             )
         else:
             self._parameter_morph = None
-        self.effect_gain = .7
+        default_gain = getattr(self.VisCls, "DEFAULT_GAIN", .7)
+        self.effect_gain = float(default_gain) if isinstance(default_gain, (int, float)) else .7
         self._update_target_res()
         self.display.target.fill((0,0,0,0 if self.args.gl and self.vis.IS_GL else 255))
         self._present_surface = None

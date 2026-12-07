@@ -2,7 +2,7 @@
 
 An effect built on this engine is one fragment shader plus a NumPy function
 that evaluates the same field on the CPU. With a GL renderer the shader draws
-every output pixel; without one, the field is sampled on a bounded grid in
+the screen, or a pixel-budgeted framebuffer upscaled to it; without one, the field is sampled on a bounded grid in
 parallel row tiles and smoothly scaled to the output. ChromaWeave, Mandala
 Loom and Prism Tide use it.
 
@@ -46,6 +46,13 @@ class AnalyticField(Effect):
     # fills a 1080p-sized framebuffer that is upscaled with linear filtering;
     # the frame governor's quality scale lowers it further under load.
     MAX_GL_PIXELS = 1920 * 1080
+    # Optional tighter budget for screens larger than MAX_GL_PIXELS (TVs).
+    # Large screens are often driven by integrated GPUs, and a heavy field
+    # shader at 1080p still misses 60 FPS there. None keeps MAX_GL_PIXELS.
+    LARGE_SCREEN_GL_PIXELS = None
+    # Every frame repaints the whole canvas, so the composer only needs a
+    # plain clear instead of blending a trail fade over the full screen.
+    TRAIL_ALPHA = 0
     FRAGMENT_SHADER = None
     CPU_FIELD = None
 
@@ -58,12 +65,24 @@ class AnalyticField(Effect):
     def _advance(self, beat):
         raise NotImplementedError
 
+    @classmethod
+    def gl_pixel_budget(cls, screen_size):
+        """Return the GPU sample budget for a screen of *screen_size* pixels."""
+        area = int(screen_size[0])*int(screen_size[1])
+        if cls.LARGE_SCREEN_GL_PIXELS and area > cls.MAX_GL_PIXELS:
+            return min(cls.MAX_GL_PIXELS, cls.LARGE_SCREEN_GL_PIXELS)
+        return cls.MAX_GL_PIXELS
+
     def _draw(self, surf, waveform, fft, beat, tick):
         uniforms = self._advance(beat)
         uniforms['u_resolution'] = tuple(map(float, surf.get_size()))
         if self._gl_field.available(self.renderer):
-            self._gl_field.render_screen(self.renderer, uniforms,
-                                         self.frame.quality_scale, self.MAX_GL_PIXELS)
+            # screen_scale takes the smaller of quality and budget scale, so
+            # on a capped (large) screen the governor would have no effect.
+            # Folding quality into the budget makes it act below the cap too.
+            quality = max(.5, min(1., float(self.frame.quality_scale)))
+            budget = self.gl_pixel_budget(self.renderer.ctx.screen.size)*quality*quality
+            self._gl_field.render_screen(self.renderer, uniforms, quality, budget)
             return
         width, height, _ = self._render_size()
         # CPU safety budget. Apply quality below this cap too, so the
@@ -72,7 +91,9 @@ class AnalyticField(Effect):
                                         (self.frame.width*self.frame.height)))
         width, height = max(1, int(width*budget_scale)), max(1, int(height*budget_scale))
         if self._surface is None or self._surface.get_size() != (width, height):
-            self._surface = pygame.Surface((width, height))
+            # Match an opaque target's pixel format so it can be scaled into.
+            opaque = not surf.get_flags() & pygame.SRCALPHA and surf.get_bitsize() in (24, 32)
+            self._surface = pygame.Surface((width, height), 0, surf) if opaque else pygame.Surface((width, height))
             self._x = (2.*(np.arange(width, dtype=np.float32)+.5)-width)/height
             self._y = (height-2.*(np.arange(height, dtype=np.float32)+.5))/height
         # Tiles are computed in parallel, then written in order on this thread.
@@ -91,6 +112,12 @@ class AnalyticField(Effect):
             del pixels
         if (width, height) == surf.get_size():
             surf.blit(self._surface, (0, 0))
+        elif (not surf.get_flags() & pygame.SRCALPHA
+              and self._surface.get_bitsize() == surf.get_bitsize()
+              and self._surface.get_masks() == surf.get_masks()):
+            # Scale straight into the target; a 4K intermediate plus blit
+            # costs as much as the scale itself.
+            pygame.transform.smoothscale(self._surface, surf.get_size(), surf)
         else:
             if self._scaled is None or self._scaled.get_size() != surf.get_size():
                 self._scaled = pygame.Surface(surf.get_size())

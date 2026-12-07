@@ -2,8 +2,28 @@
 
 **Welcome to the super-duper greatest music visualizer ever made.** psysuals delivers uncompromising visual intensity and rock-solid performance. Whether you're blasting psytrance in a dark room or driving a multi-monitor stage setup, it is built to melt your mind with precision and style.
 
-![Version](https://img.shields.io/badge/version-3.25.0-orange)
+![Version](https://img.shields.io/badge/version-3.26.0-orange)
  ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+
+---
+
+## Version 3.26.0: calmer motion, reworked Magnetar and faster 4K rendering
+
+**Ferrofluid's** spikes swell and settle at a calm, unhurried pace, and
+**Cube** bumps on every beat again at a calm spin. **Tunnel's** gate stars
+ride all the way to the front instead of vanishing in the middle of the
+screen. **Nova** starts one intensity step lower (`0.6`), and **Spiral**
+streams smoothly instead of stuttering.
+
+**Magnetar** is reworked: the background is dark, so only the two magnetars
+show, and particles stream out of one (the hot source) into the other (the
+ringed sink). **Bubbles** stays near its starting population instead of
+filling the screen with a layer that slowed the frame rate. **Aurora's** bands
+swell and thin by up to 30 % over several seconds. **Chromatic's** rings live
+longer and land near each other, so they overlap. **LiquidLight** is dimmer
+again. **FlowField**, **Mandala Loom** and **ChromaWeave** render faster on
+4K/TV outputs: the field shaders draw at most 1280x720 on screens above 1080p
+and follow the frame-rate governor down further under load.
 
 ---
 
@@ -347,7 +367,7 @@ by its zero-based index from the 37-effect registry (`0`–`36`).
 | `Shift+H` | Cycle HUD detail: full → minimal → off |
 | `Q` / `Esc` | Quit |
 
-Changing modes with `←` / `→`, `Space`, number keys, or mouse click resets intensity to the default `0.7`. Saved presets can still restore a custom intensity deliberately.
+Changing modes with `←` / `→`, `Space`, number keys, or mouse click resets intensity to the mode's default: `0.7`, or `0.6` for Nova, which is busy enough already. Saved presets can still restore a custom intensity deliberately.
 
 ## Selecting an audio input device
 

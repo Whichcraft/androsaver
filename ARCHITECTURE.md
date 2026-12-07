@@ -1,4 +1,4 @@
-# psysuals — Architecture (3.25.0)
+# psysuals — Architecture (3.26.0)
 
 ## Ownership
 

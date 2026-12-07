@@ -96,10 +96,12 @@ class FrameComposer:
         is_gl_fg = use_gl and frame.effect.IS_GL
 
         if not is_gl_fg:
-            frame.effect._opaque_canvas(target)
             if getattr(frame.effect,"TRAIL_ALPHA",48) == 0:
+                # The opaque fill already sets every alpha; a separate
+                # _opaque_canvas pass would cost ~3 ms per 4K frame.
                 target.fill((0,0,0,255))
             else:
+                frame.effect._opaque_canvas(target)
                 target.blit(self.fade, (0,0))
 
         if frame.bg_on and not is_gl_fg:

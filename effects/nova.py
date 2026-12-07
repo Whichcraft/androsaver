@@ -14,6 +14,9 @@ class Nova(Effect):
     layers.  Each layer reacts to a different frequency band; beat explodes
     all layers outward with spring physics then snaps them back."""
 
+    # One intensity step below the default: Nova is busy enough already.
+    DEFAULT_GAIN = 0.6
+
     N_SYM    = 7
     N_LAYERS = 4
     N_WAVE   = 120

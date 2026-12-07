@@ -28,6 +28,7 @@ void main() {
     vec2 q=radius*vec2(cos(folded),sin(folded));
     float centre=smoothstep(0.07,0.25,radius);
     vec3 colour=vec3(0.006,0.004,0.025);
+    float sparkleGain=u_high*0.16*u_accent;
     for(int i=0;i<3;++i) {
         float layer=float(i);
         vec2 z=q*(1.0+layer*0.38);
@@ -44,8 +45,12 @@ void main() {
         float hue=u_hue+layer*0.19+radius*0.15+folded*0.45+weave*0.08;
         float light=0.32*petal+(0.65+u_pulse*0.25*u_accent)*thread*(0.42+over*0.58)+halo*0.16;
         colour+=weaveColour(hue)*light*centre/(1.0+layer*0.6);
-        float sparkle=pow(max(0.0,sin(z.x*12.0+u_time*0.5)*cos(z.y*13.0-u_time*0.2)),18.0);
-        colour+=vec3(0.25,0.8,1.0)*sparkle*thread*u_high*0.16*u_accent*centre;
+        // Sparkle only shows on a thread; skipping it elsewhere saves four
+        // transcendental calls per layer on most pixels.
+        if(sparkleGain>0.0001 && thread>0.002) {
+            float sparkle=pow(max(0.0,sin(z.x*12.0+u_time*0.5)*cos(z.y*13.0-u_time*0.2)),18.0);
+            colour+=vec3(0.25,0.8,1.0)*sparkle*thread*sparkleGain*centre;
+        }
     }
     colour/=1.0+radius*radius*0.3;
     fragColor=vec4(1.0-exp(-colour*2.0),1.0);
@@ -96,6 +101,9 @@ def _weave_rgb(x, y, uniforms):
 
 class ChromaWeave(AnalyticField):
     FRAGMENT_SHADER = _FRAGMENT_SHADER
+    # On screens above 1080p (TVs) shade at most 1280x720 and upscale 3x at
+    # 4K; at 1080p this shader alone misses 60 FPS on integrated GPUs.
+    LARGE_SCREEN_GL_PIXELS = 1280 * 720
     CPU_FIELD = staticmethod(_weave_rgb)
 
     def __init__(self, **kwargs):
