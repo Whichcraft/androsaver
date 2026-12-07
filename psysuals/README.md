@@ -2,8 +2,23 @@
 
 **Welcome to the super-duper greatest music visualizer ever made.** psysuals delivers uncompromising visual intensity and rock-solid performance. Whether you're blasting psytrance in a dark room or driving a multi-monitor stage setup, it is built to melt your mind with precision and style.
 
-![Version](https://img.shields.io/badge/version-3.26.0-orange)
+![Version](https://img.shields.io/badge/version-3.27.0-orange)
  ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+
+---
+
+## Version 3.27.0: Synapse grows with the music, Chromatic spreads out
+
+**Synapse** now grows with the music. Busy passages sprout new branches from
+recently fired nodes, and each branch visibly extends from its parent; the
+network reaches up to 150 points and quiet passages prune it back to 70.
+Firing nodes send out rings, arriving signals burst into sparks, signals
+shift colour as they travel, and strong beats split nodes, signals and rings
+into red and blue fringes.
+
+**Chromatic's** drops now land as far as possible from the ripples already on
+screen, so the rings no longer crowd together; rims still cross once they
+have grown.
 
 ---
 

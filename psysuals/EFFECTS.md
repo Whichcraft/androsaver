@@ -1,5 +1,5 @@
 <!-- Frame/options inputs replace ambient config; effect formulas are unchanged. -->
-# psysuals — Effects Reference (3.26.0)
+# psysuals — Effects Reference (3.27.0)
 
 There are 37 registered modes. Mandelbox and Morphogenesis are removed in 3.20.0; Mycelium is removed in 3.24.0.
 
@@ -96,7 +96,7 @@ for Waterfall); the number keys directly select only modes 1–9.
 | 19 | `←` / `→` | Mobius | Solid shaded Möbius ribbon standing upright, spinning in the screen plane |
 | 20 | `←` / `→` | Chromatic | Raindrop ripples with clean spectral rims |
 | 21 | `←` / `→` | Persistence | Long-trail polygon moiré mandala |
-| 22 | `←` / `→` | Synapse | Neural graph with bounded travelling light pulses |
+| 22 | `←` / `→` | Synapse | Neural graph that grows with the music, with rings, sparks and beat fringes |
 | 23 | `←` / `→` | Heartbeat | Centre-out shockwave rings morphing circle to polygon |
 | 24 | `←` / `→` | Hyperbolic | Stereographic tiling on a rotating 3-D sphere |
 | 25 | `←` / `→` | LiquidLight | Audio-injected fluorescent fluid |
@@ -269,7 +269,7 @@ A solid, shaded Möbius ribbon with perspective projection. The surface is drawn
 Raindrop ripples whose rims split into a clean spectral band. Every ripple is one gently wobbling outline drawn as six contiguous strokes from red to violet that share the same shape, followed by a fainter ripple inside it.
 
 - Audio: bass controls expansion speed and drop strength; mid drifts the hue and feeds the automatic idle drops; treble widens the spectral band; beat rising edges spawn new drops.
-- Visual notes: at most five drops coexist. Each stays local and lands where the frame is emptiest, so separate drops rarely cross. The wake behind a rim is short and fades fully to black.
+- Visual notes: at most five drops coexist. Each new drop lands as far as possible from the live ripples, so rims only cross once they have grown. The wake behind a rim is short and fades fully to black.
 
 ## 21. Persistence
 
@@ -280,9 +280,10 @@ Multiple nested polygons rotate in 3D space on non-coplanar X, Y, and Z axes at 
 
 ## 22. Synapse
 
-An evolving neural graph fades its oldest point over one second and grows two new points near active parents roughly every three seconds, growing to a bounded capacity while its nodes wander around loose anchors. Each point is rewired to nearby neighbours as the topology changes. Signals travel visibly along edges as glowing pulses; arriving signals fire destination nodes which cascade further. Beat triggers multi-node cascades.
+An evolving neural graph fades its oldest point over one second and grows new points near active parents roughly every three seconds while its nodes wander around loose anchors. Music grows it further: busy passages sprout branches from recently fired nodes, each drawn as a bright tendril reaching out from its parent, up to 150 points; quiet passages prune it back to 70. Each point is rewired to nearby neighbours as the topology changes. Signals travel visibly along edges as glowing pulses; arriving signals fire destination nodes which cascade further. Beat triggers multi-node cascades.
 
-- Audio: bass drives signal propagation speed and node glow intensity; mid controls the baseline auto-fire rate; treble increases signal color saturation; beat fires bounded multi-node cascades.
+- Audio: bass drives signal propagation speed, node glow intensity and growth; mid controls the baseline auto-fire rate and growth; treble increases signal color saturation; beat fires bounded multi-node cascades with expanding rings and a short red/blue RGB split.
+- Overlays: firing nodes send out rings, arriving signals burst into sparks, and signals shift colour as they travel. Rings and sparks are capped.
 - Visual notes: the live signal pool is capped, node fan-out is sampled, and topology changes preserve signals on surviving edges and discard stale edge references, keeping the effect stable while the graph remains alive.
 
 ## 23. Heartbeat

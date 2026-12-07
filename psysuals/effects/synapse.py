@@ -4,10 +4,16 @@
     around loose anchors. Nodes are wired to their nearest neighbours. When a
     node fires it sends visible signal pulses down outgoing edges.
 
-  Bass   → signal speed + node glow intensity
-  Mid    → auto-fire rate
+    Music grows the network: busy passages sprout new branches from recently
+    fired nodes (up to 150 points), and quiet passages prune it back. Firing
+    nodes send out rings, arriving signals burst into sparks, signals shift
+    colour as they travel, and strong beats split the image into red and
+    blue fringes.
+
+  Bass   → signal speed, node glow and growth
+  Mid    → auto-fire rate and growth
   Treble → signal colour saturation burst
-  Beat   → cascade from 1-4 random nodes
+  Beat   → cascade from 1-4 random nodes with rings and an RGB split
 """
 import math
 
@@ -21,7 +27,17 @@ _N_NODES       = 55
 _EDGES_PER_NODE = 3
 _MAX_SIGNALS    = 240
 _MIN_NODES     = 28
-_MAX_NODES     = 90
+_MAX_NODES     = 150
+# Without music the retire-one/grow-two cycle stops adding nodes here; only
+# musical activity grows the network beyond it, and quiet prunes back to it.
+_QUIET_NODES   = 70
+# Growth drive below this (motion units, 0..1.5) counts as quiet.
+_GROWTH_FLOOR  = 0.12
+_GROWTH_RATE   = 2.4        # sprouts per second per unit of drive above the floor
+_MAX_RINGS     = 60
+_MAX_SPARKS    = 400
+_SPARKS_PER_ARRIVAL = 4
+_BURSTS_PER_FRAME = 3      # arrivals per frame that burst into sparks
 
 
 class Synapse(Effect):
@@ -56,6 +72,18 @@ class Synapse(Effect):
         self._visibility = []
         self._birth_origins = []
         self._retiring = False
+        self._energy = 0.0
+        self._growth = 0.0
+        self._split = 0.0
+        self._rings = []        # [x, y, radius, max_radius, hue, life]
+        self._sparks = np.zeros((0, 6), dtype=np.float32)  # x, y, vx, vy, hue, life
+
+    def _node_limits(self):
+        low_spec = self.options.low_spec
+        low = max(20, _MIN_NODES // 2) if low_spec else _MIN_NODES
+        high = max(low + 1, _MAX_NODES // 2) if low_spec else _MAX_NODES
+        quiet = max(low + 1, _QUIET_NODES // 2) if low_spec else _QUIET_NODES
+        return low, quiet, high
 
     def _random_node(self, W, H):
         ang = float(self._rng.uniform(0, math.tau))
@@ -70,17 +98,17 @@ class Synapse(Effect):
         active = [(tuple(self._edges[ei]), t, speed, hue)
                   for ei, t, speed, hue in self._signals]
         self._edges.clear()
-        edge_set = set()
-        for i, (xi, yi) in enumerate(self._nodes):
-            dists = sorted(
-                [(math.hypot(self._nodes[j][0] - xi,
-                             self._nodes[j][1] - yi), j)
-                 for j in range(self.n_nodes) if j != i]
-            )
-            for _, j in dists[:_EDGES_PER_NODE]:
-                if (i, j) not in edge_set:
-                    edge_set.add((i, j))
-                    self._edges.append([i, j])
+        if self.n_nodes > 1:
+            # Vectorised nearest neighbours: the graph now reaches 150 nodes and
+            # rewires on every sprout, so a Python sort per node is too slow.
+            points = np.asarray(self._nodes, dtype=np.float64)
+            dist = np.hypot(points[:, None, 0] - points[None, :, 0],
+                            points[:, None, 1] - points[None, :, 1])
+            np.fill_diagonal(dist, np.inf)
+            nearest = np.argsort(dist, axis=1, kind="stable")[:, :min(_EDGES_PER_NODE, self.n_nodes - 1)]
+            for i, row in enumerate(nearest):
+                for j in row:
+                    self._edges.append([i, int(j)])
         self._outgoing = [[] for _ in range(self.n_nodes)]
         for ei, (fi, _) in enumerate(self._edges):
             self._outgoing[fi].append(ei)
@@ -91,8 +119,7 @@ class Synapse(Effect):
 
     def _mutate_topology(self, W, H, add):
         """Add or remove one live connection point and rewire the graph."""
-        low = max(20, _MIN_NODES // 2) if self.options.low_spec else _MIN_NODES
-        high = max(low + 1, _MAX_NODES // 2) if self.options.low_spec else _MAX_NODES
+        low, _, high = self._node_limits()
         if add and self.n_nodes < high:
             mature = [i for i, visibility in enumerate(self._visibility) if visibility >= 0.9]
             candidates = mature or list(range(self.n_nodes))
@@ -101,8 +128,13 @@ class Synapse(Effect):
             origin = self._nodes[parent].copy()
             angle = math.atan2(origin[1] - H / 2, origin[0] - W / 2) + float(self._rng.uniform(-1.2, 1.2))
             distance = float(self._rng.uniform(0.05, 0.11)) * min(W, H)
-            node = [max(W * 0.06, min(W * 0.94, origin[0] + math.cos(angle) * distance)),
-                    max(H * 0.06, min(H * 0.94, origin[1] + math.sin(angle) * distance))]
+            x = origin[0] + math.cos(angle) * distance
+            y = origin[1] + math.sin(angle) * distance
+            if not (W * 0.06 <= x <= W * 0.94 and H * 0.06 <= y <= H * 0.94):
+                # Branch back inward instead of piling sprouts on the border.
+                x = origin[0] - math.cos(angle) * distance
+                y = origin[1] - math.sin(angle) * distance
+            node = [max(W * 0.06, min(W * 0.94, x)), max(H * 0.06, min(H * 0.94, y))]
             self._visibility.append(0.0)
             self._birth_origins.append(origin)
             self._nodes.append(node)
@@ -133,6 +165,7 @@ class Synapse(Effect):
             self._wander_amp = np.delete(self._wander_amp, idx)
             self._glow.pop(idx)
             self.n_nodes -= 1
+
         else:
             return
         self._rebuild_edges()
@@ -147,6 +180,9 @@ class Synapse(Effect):
                     point[0] *= sx
                     point[1] *= sy
             self._wander_amp *= min(W, H) / min(self._init_w, self._init_h)
+            # Rings and sparks are short-lived; drop them instead of rescaling.
+            self._rings = []
+            self._sparks = self._sparks[:0]
             self._init_w, self._init_h = W, H
             return
         self._init_w, self._init_h = W, H
@@ -166,11 +202,34 @@ class Synapse(Effect):
 
     # ------------------------------------------------------------------
 
-    def _fire(self, idx, fanout=2):
+    def _ring(self, idx, size, hue):
+        if len(self._rings) >= _MAX_RINGS:
+            self._rings.pop(0)
+        x, y = self._nodes[idx]
+        span = min(self._init_w, self._init_h)
+        self._rings.append([x, y, 0.0, size * span, hue, 1.0])
+
+    def _burst(self, x, y, hue, speed_scale):
+        """Sparks fly outward where a signal arrives."""
+        count = _SPARKS_PER_ARRIVAL
+        if len(self._sparks) + count > _MAX_SPARKS:
+            self._sparks = self._sparks[count:]
+        angle = self._rng.uniform(0, math.tau, count)
+        speed = self._rng.uniform(0.6, 1.8, count) * speed_scale
+        new = np.empty((count, 6), dtype=np.float32)
+        new[:, 0], new[:, 1] = x, y
+        new[:, 2], new[:, 3] = np.cos(angle) * speed, np.sin(angle) * speed
+        new[:, 4] = (hue + 0.25 + self._rng.uniform(-0.05, 0.05, count)) % 1.0
+        new[:, 5] = self._rng.uniform(0.7, 1.0, count)
+        self._sparks = np.concatenate((self._sparks, new))
+
+    def _fire(self, idx, fanout=2, ring=0.0):
         if self._visibility[idx] < 0.9 or (idx == 0 and self._retiring):
             return
         self._glow[idx] = 1.0
         h = (self._hue + idx / self.n_nodes * 0.4) % 1.0
+        if ring > 0.0:
+            self._ring(idx, ring, h)
         outgoing = self._outgoing[idx]
         if not outgoing or len(self._signals) >= self.max_signals:
             return
@@ -197,15 +256,21 @@ class Synapse(Effect):
         for i in range(self.n_nodes):
             delta = -step / 60.0 if i == 0 and self._retiring else step / 75.0
             self._visibility[i] = max(0.0, min(1.0, self._visibility[i] + delta))
+        _, quiet_nodes, high = self._node_limits()
+        quiet = self._energy < _GROWTH_FLOOR
         if self._retiring and self._visibility[0] <= 1e-8:
             self._mutate_topology(W, H, add=False)
             self._retiring = False
-            self._mutate_topology(W, H, add=True)
-            self._mutate_topology(W, H, add=True)
+            # Below the quiet size the turnover still grows the graph by one;
+            # above it, quiet passages only prune.
+            if self.n_nodes < quiet_nodes or not quiet:
+                self._mutate_topology(W, H, add=True)
+                if self.n_nodes < quiet_nodes:
+                    self._mutate_topology(W, H, add=True)
         self._topology_cd -= step
         if self._topology_cd <= 0 and not self._retiring:
             self._retiring = True
-            self._topology_cd += 180
+            self._topology_cd += 45 if quiet and self.n_nodes > quiet_nodes else 180
 
         # Wander around stable anchors so links breathe without losing the
         # recognizable graph structure.
@@ -226,8 +291,11 @@ class Synapse(Effect):
         # Beat cascade
         if beat > 0.65 and self._beat_prev <= 0.65:
             for _ in range(int(1 + bass * 3)):
-                self._fire(int(self._rng.integers(0, self.n_nodes)), fanout=2 + int(high * 2))
+                self._fire(int(self._rng.integers(0, self.n_nodes)), fanout=2 + int(high * 2),
+                           ring=0.12 + 0.08 * min(1.0, beat / 1.5))
+            self._split = max(self._split, min(1.0, beat * 0.6) * accent)
         self._beat_prev = beat
+        self._split *= 0.88 ** step
 
         # Auto-fire
         self._auto_fire_cd -= step
@@ -248,8 +316,42 @@ class Synapse(Effect):
             else:
                 fired_nodes.append(self._edges[ei][1])
         self._signals = live_sigs
-        for idx in fired_nodes[:18]:
-            self._fire(idx, fanout=1 + int(mid * 2))
+        span = min(W, H)
+        for n, idx in enumerate(fired_nodes[:18]):
+            if n < _BURSTS_PER_FRAME:
+                x, y = self._nodes[idx]
+                self._burst(x, y, (self._hue + idx / self.n_nodes * 0.4) % 1.0,
+                            span * 0.0016 * (1.0 + bass))
+            ring = 0.05 if self._rng.random() < 0.08 else 0.0
+            self._fire(idx, fanout=1 + int(mid * 2), ring=ring)
+
+        # Music grows the graph: sprouts appear on recently fired nodes at a
+        # rate that follows the bass/mid drive and the signal traffic.
+        drive = min(1.5, 0.5 * (bass + mid) + len(fired_nodes) * 0.015)
+        self._energy += (drive - self._energy) * (1.0 - 0.97 ** step)
+        if self._energy > _GROWTH_FLOOR and self.n_nodes < high:
+            self._growth += (self._energy - _GROWTH_FLOOR) * _GROWTH_RATE * step / 60.0
+            if self._growth >= 1.0:
+                self._growth -= 1.0
+                self._mutate_topology(W, H, add=True)
+        else:
+            self._growth = 0.0
+
+        # Rings expand and fade; sparks drift outward and fade.
+        alive = []
+        for ring in self._rings:
+            ring[5] -= step / 45.0
+            ring[2] = ring[3] * (1.0 - ring[5] ** 2)
+            if ring[5] > 0.0:
+                alive.append(ring)
+        self._rings = alive
+        if len(self._sparks):
+            sparks = self._sparks
+            sparks[:, 0] += sparks[:, 2] * step
+            sparks[:, 1] += sparks[:, 3] * step
+            sparks[:, 2:4] *= 0.94 ** step
+            sparks[:, 5] -= step / 32.0
+            self._sparks = sparks[sparks[:, 5] > 0.0]
 
         # Decay glow
         for i in range(self.n_nodes):
@@ -267,6 +369,37 @@ class Synapse(Effect):
             pygame.draw.line(surf, hsl(h, l=lum),
                              (int(xf), int(yf)), (int(xt), int(yt)), 1)
 
+        # Growing branches: a bright tendril from the parent to each sprout.
+        for i in range(self.n_nodes):
+            visibility = self._visibility[i]
+            if visibility >= 1.0 or (i == 0 and self._retiring):
+                continue
+            ox, oy = self._birth_origins[i]
+            x, y = self._nodes[i]
+            h = (self._hue + i / self.n_nodes * 0.4) % 1.0
+            pygame.draw.line(surf, hsl(h, l=0.15 + 0.45 * (1.0 - visibility)),
+                             (int(ox), int(oy)), (int(x), int(y)), 2)
+
+        # Rings from firing nodes, with RGB fringes during a beat split.
+        offset = self._split * span * 0.007
+        width = max(1, int(span / 540))
+        for x, y, radius, _, h, life in self._rings:
+            if radius < 2:
+                continue
+            centre = (int(x), int(y))
+            if offset > 0.5:
+                pygame.draw.circle(surf, (int(160 * life), 0, int(40 * life)),
+                                   (int(x - offset), int(y)), int(radius), width)
+                pygame.draw.circle(surf, (0, int(50 * life), int(170 * life)),
+                                   (int(x + offset), int(y)), int(radius), width)
+            pygame.draw.circle(surf, hsl(h, l=0.40 * life), centre, int(radius), width)
+
+        # Sparks
+        spark_px = max(1, int(span / 720))
+        for x, y, _, _, h, life in self._sparks:
+            pygame.draw.circle(surf, hsl(float(h), l=0.65 * float(life)),
+                               (int(x), int(y)), spark_px)
+
         # Draw travelling signals
         for ei, t, _, h in self._signals:
             fi, ti = self._edges[ei]
@@ -274,8 +407,14 @@ class Synapse(Effect):
             xt, yt = self._nodes[ti]
             sx = int(xf + (xt - xf) * t)
             sy = int(yf + (yt - yf) * t)
+            h = (h + t * 0.3) % 1.0     # colour shifts as the signal travels
             bright = min(0.95, 0.55 + light[0] * 0.2 * accent + light[2] * 0.1) * min(self._visibility[fi], self._visibility[ti])
             r_px   = max(2, int(3 + bass * 2))
+            if offset > 0.5:
+                pygame.draw.circle(surf, (int(230 * bright), 0, int(60 * bright)),
+                                   (int(sx - offset), sy), r_px)
+                pygame.draw.circle(surf, (0, int(80 * bright), int(240 * bright)),
+                                   (int(sx + offset), sy), r_px)
             pygame.draw.circle(surf, hsl(h, l=bright * 0.30),
                                (sx, sy), r_px + 3)
             pygame.draw.circle(surf, hsl(h, l=bright),
@@ -287,6 +426,11 @@ class Synapse(Effect):
             h = (self._hue + i / self.n_nodes * 0.4) % 1.0
             if g > 0.05:
                 r_px = max(2, int(4 + g * 8 + bass * 4))
+                if offset > 0.5:
+                    pygame.draw.circle(surf, (int(220 * g), 0, int(60 * g)),
+                                       (int(x - offset), int(y)), r_px)
+                    pygame.draw.circle(surf, (0, int(80 * g), int(230 * g)),
+                                       (int(x + offset), int(y)), r_px)
                 pygame.draw.circle(surf, hsl(h, l=g * 0.22), (int(x), int(y)),
                                    r_px + 3)
                 pygame.draw.circle(surf, hsl(h, l=g * 0.70), (int(x), int(y)),
