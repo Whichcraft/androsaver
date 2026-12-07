@@ -204,12 +204,16 @@ class BugSweepTests(unittest.TestCase):
         self.assertEqual(composer.fade.get_size(), (200, 100))
 
     def test_saved_modes_resolve_by_name_and_old_indices_shift(self):
-        horizon = MODE_NAMES.index("Horizon")
-        self.assertEqual(MODES[resolve_mode(horizon, None)][0], "Spectrum")
-        self.assertEqual(MODES[resolve_mode(horizon + 1, None)][0], "Waterfall")
+        # 3.22 registry: Spectrum and Waterfall were indices 31 and 32.
+        self.assertEqual(MODES[resolve_mode(31, None)][0], "Spectrum")
+        self.assertEqual(MODES[resolve_mode(32, None)][0], "Waterfall")
         self.assertEqual(resolve_mode(3, None), 3)
         self.assertEqual(resolve_mode(0, "Waterfall"), MODE_NAMES.index("Waterfall"))
         self.assertEqual(resolve_mode(7, "NoSuchEffect"), 7)
+        # Mycelium was removed after 3.23; its saved selections fall back to 0.
+        self.assertEqual(resolve_mode(16, "Mycelium"), 0)
+        self.assertEqual(resolve_mode(16, None), 0)
+        self.assertEqual(MODES[resolve_mode(17, None)][0], "Magnetar")
 
     def test_settings_keep_mode_names_and_reject_bad_ones(self):
         with tempfile.TemporaryDirectory() as tmp, \
@@ -286,8 +290,7 @@ class BugSweepTests(unittest.TestCase):
         app.effect_gain, app.bg_alpha, app.cf_frames = .5, 80, 40
         app._switch_mode = mock.Mock()
         app._set_background_mode = mock.Mock()
-        horizon = MODE_NAMES.index("Horizon")
-        app._start_preset_morph({"mode_idx": horizon, "cf_frames": 81})   # saved before names
+        app._start_preset_morph({"mode_idx": 31, "cf_frames": 81})   # saved before names (3.22 Spectrum)
         self.assertEqual(MODE_NAMES[app._preset_morph.mode_idx], "Spectrum")
         app._start_preset_morph({"mode_idx": 0, "mode_name": "Waterfall", "bg_mode_name": "Cube"})
         self.assertEqual(MODE_NAMES[app._preset_morph.mode_idx], "Waterfall")

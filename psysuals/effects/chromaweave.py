@@ -2,10 +2,8 @@
 import math
 
 import numpy as np
-import pygame
 
-from .base import Effect
-from .gl_field import FullscreenField
+from .field_engine import AnalyticField
 
 
 _FRAGMENT_SHADER = """
@@ -86,20 +84,19 @@ def _weave_rgb(x, y, uniforms):
         light *= centre/(1.+layer*.6)
         for channel, offset in enumerate((0., .3333, .6667)):
             colour[..., channel] += (.5+.5*np.cos(math.tau*(hue+offset)))*light
-        sparkle = np.maximum(0., np.sin(zx*12.+time*.5)*np.cos(zy*13.-time*.2))**18
-        sparkle *= thread*uniforms['u_high']*.16*uniforms['u_accent']*centre
-        for channel, gain in enumerate((.25, .8, 1.)):
-            colour[..., channel] += sparkle*gain
+        sparkle_gain = uniforms['u_high']*.16*uniforms['u_accent']
+        if sparkle_gain > 1e-4:
+            sparkle = np.maximum(0., np.sin(zx*12.+time*.5)*np.cos(zy*13.-time*.2))**18
+            sparkle *= thread*sparkle_gain*centre
+            for channel, gain in enumerate((.25, .8, 1.)):
+                colour[..., channel] += sparkle*gain
     colour /= (1.+radius*radius*.3)[..., None]
     return np.clip((1.-np.exp(-colour*2.0))*255., 0., 255.).astype(np.uint8)
 
 
-class ChromaWeave(Effect):
-    IS_GL = True
-    TIME_BASED = True
-    CONTINUOUS_QUALITY = True
-    RES_DIV = 1
-    MAX_CPU_PIXELS = 640 * 360
+class ChromaWeave(AnalyticField):
+    FRAGMENT_SHADER = _FRAGMENT_SHADER
+    CPU_FIELD = staticmethod(_weave_rgb)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -110,9 +107,6 @@ class ChromaWeave(Effect):
         self._weave = 0.
         self._hue = .54
         self._turn = 0.
-        self._gl_field = FullscreenField(_FRAGMENT_SHADER)
-        self._surface = self._scaled = None
-        self._x = self._y = None
 
     def _advance(self, beat):
         motion, light = self._audio_response(beat)
@@ -126,47 +120,3 @@ class ChromaWeave(Effect):
         return dict(u_time=self._time, u_weave=self._weave, u_hue=self._hue, u_turn=self._turn,
                     u_bass=float(motion[0]), u_mid=float(motion[1]),
                     u_high=float(light[2]), u_pulse=float(light[0]), u_accent=accent)
-
-    def _draw(self, surf, waveform, fft, beat, tick):
-        uniforms = self._advance(beat)
-        uniforms['u_resolution'] = tuple(map(float, surf.get_size()))
-        if self._gl_field.available(self.renderer):
-            self._gl_field.render(self.renderer, uniforms)
-            return
-        width, height, _ = self._render_size()
-        # CPU-only safety budget; the analytic GPU field stays full resolution.
-        # Apply quality below this cap too, so the governor can recover FPS.
-        budget_scale = min(1., math.sqrt(self.MAX_CPU_PIXELS /
-                                        (self.frame.width*self.frame.height)))
-        width, height = max(1, int(width*budget_scale)), max(1, int(height*budget_scale))
-        if self._surface is None or self._surface.get_size() != (width, height):
-            self._surface = pygame.Surface((width, height))
-            self._x = (2.*(np.arange(width, dtype=np.float32)+.5)-width)/height
-            self._y = (height-2.*(np.arange(height, dtype=np.float32)+.5))/height
-        pixels = pygame.surfarray.pixels3d(self._surface)
-        try:
-            for first in range(0, height, 32):
-                last = min(first+32, height)
-                colours = _weave_rgb(self._x[None, :], self._y[first:last, None], uniforms)
-                pixels[:, first:last] = colours.transpose(1, 0, 2)
-        finally:
-            del pixels
-        if (width, height) == surf.get_size():
-            surf.blit(self._surface, (0, 0))
-        else:
-            if self._scaled is None or self._scaled.get_size() != surf.get_size():
-                self._scaled = pygame.Surface(surf.get_size())
-            pygame.transform.smoothscale(self._surface, surf.get_size(), self._scaled)
-            surf.blit(self._scaled, (0, 0))
-
-    def _draw_frame(self, width, height, waveform, fft, beat, tick, renderer=None):
-        renderer = renderer or self.renderer
-        if not self._gl_field.available(renderer):
-            return super()._draw_frame(width, height, waveform, fft, beat, tick, renderer)
-        uniforms = self._advance(beat)
-        uniforms['u_resolution'] = (float(width), float(height))
-        return self._gl_field.draw_frame(renderer, width, height, uniforms)
-
-    def release(self):
-        super().release()
-        self._surface = self._scaled = self._x = self._y = None

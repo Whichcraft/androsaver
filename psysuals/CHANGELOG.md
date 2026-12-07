@@ -9,6 +9,34 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+---
+
+## [3.24.0] — 2026-12-07
+
+### Added
+
+- 2026-12-07: Mandala Loom, a new mode: a slow tunnel of woven rings with
+  sixfold symmetry travelling towards the viewer. Beat rises launch a gold
+  ring from the centre, mids speed up and twist the bands, treble sparkles on
+  the crossings.
+- 2026-12-07: Prism Tide, a new mode: caustic light on a slow sea whose seams
+  split into red, green and blue lines. Bass deepens and slows the swell, mids
+  open and close the colour split, treble adds glints. Both new modes sit
+  after Lanterns; Spectrum and Waterfall move to zero-based indices 35/36.
+- 2026-12-07: A status-overlay switch in the Settings pane turns the
+  top-left status text (FPS, mode, BPM, input) on and off. It is saved and is
+  off by default; the audio bars still follow `H`.
+
 - 2026-11-14: Caustics, a new mode: light on the floor of a pool, a shifting
   net of bright lines cast through moving water. Bass sharpens the net, mids
   drive the wind, treble adds glints, beats drop ripples.
@@ -23,14 +51,56 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - 2026-11-14: Settings and presets saved without effect names are mapped
   through the 3.22 registry order, so any number of later insertions keeps
   old selections on the same effect.
+- 2026-12-07: Yantra slows to about 30 % speed while the input is silent and
+  eases back to its normal pace within about a second once music plays; its
+  speed with music is unchanged.
+- 2026-12-07: Tesseract is bigger and easier to read. Every shape now fills
+  about 80–90 % of half the shorter screen side (the 24-cell and the
+  600-cell-like cloud were about half that). Edges are shaded by depth in the
+  fourth dimension, far ones dim and thin, near ones bright and thick. The
+  frame is cleared every frame and the trail is three faint, spaced echoes
+  instead of twelve stacked copies over the app's screen fade.
 
-### Deprecated
+- 2026-12-07: FlowField runs much faster on large displays. Its trail stays
+  at about 640x360 internally on every screen and the particle count follows
+  that size (about 25 000, at most 40 000), instead of rendering at full
+  resolution with up to 100 000 particles from 2880x1800 and 3840x2160 up.
+  The effect's own frame time at 4K drops from about 15–22 ms to about 8 ms;
+  1080p is unchanged.
+
+- 2026-12-07: LiquidLight is much less bright. Dye density now goes through
+  a soft tone curve that tops out at 70 % brightness instead of clipping at
+  full colour, and the dye fades a little faster, so large areas no longer
+  glare.
+- 2026-12-07: Ferrofluid's spikes move independently. Each has its own speed,
+  phase, height and sway, paced by a clock that runs faster with louder
+  music. They also move in quiet passages: there is no longer a beat
+  threshold, and beat kicks follow the size of each rise.
+- 2026-12-07: ChromaWeave's CPU fallback is about 2.5 times faster at
+  3072x1920. Row tiles are computed in parallel, the sample budget is 512x288
+  (was 640x360), and the sparkle term is skipped when treble is silent. The
+  GPU shader is unchanged.
+
+- 2026-12-07: Horizon travels 15 % faster.
+- 2026-12-07: ChromaWeave's shader/CPU plumbing moved into a shared field
+  engine (`effects/field_engine.py`) that the two new modes also use; its
+  output is unchanged.
 
 ### Removed
 
+- 2026-12-07: The Mycelium mode is removed. Every later mode moves down one
+  place (with the two new modes, Spectrum and Waterfall end at zero-based
+  indices 35/36). Settings
+  and presets that selected Mycelium, by name or by a 3.22 index, start on
+  Yantra; all other saved selections keep their effect.
+
 ### Fixed
 
-### Security
+- 2026-12-07: Cube no longer leaves grey trails behind its satellite cubes:
+  they are drawn straight onto the frame instead of a separate trail layer
+  that never faded out fully. The cubes bump with the music again: each beat
+  kicks the rotation and springs the scale outward, as in v1.4.2, with the
+  1.25 size cap from v2.0.4.
 
 ---
 

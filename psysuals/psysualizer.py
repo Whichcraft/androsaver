@@ -25,7 +25,7 @@ Controls:
 
 from __future__ import annotations
 
-__version__ = "3.23.0"
+__version__ = "3.24.0"
 
 import atexit
 import os
@@ -48,7 +48,7 @@ from core.transitions import PresetTransition, ParameterTransition
 from core.silence import SilenceGate, SilenceThresholds
 from core.audio_engine import AudioEngine
 from core.display_manager import DisplayManager
-from core.ui_manager import UIManager, HUDState
+from core.ui_manager import UIManager, HUDState, PANE_OVERLAY
 from effects import MODES, resolve_mode
 from effects.palette import ColorPalette
 from core.quality import QualityGovernor
@@ -162,6 +162,7 @@ class VisualizerApp:
         
         self.hud_level = self.settings.get("hud_level", 2)
         self.show_hud = self.settings.get("show_hud", self.hud_level > 0)
+        self.show_overlay = self.settings.get("show_overlay", False)
         
         self.auto_gain = self.settings.get("auto_gain", False)
         
@@ -353,6 +354,7 @@ class VisualizerApp:
             "mode_idx": self.mode_idx,
             "mode_name": self.name,
             "show_hud": self.show_hud,
+            "show_overlay": self.show_overlay,
             "auto_gain": self.auto_gain,
             "bg_on": self.bg_on,
             "bg_mode_i": self.bg_mode_i,
@@ -487,6 +489,10 @@ class VisualizerApp:
             self.bg_alpha = min(255, max(0, self.bg_alpha + delta * 5))
         elif self.ui.pane_sel == 2:
             self.cf_frames = min(90, max(0, self.cf_frames + delta * 5))
+        elif self.ui.pane_sel == PANE_OVERLAY:
+            # On/off switch for the top-left status text only: right turns it
+            # on, left turns it off. The audio bars are not affected.
+            self.show_overlay = delta > 0
 
     def _update_genre(self) -> None:
         """Poll genre detection at a cadence appropriate to silence state."""
@@ -621,13 +627,16 @@ class VisualizerApp:
             self._render_hud(ui_target)
             
         if self.ui.pane_open:
-            self.ui.draw_pane(ui_target, self.effect_gain, self.bg_alpha, self.cf_frames)
+            self.ui.draw_pane(ui_target, self.effect_gain, self.bg_alpha, self.cf_frames,
+                              getattr(self, "show_overlay", False))
             
         if self.ui.picking:
             self.ui.draw_device_picker(ui_target, self.audio.input_devices(), self.audio.active_dev)
 
     def _render_hud(self, target):
         self.ui.draw_multiband_bars(target, self.beat, self.frame.mid, self.frame.treble)
+        if not getattr(self, "show_overlay", False):
+            return
         
         if self.audio.stream is None:
             dev_name = "no input"

@@ -10,6 +10,7 @@ import pygame
 from core.context import EffectOptions, FrameContext
 from effects.hyperbolic import Hyperbolic
 from effects.branches import Branches
+from effects.flowfield import FlowField
 from effects.utils import hsl
 from effects.lattice import Lattice
 from effects.liquidlight import LiquidLight
@@ -90,6 +91,17 @@ class EffectPerformanceContracts(unittest.TestCase):
                     self.assertEqual(parent.get_at((0, 0))[:3], (7, 8, 9))
         effect.release()
 
+    def test_flowfield_keeps_a_1080p_sized_trail_and_population_on_large_displays(self):
+        for size in ((1920, 1080), (2560, 1440), (2880, 1800), (3840, 2160)):
+            effect = FlowField(options=EffectOptions(*size, seed=3), frame=FrameContext(*size))
+            width, height, _ = effect._render_size()
+            self.assertLessEqual(height, 400, size)
+            self.assertGreaterEqual(height, 300, size)
+            self.assertLessEqual(effect._n, 30000, size)
+            effect.adjust_particles(10**6)
+            self.assertEqual(effect._n, effect._MAX_PARTICLES)
+            effect.release()
+
     def test_slime_resize_recreates_matching_workspaces_without_reseeding_agents(self):
         effect = SlimeMold(options=EffectOptions(64, 48, seed=7))
         population = effect._n
@@ -136,7 +148,7 @@ class EffectPerformanceContracts(unittest.TestCase):
         effect._dye[:] = rng.uniform(0, 1, effect._dye.shape).astype(np.float32)
         x = np.clip((effect._x-effect._vx*.85).astype(np.int32), 0, effect._W-1)
         y = np.clip((effect._y-effect._vy*.85).astype(np.int32), 0, effect._H-1)
-        expected = (effect._vx[y, x]*.985, effect._vy[y, x]*.985, effect._dye[y, x]*.994)
+        expected = (effect._vx[y, x]*.985, effect._vy[y, x]*.985, effect._dye[y, x]*effect.DYE_DECAY)
         effect._advect()
         for actual, reference in zip((effect._vx, effect._vy, effect._dye), expected):
             np.testing.assert_array_equal(actual, reference)

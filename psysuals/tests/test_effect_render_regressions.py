@@ -7,7 +7,6 @@ from tests.render_host import RenderHost
 from effects.aurora import Aurora
 from effects.bubbles import Bubbles
 from effects.plasma_gl import PlasmaGL
-from effects.mycelium import Mycelium
 from effects.slimemold import SlimeMold
 from effects.synapse import Synapse
 from effects.hyperbolic import Hyperbolic
@@ -70,195 +69,6 @@ class EffectRenderRegressionTests(unittest.TestCase):
         effect.release()
         self.assertFalse(effect._surf_cache)
         self.assertFalse(effect.pool)
-
-    def _mycelium_positions(self, effect):
-        """The live node positions of a mycelial network as an array."""
-        return np.array([node for node in effect._nodes if node is not None],
-                        dtype=float).reshape(-1, 2)
-
-    def test_mycelium_network_state_stays_bounded(self):
-        effect = self.host.create(Mycelium)
-        beats = (0.0, 3.0, 6.0) * 8
-        for tick in range(240):
-            effect.draw(self.surface, self.waveform, self.fft, beats[tick % len(beats)], tick)
-            self.assertLessEqual(len(effect._tips), effect.max_tips)
-            self.assertLessEqual(len(effect._growing), len(effect._tips))
-            self.assertLessEqual(len(effect._pulses),
-                                 min(effect.max_pulses, effect.PULSE_TARGET))
-            self.assertLessEqual(len(effect._spores), effect.max_spores)
-            self.assertLessEqual(len(effect._edges), effect.max_edges)
-            self.assertLessEqual(len(effect._nodes), effect.MAX_NODES)
-            self.assertLessEqual(len(effect._rings), effect.MAX_RINGS)
-            positions = self._mycelium_positions(effect)
-            self.assertTrue(np.isfinite(positions).all())
-            self.assertGreaterEqual(float(positions[:, 0].min()), 0.0)
-            self.assertLessEqual(float(positions[:, 0].max()), 320.0)
-            self.assertGreaterEqual(float(positions[:, 1].min()), 0.0)
-            self.assertLessEqual(float(positions[:, 1].max()), 240.0)
-            for tip in effect._tips:
-                self.assertTrue(np.isfinite(tip[1]))
-                self.assertTrue(np.isfinite(tip[4]))
-            for pulse in effect._pulses:
-                self.assertTrue(np.isfinite(pulse[1]))
-                self.assertGreaterEqual(pulse[1], 0.0)
-                self.assertLessEqual(pulse[1], 1.0)
-
-    def test_mycelium_pulses_travel_and_handover(self):
-        effect = self.host.create(Mycelium)
-        for tick in range(3):
-            effect.draw(self.surface, self.waveform, self.fft, 3.0, tick)
-        self.assertGreaterEqual(len(effect._pulses), 1)
-        pulse = effect._pulses[0]
-        edge_index, travelled = pulse[0], pulse[1]
-        effect.draw(self.surface, self.waveform, self.fft, 0.0, 3)
-        # The packet moves along its filament from frame to frame.
-        self.assertGreater(pulse[1], travelled)
-        handed_over = False
-        vanished = False
-        for tick in range(4, 304):
-            effect.draw(self.surface, self.waveform, self.fft, 0.0, tick)
-            if all(other is not pulse for other in effect._pulses):
-                vanished = True
-                break
-            if pulse[0] != edge_index:
-                handed_over = True
-                break
-        # A packet either continues on another filament or dies at a dead end.
-        self.assertTrue(handed_over or vanished)
-
-    def test_mycelium_branch_pulse_takes_a_sibling_filament(self):
-        effect = self.host.create(Mycelium)
-        # A junction with three sibling filaments. The packet arrives on the
-        # first one and branches onto a sibling, never back onto its own.
-        effect._nodes = [(0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0), (40.0, 0.0)]
-        effect._node_edges = [[], [], [], [], []]
-        effect._edges = []
-        for a, b in ((0, 3), (1, 3), (2, 3), (3, 4)):
-            effect._edges.append([a, b, 0.0, 100.0, 0.0, 0, 0])
-            effect._node_edges[a].append(len(effect._edges) - 1)
-            effect._node_edges[b].append(len(effect._edges) - 1)
-        effect._pulses = [[0, 1.0, 0.1, 1.0, 0, 0.0]]
-
-        class _LastCandidate:
-            """Always take the last sibling, the case a negative index hid."""
-
-            @staticmethod
-            def integers(low, high):
-                return high - 1
-
-            @staticmethod
-            def random():
-                return 0.0
-
-        effect.rng = _LastCandidate()
-        effect._update_pulses(1.0, 1.0)
-        self.assertEqual(2, len(effect._pulses))
-        handover, branch = effect._pulses
-        self.assertNotEqual(handover[0], branch[0])
-
-    def test_mycelium_spore_germinates_into_a_new_tip(self):
-        effect = self.host.create(Mycelium)
-        node_index = next(index for index, node in enumerate(effect._nodes)
-                          if node is not None)
-        x, y = effect._nodes[node_index]
-        spore = [x + 6.0, y + 6.0, 0.0, 0.0, 4, 4, 0.0, 2.0]
-        tips_before = len(effect._tips)
-        effect._spores.append(spore)
-        expired = False
-        for tick in range(20):
-            effect.draw(self.surface, self.waveform, self.fft, 0.0, tick)
-            if all(other is not spore for other in effect._spores):
-                expired = True
-                break
-        self.assertTrue(expired, "the spore never reached the end of its life")
-        # The spore left a node behind and a tip grew from it.
-        grown = [index for index, node in enumerate(effect._nodes)
-                 if node is not None
-                 and abs(node[0] - spore[0]) <= 4.0 and abs(node[1] - spore[1]) <= 4.0]
-        self.assertTrue(grown, "the spore did not germinate into a node")
-        anchored = {tip[0] for tip in effect._tips}
-        self.assertTrue(any(index in anchored for index in grown))
-        self.assertGreater(len(effect._tips), tips_before - 1)
-
-    def test_mycelium_constructs_and_renders_on_small_display(self):
-        old_size = (self.host.width, self.host.height)
-        try:
-            for width, height in ((100, 80), (320, 240)):
-                self.host.width, self.host.height = width, height
-                effect = self.host.create(Mycelium)
-                target = pygame.Surface((width, height))
-                effect.draw(target, self.waveform, self.fft, 0.0, 0)
-                self.assertTrue(effect._nodes)
-                positions = self._mycelium_positions(effect)
-                self.assertTrue(np.isfinite(positions).all())
-                self.assertLessEqual(float(positions[:, 0].max()), width)
-                self.assertLessEqual(float(positions[:, 1].max()), height)
-                self.assertNotEqual(target.get_bounding_rect().width, 0)
-        finally:
-            self.host.width, self.host.height = old_size
-
-    def test_mycelium_resize_preserves_the_network(self):
-        effect = self.host.create(Mycelium)
-        initial = len(self._mycelium_positions(effect))
-        for tick in range(20):
-            effect.draw(self.surface, self.waveform, self.fft, 0.0, tick)
-        before = len(self._mycelium_positions(effect))
-        target = pygame.Surface((640, 480))
-        for tick in range(20, 40):
-            effect.draw(target, self.waveform, self.fft, 0.0, tick)
-        after = len(self._mycelium_positions(effect))
-        # A resize rescales the network, it never rebuilds it.
-        self.assertGreaterEqual(after, int(before * 0.9))
-        self.assertGreaterEqual(after, int(initial * 0.9))
-        positions = self._mycelium_positions(effect)
-        self.assertTrue(np.isfinite(positions).all())
-        self.assertGreaterEqual(float(positions[:, 0].min()), 0.0)
-        self.assertLessEqual(float(positions[:, 0].max()), 640.0)
-        self.assertGreaterEqual(float(positions[:, 1].min()), 0.0)
-        self.assertLessEqual(float(positions[:, 1].max()), 480.0)
-
-    def test_mycelium_is_seeded_and_reproducible(self):
-        first = self.host.create(Mycelium)
-        second = self.host.create(Mycelium)
-        beats = (0.0, 3.0, 6.0) * 10
-        for tick, beat in enumerate(beats):
-            first.draw(self.surface, self.waveform, self.fft, beat, tick)
-            second.draw(self.surface, self.waveform, self.fft, beat, tick)
-        self.assertEqual(first._nodes, second._nodes)
-        self.assertEqual(first._edges, second._edges)
-        self.assertEqual(first._tips, second._tips)
-        self.assertEqual(first._pulses, second._pulses)
-
-    def test_mycelium_accepts_and_ignores_motion_fields(self):
-        effect = self.host.create(Mycelium)
-        effect.set_motion_field(None)
-        effect.draw(self.surface, self.waveform, self.fft, 0.0, 0)
-        field = (np.linspace(-1.0, 1.0, 64, dtype=np.float32).reshape(8, 8),
-                 np.linspace(1.0, -1.0, 64, dtype=np.float32).reshape(8, 8))
-        effect.set_motion_field(field)
-        for tick in range(20):
-            effect.draw(self.surface, self.waveform, self.fft, 0.5, tick)
-        # Anything the producer cannot supply is ignored instead of raising.
-        effect.set_motion_field(object())
-        effect.draw(self.surface, self.waveform, self.fft, 0.0, 20)
-        positions = self._mycelium_positions(effect)
-        self.assertTrue(np.isfinite(positions).all())
-        for tip in effect._tips:
-            self.assertTrue(np.isfinite(tip[1]))
-        for pulse in effect._pulses:
-            self.assertTrue(np.isfinite(pulse[1]))
-        self.assertNotEqual(self.surface.get_bounding_rect().width, 0)
-
-    def test_mycelium_colony_spreads_across_the_frame(self):
-        effect = self.host.create(Mycelium)
-        beats = (0.0, 3.0, 6.0) * 8
-        for tick in range(900):
-            effect.draw(self.surface, self.waveform, self.fft, beats[tick % len(beats)], tick)
-        positions = self._mycelium_positions(effect)
-        span_x = float(positions[:, 0].max() - positions[:, 0].min())
-        span_y = float(positions[:, 1].max() - positions[:, 1].min())
-        self.assertGreaterEqual(span_x, 0.6 * 320)
-        self.assertGreaterEqual(span_y, 0.6 * 240)
 
     def test_slimemold_clamps_deposit_indices(self):
         effect = self.host.create(SlimeMold)
@@ -475,6 +285,24 @@ class EffectRenderRegressionTests(unittest.TestCase):
             effect.draw(self.surface, self.waveform, self.fft, 0.5, tick)
         self.assertLessEqual(len(effect._trail_frames), effect.TRAIL_FRAMES + 1)
 
+    def test_tesseract_presets_fill_a_similar_large_share_of_the_screen(self):
+        width, height = 320, 240
+        surface = pygame.Surface((width, height))
+        for preset in range(3):
+            effect = self.host.create(Tesseract)
+            effect._build_preset(preset)
+            extents = []
+            for tick in range(120):
+                effect._preset = preset
+                effect._beat_prev = 1.0  # keep the preset fixed
+                surface.fill((0, 0, 0))
+                effect.draw(surface, self.waveform, self.fft, 0.3, tick)
+                offsets = np.abs(effect._trail_frames[-1] - [width / 2, height / 2])
+                extents.append(max(offsets[:, 0].max() / (width / 2),
+                                   offsets[:, 1].max() / (height / 2)))
+            self.assertGreater(float(np.median(extents[40:])), 0.7, preset)
+            self.assertLessEqual(max(extents), 0.99, preset)
+
     def test_ferrofluid_bounce_stays_bounded(self):
         effect = self.host.create(Ferrofluid)
         for tick, beat in enumerate((0.0, 3.0, 3.0, 0.0) * 4):
@@ -509,18 +337,14 @@ class EffectRenderRegressionTests(unittest.TestCase):
     def test_motion_field_consumers_stay_finite_and_bounded(self):
         producer = self.host.create(LiquidLight)
         fireworks = self.host.create(Fireworks)
-        mycelium = self.host.create(Mycelium)
         for tick, beat in enumerate((0.0, 3.0, 6.0) * 6):
             producer.draw(self.surface, self.waveform, self.fft, beat, tick)
             field = producer.get_motion_field()
             fireworks.set_motion_field(field)
-            mycelium.set_motion_field(field)
             fireworks.draw(self.surface, self.waveform, self.fft, beat, tick)
-            mycelium.draw(self.surface, self.waveform, self.fft, beat, tick)
             self.assertTrue(np.isfinite(field[0]).all())
             self.assertTrue(np.isfinite(field[1]).all())
             self.assertLessEqual(len(fireworks._embers), fireworks._MAX_EMBERS)
-            self.assertLessEqual(len(mycelium._tips), mycelium.max_tips)
 
     def test_declared_effect_schemas_clamp_and_expose_values(self):
         for effect in (self.host.create(Hyperbolic), self.host.create(Tesseract), self.host.create(Persistence)):

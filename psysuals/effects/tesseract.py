@@ -11,12 +11,18 @@ from .utils import hsl
 
 class Tesseract(Effect):
     MORPH_SCHEMA = {"_morph_projection": (0.0, 1.0)}
-    TRAIL_ALPHA = 42
+    # The frame is cleared every frame; the only trail is the effect's own
+    # sparse echo below, so old lines never pile up into a smear.
+    TRAIL_ALPHA = 0
     MAX_EDGES = 220
     MAX_VERTICES = 140
     PROJECTION_DISTANCE = 4.2
-    # Bounded geometry trail, as on Cube.
-    TRAIL_FRAMES = 12
+    # Bounded geometry trail: frames kept, and the spacing of the echoes
+    # replayed from them (every TRAIL_STRIDE-th frame).
+    TRAIL_FRAMES = 6
+    TRAIL_STRIDE = 2
+    # Share of half the shorter screen side the shape fills at rest.
+    TARGET_EXTENT = 0.78
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -37,6 +43,7 @@ class Tesseract(Effect):
         self._bounce_y = 0.0
         self._bounce_velocity = 0.0
         self._trail_frames = []
+        self._extent = None
 
     @staticmethod
     def _tesseract():
@@ -84,6 +91,8 @@ class Tesseract(Effect):
         self._projected = np.empty((len(self._vertices), 3), dtype=np.float32)
         # A new preset has different vertices; the old trail cannot be replayed.
         self._trail_frames = []
+        # Each preset has its own size; measure it afresh.
+        self._extent = None
 
     def _rotate(self, angle_xw, angle_yz):
         self._rotated[:] = self._vertices
@@ -126,41 +135,47 @@ class Tesseract(Effect):
         self._projected[:, 1] = (self._rotated[:, 1] * self._scale + self._bounce_y) / denom4
         self._projected[:, 2] = self._rotated[:, 2] / denom4
         denom3 = np.maximum(0.25, 3.2 - self._projected[:, 2])
-        # Use a TV-friendly focal scale.  The 4-D projection occupies a small
-        # fraction of the viewport at 16:9 sizes, so the old value read as a
-        # tiny coloured speck instead of a legible geometric object.
-        scale = min(surf.get_width(), surf.get_height()) * 2.05
-        points = np.column_stack((
-            surf.get_width() * 0.5 + self._projected[:, 0] / denom3 * scale,
-            surf.get_height() * 0.5 + self._projected[:, 1] / denom3 * scale,
-        )).astype(np.int32)
-        order = sorted(self._edges.tolist(), key=lambda edge: float(self._projected[edge, 2].mean()))
-        # Bounded geometry trail: replay the older frames with a fading alpha so
-        # the wireframe leaves a trailing line behind it.
+        W, H = surf.get_size()
+        half = np.array([W * 0.5, H * 0.5])
+        offsets = self._projected[:, :2] / denom3[:, None] * min(W, H)
+        # Zoom so every preset fills the same share of the screen. The size
+        # estimate excludes the beat pulse and adapts over about two seconds,
+        # so beats still visibly bump the shape.
+        extent = float(np.max(np.abs(offsets) / half)) / max(self._scale, 1e-3)
+        if self._extent is None:
+            self._extent = extent
+        else:
+            self._extent += (extent - self._extent) * 0.02
+        zoom = self.TARGET_EXTENT / max(self._extent, 1e-3)
+        points = self._fit_viewport(half + offsets * zoom, W, H, margin=0.02).astype(np.int32)
+
+        # Depth in the fourth dimension: 0 at the back, 1 at the front.
+        w_edge = (self._rotated[self._edges[:, 0], 3] + self._rotated[self._edges[:, 1], 3]) * 0.5
+        w_max = max(float(np.max(np.abs(self._rotated[:, 3]))), 1e-3)
+        near = np.clip((w_edge / w_max + 1.0) * 0.5, 0.0, 1.0)
+        order = np.argsort(near, kind="stable")  # back to front
+        edges = self._edges[order]
+        near = near[order]
+        accent = high * 0.06 + bass * 0.10
+        hues = (self._hue + (near - 0.5) * 0.28) % 1.0
+
+        # Sparse echo trail: a few dim, thin, colour-shifted copies spaced
+        # apart in time, drawn first so the live wireframe stays on top.
         self._trail_frames.append(points.copy())
         if len(self._trail_frames) > self.TRAIL_FRAMES + 1:
             self._trail_frames.pop(0)
-        count = len(self._trail_frames)
-        for index in range(count - 1):
-            frame = self._trail_frames[index]
-            fade = (index + 1) / count * 0.55
-            for start, end in order:
-                p0, p1 = frame[start], frame[end]
-                if ((p0[0] < -surf.get_width() and p1[0] < -surf.get_width()) or
-                        (p0[0] > surf.get_width() * 2 and p1[0] > surf.get_width() * 2)):
-                    continue
-                depth = float((self._rotated[start, 3] + self._rotated[end, 3]) * 0.25)
-                color = hsl((self._hue + depth * 0.08) % 1.0,
-                            l=max(0.0, min(0.95, 0.58 + high * 0.08 + bass * 0.12)) * fade)
-                pygame.draw.line(surf, color, p0, p1, 1)
-        for start, end in order:
-            p0, p1 = points[start], points[end]
-            if ((p0[0] < -surf.get_width() and p1[0] < -surf.get_width()) or
-                    (p0[0] > surf.get_width() * 2 and p1[0] > surf.get_width() * 2)):
-                continue
-            depth = float((self._rotated[start, 3] + self._rotated[end, 3]) * 0.25)
-            color = hsl((self._hue + depth * 0.08) % 1.0, l=max(0.3, min(0.95, 0.58 + high * 0.08 + bass * 0.12)))
-            pygame.draw.line(surf, color, p0, p1, 1 if self._preset else 2)
+        echoes = self._trail_frames[-1 - self.TRAIL_STRIDE::-self.TRAIL_STRIDE]
+        for age, frame in enumerate(echoes, start=1):
+            fade = 0.30 / age
+            for (start, end), hue, depth in zip(edges.tolist(), hues, near):
+                color = hsl((hue + age * 0.05) % 1.0, l=(0.30 + depth * 0.25) * fade)
+                pygame.draw.line(surf, color, frame[start], frame[end], 1)
+
+        thick = 2 if self._preset else 3
+        for (start, end), hue, depth in zip(edges.tolist(), hues, near):
+            light = min(0.85, 0.24 + depth * 0.44 + accent)
+            width = 1 + int(depth * (thick - 1) + 0.5)
+            pygame.draw.line(surf, hsl(float(hue), l=light), points[start], points[end], width)
 
     def release(self):
         self._vertices = np.empty((0, 4), dtype=np.float32)

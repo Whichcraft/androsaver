@@ -55,7 +55,7 @@ class InputControllerTests(unittest.TestCase):
         app.name = 'FlowField'
         app.ui.pane_open = True
         self.key(app, pygame.K_UP)
-        self.assertEqual(app.ui.pane_sel, 2)
+        self.assertEqual(app.ui.pane_sel, 3)  # wraps to the overlay switch
         self.key(app, pygame.K_LEFT)
         app._pane_adjust.assert_called_once_with(-1)
         app.vis.adjust_particles.assert_not_called()

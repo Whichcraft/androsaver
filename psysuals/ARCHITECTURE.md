@@ -1,4 +1,4 @@
-# psysuals — Architecture (3.23.0 worktree)
+# psysuals — Architecture (3.24.0)
 
 ## Ownership
 
@@ -16,12 +16,13 @@ configuration belongs to an instance; config.py has been removed.
 | core/transitions.py | Tick-based preset/parameter interpolation |
 | core/frame_composer.py | Composition surfaces, layers and GL presentation |
 | core/display_manager.py | SDL/X11 windows, explicit dimensions and span children |
-| core/ui_manager.py | Fonts/caches and supplied HUDState; no device enumeration |
+| core/ui_manager.py | Fonts/caches, supplied HUDState and the Settings pane (including the status-overlay switch); no device enumeration |
 | core/quality.py | Instance governor returning QualityDecision |
 | beat_tracking.py | Optional librosa analysis worker |
-| settings.py | JSON settings/presets under ~/.config/psysuals/ |
+| settings.py | JSON settings/presets under ~/.config/psysuals/, including show_overlay (top-left status text, default off) |
 | gl_renderer.py | Programs, uploads and renderer-owned offscreen targets |
 | effects/ | Registered implementations and instance simulation state |
+| effects/field_engine.py | AnalyticField base for fullscreen shader fields with a parallel NumPy fallback (ChromaWeave, MandalaLoom, PrismTide) |
 
 Each VisualizerApp owns its audio configuration, UI selections, target FPS,
 palette, quality governor, audio response and latest immutable frame.
@@ -96,7 +97,16 @@ It returns a fresh uint8 RGBA array shaped (height, width, 4). It temporarily
 binds only this instance's output context and restores it on success/failure.
 A supplied renderer becomes the active renderer until detached; switching
 renderers detaches old context-owned resources. GPU effects implement the
-_draw_frame hook. Plasma requires GL; Phason/Ferrofluid retain CPU fallbacks.
+_draw_frame hook. Plasma requires GL; Phason, Ferrofluid and the field-engine
+effects retain CPU fallbacks.
+
+Fullscreen field effects subclass effects.field_engine.AnalyticField instead of
+writing their own GL/CPU plumbing. They set FRAGMENT_SHADER and CPU_FIELD (a
+NumPy function of x, y and the uniforms that evaluates the same field) and
+implement _advance(beat), which updates state and returns the uniforms. With a
+renderer the shader draws every pixel; otherwise the field is sampled on at most
+MAX_CPU_PIXELS (512x288) in row tiles on a shared thread pool and smoothly
+scaled to the output. The pool is internal; callers still serialize per instance.
 
 Host initialization changes deliberately: pass EffectOptions instead of global
 dimensions/an initialization flag. An optional initial frame can be supplied
@@ -113,8 +123,10 @@ Reduced-resolution images scale to the full output. SlimeMold retains its TV
 detail floor. CPU post-processing precedes UI; direct-GL post-processing follows
 UI upload, preserving the existing order.
 
-Mode switches clear presentation/GPU buffers and reset gain to .7. MODES retains
-the original 32-entry numeric registry with Spectrum and Waterfall last.
+Mode switches clear presentation/GPU buffers and reset gain to .7. MODES has 37
+entries with Spectrum and Waterfall last. Settings and presets store the mode
+name; resolve_mode() restores by name, maps nameless saves through the 3.22
+order, and sends removed effects (Mycelium) to mode 0.
 Recipes select full-registry backgrounds; Shift+B cycles the first nine.
 Preset formats remain unchanged.
 

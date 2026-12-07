@@ -13,7 +13,8 @@ _FRAGMENT_SHADER = """
 #version 330 core
 out vec4 fragColor;
 uniform vec2 u_resolution, u_p0, u_p1, u_p2, u_p3, u_p4;
-uniform float u_time, u_hue, u_bass, u_high, u_bounce;
+uniform float u_time, u_hue, u_bass, u_high, u_bounce, u_spike_time, u_sway, u_energy;
+float hash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
     vec2 p = (gl_FragCoord.xy/u_resolution-0.5)*2.0;
     p.y = -p.y;
@@ -34,13 +35,21 @@ void main() {
     float ca=cos(u_time*0.12), sa=sin(u_time*0.12);
     vec2 q=mat2(ca,sa,-sa,ca)*p;
     float k=20.0;
-    float a=k*q.x, b=k*(0.5*q.x+0.8660254*q.y), c=k*(0.5*q.x-0.8660254*q.y);
+    float a=k*q.x, b=k*(0.5*q.x+0.8660254*q.y);
+    // Every spike has its own speed, phase, height and sway.
+    vec2 cell=floor(vec2(a,b)/6.2831853+0.5);
+    float h1=hash(cell), h2=hash(cell+vec2(17.0,3.0)), h3=hash(cell+vec2(5.0,41.0));
+    float phase=u_spike_time*(0.55+h1*0.9)+h2*6.2831853;
+    a-=sin(phase*0.7+h3*6.2831853)*u_sway;
+    b-=cos(phase*0.9+h1*6.2831853)*u_sway;
+    float c=a-b;
+    float own=0.35+0.65*(0.5+0.5*sin(phase));
     float lattice=(cos(a)+cos(b)+cos(c))/3.0;
     vec2 dg=vec2(-k*(sin(a)+0.5*sin(b)+0.5*sin(c))/3.0,
                  -k*0.8660254*(sin(b)-sin(c))/3.0);
     dg=mat2(ca,-sa,sa,ca)*dg;
     float peak=exp((lattice-1.0)*8.0);
-    float amplitude=0.18+u_bass*0.04+u_bounce*0.09;
+    float amplitude=(0.12+u_energy*0.10)*own+u_bounce*0.09*(0.4+0.6*h3);
     gradient=gradient*0.15+amplitude*(envelopeGradient*peak+envelope*peak*8.0*dg);
     float mask=smoothstep(0.06,0.4,height);
     height=height*0.15+amplitude*envelope*peak;
@@ -56,6 +65,12 @@ void main() {
     fragColor=vec4(clamp(color,0.0,1.0),1.0);
 }
 """
+
+
+def _hash(x, y):
+    """GLSL hash(vec2) from the shader, in float32 like the GPU."""
+    v = np.sin((x*np.float32(12.9898) + y*np.float32(78.233)).astype(np.float32))*np.float32(43758.5453)
+    return (v - np.floor(v)).astype(np.float32)
 
 
 class Ferrofluid(Effect):
@@ -85,6 +100,10 @@ class Ferrofluid(Effect):
         self._bounce = 0.0
         self._bounce_vel = 0.0
         self._beat_prev = 0.0
+        # Clock for the individual spike motion; its rate follows the music.
+        self._spike_time = 0.0
+        self._sway = 0.15
+        self._energy = 0.0
         self._reset_state()
 
     def _reset_state(self):
@@ -176,13 +195,24 @@ class Ferrofluid(Effect):
         ca, sa = math.cos(self._time * .12), math.sin(self._time * .12)
         x, y = ca * grid_x - sa * grid_y, sa * grid_x + ca * grid_y
         k = 20.0
-        a, b, c = k*x, k*(.5*x + .8660254*y), k*(.5*x - .8660254*y)
+        a, b = k*x, k*(.5*x + .8660254*y)
+        # Same per-spike variation as the shader.
+        cell_a = np.floor(a/math.tau + .5)
+        cell_b = np.floor(b/math.tau + .5)
+        h1 = _hash(cell_a, cell_b)
+        h2 = _hash(cell_a + 17., cell_b + 3.)
+        h3 = _hash(cell_a + 5., cell_b + 41.)
+        phase = self._spike_time*(.55 + h1*.9) + h2*math.tau
+        a = a - np.sin(phase*.7 + h3*math.tau)*self._sway
+        b = b - np.cos(phase*.9 + h1*math.tau)*self._sway
+        c = a - b
+        own = .35 + .65*(.5 + .5*np.sin(phase))
         lattice = (np.cos(a) + np.cos(b) + np.cos(c)) / 3
         gx = -k * (np.sin(a) + .5*np.sin(b) + .5*np.sin(c)) / 3
         gy = -k * .8660254 * (np.sin(b) - np.sin(c)) / 3
         gx, gy = ca*gx + sa*gy, -sa*gx + ca*gy
         peak = np.exp((lattice - 1) * 8)
-        amplitude = .18 + bass * .04 + self._bounce * .09
+        amplitude = (.12 + self._energy*.10)*own + self._bounce*.09*(.4 + .6*h3)
         dx_field[:] = dx_field*.15 + amplitude*(ex*peak + envelope*peak*8*gx)
         dy_field[:] = dy_field*.15 + amplitude*(ey*peak + envelope*peak*8*gy)
         field[:] = pool*.15 + amplitude*envelope*peak
@@ -195,10 +225,17 @@ class Ferrofluid(Effect):
         step = self._frame_step()
         self._time += (0.008 + mid * 0.002) * step * self._profile_response()[0]
         self._hue = (self._hue + (0.001 + high * 0.0008) * step) % 1.0
-        # Springy peaks: every beat kicks the droplet, it overshoots and rings down.
-        if bass > .65 and self._beat_prev <= .65:
-            self._bounce_vel += 1.1
-        self._beat_prev = bass
+        # Spikes move all the time at a pace set by the music: no threshold,
+        # quiet passages keep a slow drift and louder ones speed it up.
+        energy = min(1.5, float(light[0])*.6 + mid*.5 + float(light[2])*.3)
+        self._energy += (energy - self._energy)*(1 - .9**step)
+        self._spike_time += (1.6 + self._energy*4.5)/60*step
+        self._sway = .15 + min(.35, mid*.35)
+        # Springy peaks: every rise of the beat kicks them in proportion to its
+        # size, so small beats give small kicks instead of nothing.
+        pulse = float(light[0])
+        self._bounce_vel += max(0., pulse - self._beat_prev)*1.4
+        self._beat_prev = pulse
         accel = -self._bounce * .22 - self._bounce_vel * .30
         self._bounce_vel += accel * step
         self._bounce = max(-.5, min(1.5, self._bounce + self._bounce_vel * step))
@@ -211,7 +248,8 @@ class Ferrofluid(Effect):
         result = {
             "u_resolution": tuple(map(float, size)), "u_time": self._time,
             "u_hue": self._hue, "u_bass": bass, "u_high": high,
-            "u_bounce": self._bounce,
+            "u_bounce": self._bounce, "u_spike_time": self._spike_time,
+            "u_sway": self._sway, "u_energy": self._energy,
         }
         for index, (x, y) in enumerate(self._poles):
             result[f"u_p{index}"] = (float(x*c-y*s), float(x*s+y*c))

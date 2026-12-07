@@ -16,6 +16,10 @@ class LiquidLight(Effect):
     MAX_VELOCITY = 5.0
     MAX_DENSITY = 1.0
     MAX_VORTICES = 2
+    # Peak brightness and dye fade per step. Brightness used to be dye x 1.8,
+    # clipped, so large regions sat at full white-hot colour.
+    MAX_GLOW = 0.7
+    DYE_DECAY = 0.990
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -88,7 +92,7 @@ class LiquidLight(Effect):
                 out=self._dye_next, mode='clip')
         self._vx_next *= .985
         self._vy_next *= .985
-        self._dye_next *= .994
+        self._dye_next *= self.DYE_DECAY
         self._vx, self._vx_next = self._vx_next, self._vx
         self._vy, self._vy_next = self._vy_next, self._vy
         self._dye, self._dye_next = self._dye_next, self._dye
@@ -105,7 +109,8 @@ class LiquidLight(Effect):
         total += dye[..., 2]
         np.clip(total, 0., 1., out=total)
         hue = (self._hue + dye[..., 1] * 0.45 - dye[..., 2] * 0.22) % 1.0
-        glow = np.clip(total * 1.8, 0.0, 1.0)
+        # Soft tone curve: dense dye approaches MAX_GLOW instead of clipping.
+        glow = self.MAX_GLOW * (1.0 - np.exp(-total * 2.4))
         red = np.clip((np.sin(hue * math.tau) * 127 + 128) * glow, 0, 255)
         green = np.clip((np.sin((hue + 0.333) * math.tau) * 127 + 128) * glow, 0, 255)
         blue = np.clip((np.sin((hue + 0.667) * math.tau) * 127 + 128) * glow, 0, 255)
