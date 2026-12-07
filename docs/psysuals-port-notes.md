@@ -3,27 +3,44 @@
 ## Current reference and registry
 
 The `psysuals/` subtree matches upstream main
-`40711a58911075a23c4d84be94b0fc0ea295a452` (v3.23.0 plus Caustics and
-Lanterns). It is reference source, not an
+`d8ddfeeb43295cde47e92d3a4985bc83a12457b0` (v3.24.0), imported from
+`40711a5` with the squash-subtree workflow. It is reference source, not an
 Android runtime dependency. Importing Python does not update Kotlin effects.
 
-The Android registry contains 36 modes. Preserve Mycelium's name and existing
-slot: zero-based index **16** (17th entry), between Lattice and Magnetar, in
-`VisualizerRenderer.modes` and both `viz_effect_entries`/`viz_effect_values`
-arrays. Horizon, Caustics and Lanterns follow ChromaWeave as in upstream; Spectrum
-and Waterfall remain last. Android effect preferences are name-based, so the
-upstream nameless-settings migration is not needed, and `VisualizerSelection`
-adds newly known modes to a saved selection.
+The Android registry contains 37 modes in upstream order. Mycelium was removed
+in psysuals 3.24 and is removed here too; `VisualizerSelection.REPLACED` moves
+a saved Mycelium selection to Yantra, as upstream does. Horizon, Caustics,
+Lanterns, MandalaLoom and PrismTide follow ChromaWeave; Spectrum and Waterfall
+remain last. Android effect preferences are name-based, so the upstream
+index-based settings migration is not needed, and `VisualizerSelection` adds
+newly known modes to a saved selection.
 
-## Mycelium port
+## psysuals 3.24 ports
 
-`MyceliumMode.kt` now renders the psysuals 3.21 hyphal web. The colony model
-lives in `MyceliumColony.kt` without any GL state, so its behaviour is checked
-in the JVM suite: three fruiting bodies, violet tapered filaments on an opaque
-indigo ground, cyan light packets that hand over at the junctions, amber spores
-that germinate, and a heartbeat that keeps light travelling in silence. Nodes,
-edges, tips, packets and spores live in bounded pools, and a resize re-lays out
-the live network instead of rebuilding it.
+- `MandalaLoomMode` and `PrismTideMode` carry the upstream field-engine shaders
+  on `FullscreenEffectMode`, with the same state updates. Prism Tide's
+  per-channel array became a running product for GLSL ES 1.0; its drift wraps
+  at 40π, where every drift frequency completes whole periods. The shared
+  Python field engine and the ChromaWeave CPU fallback are desktop-only.
+- Yantra eases to 30 % speed in silence. Android has no shared `is_silent`
+  flag, so `SilenceGate` applies the upstream thresholds and hysteresis to the
+  render snapshot's waveform RMS and FFT mean.
+- Cube: beat kicks on a damped, capped rotation and a beat-rise scale spring
+  (cap 1.25); satellites draw without a trail. Android keeps its profile
+  `motionScale` on all rotation, the 18/255 fade and the bounded main-cube echo.
+  The upstream rotation is much livelier than the 3.20 port; check the inner
+  cube on a device at default intensity.
+- Tesseract: cleared every frame, zoomed to a 0.78 target extent, edges shaded
+  and widened by 4-D depth, three echoes two frames apart. Android keeps its
+  single hypercube (no presets) and small vertex dots.
+- Ferrofluid: per-spike hash variation, spike clock, sway and rise-proportional
+  kicks, in the shader and `advanceSpikes`.
+- LiquidLight: dye decay 0.990 and a soft tone curve topping out at 70 %.
+- Horizon: ride speed × 1.15.
+- FlowField: particle count from a 360-row internal trail (25 000 on 16:9 at
+  any size) and particle size scaled with the display.
+- Not applicable: the desktop status-overlay switch, settings-pane keys and the
+  CPU field-engine thread pool.
 
 Desktop timings in the upstream changelog are not Android measurements.
 
@@ -111,8 +128,7 @@ while drawing.
 Android dev commit `41c5e659ef45d3899b117d858cb0c8198fd0a1fd` passed JVM tests and
 API 29/35 emulator integration checks, then published dev 2.12.10 (391) in
 [run 43310096483](https://github.com/Whichcraft/androsaver/actions/runs/43310096483).
-This verifies the existing native implementation, not a native 3.21 Mycelium
-rewrite. The optional FPS survey is skipped by default. No physical-stick FPS
+This predates the 3.24 port, which awaits CI. The optional FPS survey is skipped by default. No physical-stick FPS
 result is recorded here. Android builds run in GitHub Actions, not locally.
 
 ## Measuring the actual TV stick
@@ -134,7 +150,7 @@ smoothed average cannot establish p95 or expose every individual dropped frame.
 ### Repeatable render survey over ADB
 
 The existing `VisualizerPerformanceIntegrationTest.reportAllModeFrameTimesAt1080p`
-runs all 36 effects at 1920×1080 with synthetic audio, 32 warmup frames and 16
+runs all 37 effects at 1920×1080 with synthetic audio, 32 warmup frames and 16
 measured frames per effect. It synchronizes GL completion and reports renderer,
 profile, bloom, median/p95/max milliseconds and uncapped FPS as `FPS_SURVEY`
 lines. This is an offscreen render-throughput survey, not TV presentation FPS

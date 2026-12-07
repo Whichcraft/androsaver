@@ -4,6 +4,12 @@
 
 ### Added
 
+- 2026-12-07: Added two effects from psysuals 3.24: MandalaLoom, a slow
+  tunnel of woven sixfold rings travelling towards the viewer, with a gold
+  ring launched on every beat rise; and PrismTide, caustic light on a slow sea
+  whose seams split into red, green and blue lines. They follow Lanterns;
+  Spectrum and Waterfall stay last, and existing effect selections gain the
+  new effects automatically.
 - 2026-11-14: Added three effects from psysuals: Horizon, a landscape built
   from the music with spectrum-shaped ridges scrolling toward a sun; Caustics,
   the light net on the floor of a pool, with ripples on beats; and Lanterns,
@@ -13,6 +19,16 @@
 
 ### Changed
 
+- 2026-12-07: Imported psysuals upstream `main` `d8ddfee` (v3.24.0) into
+  `psysuals/` as a squashed subtree from `40711a5`.
+- 2026-12-07: Ported the psysuals 3.24 effect changes. Yantra slows to about
+  30 % speed in silence and returns to full speed within about a second when
+  music plays. Ferrofluid's spikes move independently and keep moving in quiet
+  passages, and every beat kicks them in proportion to its strength.
+  Tesseract fills more of the screen, shades its edges by depth in the fourth
+  dimension and leaves three faint echoes instead of a smear. LiquidLight is
+  less glaring, Horizon travels 15 % faster, and FlowField keeps its 1080p
+  particle count and cost on 1440p and 4K screens, with larger particles.
 - 2026-11-14: Increased dev publication identity to 2.15.0 (397) for the next
   dev-channel publication.
 - 2026-11-14: Imported psysuals upstream `main` `40711a5` (v3.23.0 plus the
@@ -82,11 +98,16 @@
 
 ### Removed
 
+- 2026-12-07: Removed the Mycelium effect, as psysuals 3.24 does. A saved
+  effect selection that included Mycelium now includes Yantra instead.
 - 2026-11-12: Removed fully merged local pre-2.11 checkpoint and remote
   ChromaWeave performance branches after checking ancestry and open pull requests.
 
 ### Fixed
 
+- 2026-12-07: Cube's satellite cubes no longer leave trails behind them, and
+  the cubes bump with the music again: each beat kicks the rotation and
+  springs the size outward, up to a fixed cap.
 - 2026-11-14: Mid and treble no longer jump when music returns after a pause.
   Their running averages hold through pauses judged against the band's noise
   floor, are seeded from the first second instead of a fixed value, catch up

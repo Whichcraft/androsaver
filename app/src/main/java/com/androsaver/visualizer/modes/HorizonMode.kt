@@ -51,6 +51,7 @@ class HorizonMode : BaseMode() {
         private const val CAMERA_H  = 1.0f
         private const val VALLEY    = 1.3f            // half width of the flat valley, in world units
         private const val HORIZON   = 0.50f           // horizon height as a fraction of the frame
+        internal const val RIDE_SPEED = 1.15f         // travel speed multiplier (psysuals 3.24: +15 %)
         private const val SKY_BANDS = 20
         private const val HALO      = 14
         private const val SLICES    = 14
@@ -244,7 +245,7 @@ class HorizonMode : BaseMode() {
 
         clock += step.toDouble()
         hue = (hue + (0.0006f + mid * 0.0010f) * step) % 1f
-        time += ((0.028f + bass * 0.035f + mid * 0.02f) * step * response.motionScale).toDouble()
+        time += ((0.028f + bass * 0.035f + mid * 0.02f) * RIDE_SPEED * step * response.motionScale).toDouble()
         updateSpectrum(audio, response)
 
         val horizonY = H * HORIZON

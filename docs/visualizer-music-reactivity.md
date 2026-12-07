@@ -200,7 +200,6 @@ inputs rather than an API restriction.
 | Fireworks | Beat launches extra rockets; `audio.gain` changes background launch interval | — | Ember count/brightness and explosion variation | Gravity/drag are constant | Rockets continue auto-launching at the gain-scaled interval |
 | Aurora | Low billows curtain amplitude; beat flashes bloom and nudges hue | Ribbon height/thickness | Shimmer speed | — | Curtains drift at base shimmer speed |
 | Lattice | Low drives whole-grid scale breath; beat fires center shockwave | Peak-normalized grid activity | Edge/column activity and beam brightness | Smoothed FFT maps frequency to nodes | Dim base grid and hue rotation; no shockwave |
-| Mycelium | Beat blooms a colony, seeds tips, and releases spores | — | Spore/filament color and motion detail | Colony growth state | Tips and spores continue slow bounded growth/decay |
 | Magnetar | Beat creates an equatorial shockwave and vertical scatter | — | Particle color/glow detail | Dipole rotation state | Particles orbit slowly along field lines |
 | SlimeMold | Low controls agent speed; beat returns a fraction toward center | — | — | Diffusing trail buffer | Agents continue slow motion while trails decay |
 | Mobius | Smoothed low raises spin, wobble and twist; fast response flares ribbon and rim | Spin contribution and hue drift | Spin contribution | Upright solid ribbon, depth-sorted shading | Strip spins at its base speed |
@@ -211,6 +210,8 @@ inputs rather than an API restriction.
 | Horizon | Low lifts the ridges and brightens the sun | Raises the ride speed | Glitter on the ridges and star twinkle | Spectrum shapes each ridge row | Ridges keep scrolling under twinkling stars |
 | Caustics | Low raises the waves and sharpens the light net; beat edges drop ripples | Wind: the waves travel faster | Glints on the brightest crossings and a cool shimmer | — | Waves keep drifting with a dim net |
 | Lanterns | Low flickers the flames and swells the glow; beat edges release new lanterns | Wind and sway | Sparks rise from the flames; reflections shimmer | — | A slow stream of lanterns keeps rising |
+| MandalaLoom | Beat rises launch a gold ring from the centre | Travel speed and twist of the bands | Cyan sparkle on the thread crossings | — | Bands keep travelling outward slowly |
+| PrismTide | Deepens and slows the swell, widens the seams | Opens and closes the red/green/blue split | White glints where all three seams meet | — | The sea keeps drifting with a narrow split |
 
 The eight field/geometry effects added with the current upstream integration
 are documented individually below because their bounded scalar-field or
@@ -246,4 +247,4 @@ geometry off-screen.
 
 ## Ferrofluid
 
-A GLES metallic liquid envelope with five moving magnetic poles and a triangular lattice of sharp peaks. Analytic surface gradients drive diffuse, specular and rim lighting; geometry is smoothed and rendered at framebuffer resolution.
+A GLES metallic liquid envelope with five moving magnetic poles and a triangular lattice of sharp peaks. Analytic surface gradients drive diffuse, specular and rim lighting; geometry is smoothed and rendered at framebuffer resolution. Every spike has its own speed, phase, height and sway (psysuals 3.24). A spike clock runs faster as the fast beat, mid and treble levels rise, mids widen the sway, and every rise of the beat kicks the springy peaks in proportion to its size; there is no threshold, so the spikes also move in quiet passages.

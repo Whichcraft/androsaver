@@ -5,7 +5,13 @@ import com.androsaver.visualizer.GLDraw
 import com.androsaver.visualizer.fftMean
 import kotlin.math.*
 
-/** Dual fitted wireframe cubes and independent satellites with psysuals 3.20 smoothed motion, restrained scale and separate light accents. Android keeps the upstream 18/255 trail fade, so the cube lines leave a glow on screen. */
+/**
+ * Dual fitted wireframe cubes and two independent satellites. psysuals 3.24 restores the
+ * v1.4.2 bump: beats kick the damped, capped rotation and a spring on the scale, with
+ * the 1.25 size cap from v2.0.4. Satellites are drawn straight onto the frame without
+ * a trail, so they leave no grey residue. Android keeps the upstream 18/255 trail fade,
+ * its bounded main-cube echo and the profile motion scale on all rotation.
+ */
 class CubeMode : BaseMode() {
 
     override val name = "Cube"
@@ -29,6 +35,7 @@ class CubeMode : BaseMode() {
     private var scale = 1f; private var svel = 0f
     private var rvx = 0f; private var rvy = 0f; private var rvz = 0f
     private var orbAngle = 0f
+    private var prevBeat = 0f
     private var lastW=0;private var lastH=0;private var sampleCredit=0f
 
     // Independent satellite rotation (v2.0.0)
@@ -45,22 +52,15 @@ class CubeMode : BaseMode() {
     private var trailHead  = 0
     private var trailCount = 0
 
-    // Satellite trail: halved from 30→15 frames (v2.0.2: double _SAT_FADE → shorter persistence)
-    // Always 2 sats (v2.0.0); ring buffer still used for per-frame replay
-    private val SAT_TRAIL_LEN = 15
-    private val satTrailProj  = Array(SAT_TRAIL_LEN) { Array(2) { FloatArray(16) } }
-    private var satTrailHead  = 0
-    private var satTrailCount = 0
-
     override fun reset() {
         rx = 0f; ry = 0f; rz = 0f
         fadeHue = 0f
         scale = 1f; svel = 0f
         rvx = 0f; rvy = 0f; rvz = 0f
         orbAngle = 0f;lastW=0;lastH=0;sampleCredit=0f
+        prevBeat = 0f
         satRx = 0f; satRy = 0f
         trailHead = 0; trailCount = 0
-        satTrailHead = 0; satTrailCount = 0
     }
 
     override fun draw(draw: GLDraw, audio: AudioData, tick: Int) {
@@ -71,20 +71,20 @@ class CubeMode : BaseMode() {
         draw.fadeBlackTimed(18f/255f, step, minFade = 0f)
         if(lastW>0 && (lastW!=draw.W || lastH!=draw.H)) {
             val sx=draw.W.toFloat()/lastW;val sy=draw.H.toFloat()/lastH
-            for(frames in listOf(trailProj,satTrailProj)) for(frame in frames) for(p in frame) for(i in 0..7){p[i*2]*=sx;p[i*2+1]*=sy}
+            for(frame in trailProj) for(p in frame) for(i in 0..7){p[i*2]*=sx;p[i*2+1]*=sy}
         }
         lastW=draw.W;lastH=draw.H
         val samples=(sampleCredit+step+1e-6f).toInt();sampleCredit=maxOf(0f,sampleCredit+step-samples)
-        val bass=response.motion[0]; val mid=response.motion[1]; val high=response.motion[2]
-        val bassM=bass; val midM=mid; val highM=high
+        val beat=if(audio.beat.isFinite()) audio.beat.coerceIn(0f,2f) else 0f
+        val bass=audio.fftMean(0,5).let { if(it.isFinite()) it.coerceIn(0f,1f) else 0f }
+        val mid=if(audio.mid.isFinite()) audio.mid.coerceIn(0f,1f) else 0f
+        val high=if(audio.treble.isFinite()) audio.treble.coerceIn(0f,1f) else 0f
         val fov=minOf(draw.W,draw.H)*.9f
-        fadeHue=(fadeHue+(.0012f+mid*.0005f)*step)%1f
-        rvx=response.smooth(rvx,.004f+mid*.002f+bass*.003f,.04f)
-        rvy=response.smooth(rvy,.005f+bass*.004f,.04f)
-        rvz=response.smooth(rvz,.002f+high*.0015f,.04f)
-        rx+=rvx*step*response.motionScale; ry+=rvy*step*response.motionScale; rz+=rvz*step*response.motionScale
-        val previousScale=scale
-        scale=response.smooth(scale,1f+bass*.06f,.035f); svel=scale-previousScale
+        fadeHue=(fadeHue+.0018f*step)%1f
+        advanceMotion(beat,bass,mid,high,step)
+        val motionScale=response.motionScale
+        rx+=rvx*step*motionScale; ry+=rvy*step*motionScale; rz+=rvz*step*motionScale
+        val pulse=svel.coerceIn(0f,1f)
         val jitterAmp=0f
 
         // ── Compute projections for main (ci=0) and inner (ci=1) cubes ────────
@@ -126,16 +126,22 @@ class CubeMode : BaseMode() {
             }
         }
 
-        // ── Draw current frame (full brightness, treble adds line width) ─────────
-        val lightness = minOf(.72f,.40f+response.light[0]*.12f*response.accent+response.light[2]*.04f)
+        // ── Draw current frame: the spring's outward speed brightens and widens the lines ──
+        val lightness = .40f + pulse * .25f
+        val viewport = com.androsaver.visualizer.VisualizerRenderTuning.viewportScale(draw.W, draw.H)
+        val springWidth = maxOf(1, (2f + svel * 4f).toInt()).toFloat()
         for (ci in 0..1) {
             val hueOff = if (ci == 1) 0.5f else 0f
             val proj   = currentProj[ci]
+            // As upstream: cubes drawn above 0.4 world scale get the wide line.
+            val width = if (cubeScales[ci] > .4f) springWidth else 1f
             for ((ei, edge) in edges.withIndex()) {
                 val (a, b) = edge
                 val h     = (fadeHue + hueOff + ei.toFloat() / edges.size * 0.4f) % 1f
                 val color = GLDraw.hsl(h, 1f, lightness)
-                draw.line(proj[a * 2], proj[a * 2 + 1], proj[b * 2], proj[b * 2 + 1],
+                if (width > 1f) draw.antiAliasedLine(proj[a * 2], proj[a * 2 + 1], proj[b * 2], proj[b * 2 + 1],
+                    color[0], color[1], color[2], 1f, width * viewport)
+                else draw.line(proj[a * 2], proj[a * 2 + 1], proj[b * 2], proj[b * 2 + 1],
                     color[0], color[1], color[2], 1f)
             }
         }
@@ -143,10 +149,10 @@ class CubeMode : BaseMode() {
         // ── Orbiting satellite cubes (v2.0.0: always 2, independent rotation) ─
         val satScale = minOf(scale * 0.28f, 0.55f)
         val ORB_R    = 2.6f
-        orbAngle += (.006f+bass*.002f+mid*.001f)*step*response.motionScale
+        orbAngle += (.012f + beat * .04f) * step * motionScale
 
-        // Independent rotation with treble shimmer
-        satRx += .008f*step*response.motionScale; satRy += .010f*step*response.motionScale
+        // Independent rotation
+        satRx += .018f*step*motionScale; satRy += .026f*step*motionScale
 
         // Compute current satellite projections (2 sats, 180° apart)
         for (si in 0..1) {
@@ -168,34 +174,10 @@ class CubeMode : BaseMode() {
             projectSat(tempVerts3d, ox, oy, satScale, draw.W, draw.H, fov, currentSatProj[si])
         }
 
-        // Store into satellite trail ring buffer
-        repeat(samples) {
-            for(si in 0..1) System.arraycopy(currentSatProj[si],0,satTrailProj[satTrailHead][si],0,16)
-            if(satTrailCount<SAT_TRAIL_LEN)satTrailCount++
-            satTrailHead=(satTrailHead+1)%SAT_TRAIL_LEN
-        }
-
-        // ── Draw satellite trail + current satellites (additive blend) ─────────
+        // Satellites are drawn straight onto the frame, above the main cubes.
         draw.setAdditiveBlend()
 
-        for (age in satTrailCount - 1 downTo 1) {
-            val frameIdx = (satTrailHead - 1 - age + SAT_TRAIL_LEN * 2) % SAT_TRAIL_LEN
-            val alpha    = (1f - age.toFloat() / satTrailCount.toFloat()) * 0.06f
-            for (si in 0..1) {
-                val hOff = si.toFloat() * 0.5f
-                val proj = satTrailProj[frameIdx][si]
-                for ((ei, edge) in edges.withIndex()) {
-                    val (a, b) = edge
-                    val h     = (fadeHue + hOff + ei.toFloat() / edges.size * 0.4f) % 1f
-                    val color = GLDraw.hsl(h, 1f, minOf(.65f,.22f+response.light[0]*.10f*response.accent))
-                    draw.line(proj[a * 2], proj[a * 2 + 1], proj[b * 2], proj[b * 2 + 1],
-                        color[0], color[1], color[2], alpha)
-                }
-            }
-        }
-
-        // Current satellites at full brightness (treble increases line width shimmer)
-        val satL = (minOf(.65f,.22f+response.light[0]*.10f*response.accent) + midM * 0.15f).coerceIn(0f, 1f)
+        val satL = .38f + pulse * .20f
         for (si in 0..1) {
             val hOff = si.toFloat() * 0.5f
             val proj = currentSatProj[si]
@@ -210,6 +192,27 @@ class CubeMode : BaseMode() {
 
         draw.setNormalBlend()
     }
+
+    /**
+     * psysuals 3.24 rotation and scale physics. Rotation: steady spin plus per-band
+     * drive and beat kicks, heavily damped and capped. Scale: only the rise of the
+     * slowly decaying beat kicks the spring, which pulls back to a rest size that
+     * bass lifts slightly; the cap stops it growing too large.
+     */
+    internal fun advanceMotion(beat: Float, bass: Float, mid: Float, high: Float, step: Float) {
+        val damp=.94f.pow(step)
+        rvx=((rvx+(.00165f+mid*.012f+beat*.10f)*step)*damp).coerceIn(-.08f,.08f)
+        rvy=((rvy+(.00248f+bass*.015f+beat*.12f)*step)*damp).coerceIn(-.08f,.08f)
+        rvz=((rvz+(.00083f+high*.008f+beat*.05f)*step)*damp).coerceIn(-.05f,.05f)
+        val rise=maxOf(0f,beat-prevBeat); prevBeat=beat
+        val rest=1f+bass*.08f
+        svel+=rise*.12f+(rest-scale)*.18f*step
+        svel*=.68f.pow(step)
+        scale=(scale+svel*step).coerceIn(.5f,1.25f)
+    }
+
+    internal val currentScale: Float get() = scale
+    internal val rotationVelocity: Float get() = maxOf(abs(rvx), abs(rvy), abs(rvz))
 
     /**
      * Apply Rx * Ry * Rz rotation to a vertex.

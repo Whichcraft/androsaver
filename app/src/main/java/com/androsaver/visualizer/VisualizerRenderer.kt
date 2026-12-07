@@ -77,7 +77,6 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
         FireworksMode(),
         AuroraMode(),
         LatticeMode(),
-        MyceliumMode(),
         MagnetarMode(),
         SlimeMoldMode(),
         MobiusMode(),
@@ -95,6 +94,8 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
         HorizonMode(),
         CausticsMode(),
         LanternsMode(),
+        MandalaLoomMode(),
+        PrismTideMode(),
         BarsMode(),
         WaterfallMode()
     )

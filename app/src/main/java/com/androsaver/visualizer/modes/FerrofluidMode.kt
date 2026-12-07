@@ -4,7 +4,11 @@ import com.androsaver.visualizer.AudioData
 import com.androsaver.visualizer.GLDraw
 import kotlin.math.*
 
-/** Metallic droplet envelope and triangular magnetic peak lattice with springy spikes and a rainbow skin. */
+/**
+ * Metallic droplet envelope and triangular magnetic peak lattice with springy spikes and a rainbow skin.
+ * psysuals 3.24: every spike has its own speed, phase, height and sway, paced by a clock that
+ * runs faster with louder music; beat kicks follow the size of each rise, with no threshold.
+ */
 class FerrofluidMode : FullscreenEffectMode() {
     override val name = "Ferrofluid"
     private val rng = kotlin.random.Random(0xF3A0)
@@ -14,31 +18,50 @@ class FerrofluidMode : FullscreenEffectMode() {
     private var bounce = 0f
     private var bounceVel = 0f
     private var beatPrev = 0f
-    override fun reset() { time=0f; hue=0f; bounce=0f; bounceVel=0f; beatPrev=0f }
+    // Clock for the individual spike motion; its rate follows the music.
+    internal var spikeTime = 0f; private set
+    internal var sway = .15f; private set
+    internal var energy = 0f; private set
+    internal val bounceLevel: Float get() = bounce
+    override fun reset() { time=0f; hue=0f; bounce=0f; bounceVel=0f; beatPrev=0f; spikeTime=0f; sway=.15f; energy=0f }
     override fun draw(draw: GLDraw, audio: AudioData, tick: Int) {
         val r=prepare(draw,audio)
         val bass=r.motion[0]; val mid=r.motion[1]; val high=r.motion[2]
         time+=(.008f+mid*.002f)*r.step*r.motionScale
         hue=(hue+(.001f+high*.0008f)*r.step)%1f
-        // Springy spikes: every beat kicks the droplet, it overshoots and rings down.
-        if (bass > .65f && beatPrev <= .65f) bounceVel += 1.1f
-        beatPrev=bass
-        val accel=-bounce*.22f-bounceVel*.30f
-        bounceVel+=accel*r.step
-        bounce=(bounce+bounceVel*r.step).coerceIn(-.5f,1.5f)
+        advanceSpikes(r.light[0], mid, r.light[2], r.step)
         val a=time*.35f; val c=cos(a); val s=sin(a)
         val uniforms=mutableMapOf("u_time" to floatArrayOf(time),"u_hue" to floatArrayOf(hue),
             "u_bass" to floatArrayOf(bass),"u_high" to floatArrayOf(r.light[2]*r.accent),
-            "u_bounce" to floatArrayOf(bounce))
+            "u_bounce" to floatArrayOf(bounce),"u_spike_time" to floatArrayOf(spikeTime),
+            "u_sway" to floatArrayOf(sway),"u_energy" to floatArrayOf(energy))
         for (i in poles.indices) { val p=poles[i]; uniforms["u_p$i"]=floatArrayOf(p[0]*c-p[1]*s,p[0]*s+p[1]*c) }
         renderField(draw,uniforms)
+    }
+
+    /** Spike clock, sway and springy bounce; [pulse]/[treble] are light-smoothed levels. */
+    internal fun advanceSpikes(pulse: Float, mid: Float, treble: Float, step: Float) {
+        // Spikes move all the time at a pace set by the music: no threshold,
+        // quiet passages keep a slow drift and louder ones speed it up.
+        val target = minOf(1.5f, pulse*.6f + mid*.5f + treble*.3f)
+        energy += (target - energy)*(1f - .9f.pow(step))
+        spikeTime += (1.6f + energy*4.5f)/60f*step
+        sway = .15f + minOf(.35f, mid*.35f)
+        // Springy peaks: every rise of the beat kicks them in proportion to its
+        // size, so small beats give small kicks instead of nothing.
+        bounceVel += maxOf(0f, pulse - beatPrev)*1.4f
+        beatPrev = pulse
+        val accel=-bounce*.22f-bounceVel*.30f
+        bounceVel+=accel*step
+        bounce=(bounce+bounceVel*step).coerceIn(-.5f,1.5f)
     }
     override val fragmentShader = """
 
 
 
 uniform vec2 u_resolution, u_p0, u_p1, u_p2, u_p3, u_p4;
-uniform float u_time, u_hue, u_bass, u_high, u_bounce;
+uniform float u_time, u_hue, u_bass, u_high, u_bounce, u_spike_time, u_sway, u_energy;
+float hash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
     vec2 p = (gl_FragCoord.xy/u_resolution-0.5)*2.0;
     p.y = -p.y;
@@ -59,13 +82,21 @@ void main() {
     float ca=cos(u_time*0.12), sa=sin(u_time*0.12);
     vec2 q=mat2(ca,sa,-sa,ca)*p;
     float k=20.0;
-    float a=k*q.x, b=k*(0.5*q.x+0.8660254*q.y), c=k*(0.5*q.x-0.8660254*q.y);
+    float a=k*q.x, b=k*(0.5*q.x+0.8660254*q.y);
+    // Every spike has its own speed, phase, height and sway.
+    vec2 cell=floor(vec2(a,b)/6.2831853+0.5);
+    float h1=hash(cell), h2=hash(cell+vec2(17.0,3.0)), h3=hash(cell+vec2(5.0,41.0));
+    float phase=u_spike_time*(0.55+h1*0.9)+h2*6.2831853;
+    a-=sin(phase*0.7+h3*6.2831853)*u_sway;
+    b-=cos(phase*0.9+h1*6.2831853)*u_sway;
+    float c=a-b;
+    float own=0.35+0.65*(0.5+0.5*sin(phase));
     float lattice=(cos(a)+cos(b)+cos(c))/3.0;
     vec2 dg=vec2(-k*(sin(a)+0.5*sin(b)+0.5*sin(c))/3.0,
                  -k*0.8660254*(sin(b)-sin(c))/3.0);
     dg=mat2(ca,-sa,sa,ca)*dg;
     float peak=exp((lattice-1.0)*8.0);
-    float amplitude=0.18+u_bass*0.04+u_bounce*0.09;
+    float amplitude=(0.12+u_energy*0.10)*own+u_bounce*0.09*(0.4+0.6*h3);
     gradient=gradient*0.15+amplitude*(envelopeGradient*peak+envelope*peak*8.0*dg);
     float mask=smoothstep(0.06,0.4,height);
     height=height*0.15+amplitude*envelope*peak;

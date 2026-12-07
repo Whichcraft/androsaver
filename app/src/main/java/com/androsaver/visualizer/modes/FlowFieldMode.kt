@@ -21,11 +21,26 @@ class FlowFieldMode : BaseMode() {
     override val name = "FlowField"
     private val rng = kotlin.random.Random(0xF10F)
 
-    private companion object {
+    internal companion object {
         const val N_MAX  = 40000
         const val FS     = 0.0022f   // spatial frequency of the noise field
         const val LAYERS = 2
         const val RESEED = 0.003f   // share of particles re-seeded per frame
+        // psysuals 3.24: the particle count follows a fixed internal trail
+        // height (1080p / 3) instead of the display area, so 4K keeps the
+        // 1080p density and cost; particles grow with the display instead.
+        const val INTERNAL_HEIGHT = 360f
+        const val DENSITY = 25000f / (640f * 360f)
+        const val MIN_DIV = 3
+
+        /** Internal-pixel divisor for a display, as upstream `_render_div` without the quality governor. */
+        fun renderDiv(W: Float, H: Float): Int =
+            maxOf(MIN_DIV, kotlin.math.round(minOf(W, H) / INTERNAL_HEIGHT).toInt()).coerceAtMost(8)
+
+        fun particleTarget(W: Float, H: Float): Int {
+            val div = renderDiv(W, H)
+            return kotlin.math.round(DENSITY * (W / div) * (H / div)).toInt().coerceIn(8000, N_MAX)
+        }
     }
 
     internal var px   = FloatArray(0)
@@ -69,7 +84,7 @@ class FlowFieldMode : BaseMode() {
     }
 
     private fun initParticles(W: Float, H: Float, preserve: Boolean = false) {
-        val target = (25000 * W * H / (1920 * 1080)).toInt().coerceIn(8000, N_MAX)
+        val target = particleTarget(W, H)
         allocateParticles(target, W, H, preserve)
     }
 
@@ -142,6 +157,8 @@ class FlowFieldMode : BaseMode() {
         draw.setAdditiveBlend()
         val cx = W * 0.5f; val cy = H * 0.5f
         val minDim = minOf(W, H)
+        // One internal pixel on screen: 1.5 px at 1080p, twice that at 4K.
+        val particleRadius = 1.5f * renderDiv(W, H) / MIN_DIV
         for (i in 0 until n) {
             val ang = fieldAngle(i, bass)
 
@@ -171,7 +188,7 @@ class FlowFieldMode : BaseMode() {
             val h = (hue + px[i] / W * 0.30f + py[i] / H * 0.18f) % 1f
             GLDraw.hsl(h, 0.90f, 0.62f, 1f, particleColour)
             val c = particleColour
-            draw.particle(px[i], py[i], 1.5f, c[0], c[1], c[2], 0.85f)
+            draw.particle(px[i], py[i], particleRadius, c[0], c[1], c[2], 0.85f)
         }
         draw.setNormalBlend()
     }

@@ -23,8 +23,8 @@
 ### Upstream visualizer source
 
 `psysuals/` is a Git subtree imported from the upstream psysuals repository.
-The source tracks main `40711a5` (v3.23.0 plus Caustics and Lanterns). Both
-registries contain 36 effects; Morphogenesis and Mandelbox are removed.
+The source tracks main `d8ddfee` (v3.24.0). Both registries contain 37
+effects; Morphogenesis, Mandelbox and Mycelium are removed.
 `EffectDynamics` provides elapsed time, separate motion/light smoothing and
 saved profiles; `HyperbolicMesh` builds connected sphere geometry;
 `FullscreenEffectMode` hosts the Phason/Ferrofluid GLES shaders. Effect switches
@@ -96,7 +96,6 @@ See `docs/image-sources.md` for detailed auth patterns.
 | `FireworksMode.kt` | Fireworks | Firework rockets arcing under gravity, exploding into embers; gain-aware interval |
 | `AuroraMode.kt` | Aurora | Five horizontally undulating Northern Lights curtains |
 | `LatticeMode.kt` | Lattice | Profile-based 22x14 Laptop / 14x9 TV grid with smoothed scale and peak decay |
-| `MyceliumMode.kt` | Mycelium | Swirling fungal network with multi-colony cores |
 | `MagnetarMode.kt` | Magnetar | 4 000 particles riding a rotating magnetic dipole field |
 | `SlimeMoldMode.kt` | SlimeMold | Physarum 2 500-agent trail simulation with adaptive-grid diffusion |
 | `MobiusMode.kt` | Mobius | Solid shaded Möbius ribbon, upright in the screen plane |
@@ -107,6 +106,8 @@ See `docs/image-sources.md` for detailed auth patterns.
 | `PsysualsFieldMode.kt` | LiquidLight, Cymatica, Tesseract | Bounded native scalar fields and viewport interpolation |
 | `HyperbolicMesh.kt`, `HyperbolicMode.kt` | Hyperbolic | Connected 162-tile sphere, hinged caps and horizon clipping |
 | `FullscreenEffectMode.kt`, `PhasonMode.kt`, `FerrofluidMode.kt` | Phason, Ferrofluid | Full-resolution GLES field shaders using current framebuffer dimensions |
+| `MandalaLoomMode.kt`, `PrismTideMode.kt` | MandalaLoom, PrismTide | psysuals 3.24 field-engine shaders on `FullscreenEffectMode` |
+| `SilenceGate.kt` | Silence hysteresis | Render-side psysuals silence gate for effects that slow down in silence (Yantra) |
 | `EffectDynamics.kt`, `FieldResize.kt` | Timing, response, profiles and resampling | Elapsed-time smoothing and range-preserving resize state |
 | `VisualizerRenderTuning.kt` | Shared viewport, field-grid, and trail tuning | Keeps TV scaling and trail policy consistent across Android effect ports |
 | `BarsMode.kt` | Spectrum | Log-spaced spectrum bars + waveform overlay |

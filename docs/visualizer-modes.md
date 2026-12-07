@@ -1,8 +1,8 @@
 # Visualizer Modes Reference
 
-The vendored reference is psysuals main `40711a5` (v3.23.0 plus Caustics and
-Lanterns). The Kotlin/GLES backport follows its 36 active modes.
-Morphogenesis and Mandelbox are removed.
+The vendored reference is psysuals main `d8ddfee` (v3.24.0). The Kotlin/GLES
+backport follows its 37 active modes. Morphogenesis, Mandelbox and Mycelium are
+removed.
 See the port notes for mobile simulation limits and desktop-only differences.
 
 All modes extend `BaseMode` (`com.androsaver.visualizer.BaseMode`):
@@ -38,31 +38,32 @@ Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → b
 | 14 | `FireworksMode` | Fireworks | Firework rockets exploding into glowing embers |
 | 15 | `AuroraMode` | Aurora | Northern Lights curtains — 5 sinusoidal ribbons, additive blend |
 | 16 | `LatticeMode` | Lattice | Profile-based 22×14 Laptop / 14×9 TV crystal grid |
-| 17 | `MyceliumMode` | Mycelium | Wandering multi-colony fungal network with spores and rotating satellite rings |
-| 18 | `MagnetarMode` | Magnetar | Rotating magnetic dipole field with 4 000 particles |
-| 19 | `SlimeMoldMode` | SlimeMold | Physarum-style agent simulation with adaptive-grid trail diffusion |
-| 20 | `MobiusMode` | Mobius | Solid shaded Mobius ribbon, upright in the screen plane |
-| 21 | `ChromaticMode` | Chromatic | Raindrop ripples with clean spectral rims |
-| 22 | `PersistenceMode` | Persistence | Five rigid solids with smooth axis reversals and colour drift |
-| 23 | `SynapseMode` | Synapse | Living 28–90-node graph with safe rewiring and traveling signals |
-| 24 | `HeartbeatMode` | Heartbeat | Expanding morphing neon rings |
-| 25 | `HyperbolicMode` | Hyperbolic | Connected sphere facets with hinged caps and shaded walls |
-| 26 | `LiquidLightMode` | LiquidLight | Fluorescent semi-Lagrangian-like dye waves |
-| 27 | `CymaticaMode` | Cymatica | Chladni-like nodal plate with drifting particles |
-| 28 | `PhasonMode` | Phason | Quasiperiodic wave interference field |
-| 29 | `TesseractMode` | Tesseract | Music-reactive 4-D hypercube rotating across multiple axes |
-| 30 | `FerrofluidMode` | Ferrofluid | Metallic liquid envelope and sharp magnetic peaks |
-| 31 | `ChromaWeaveMode` | ChromaWeave | Eightfold iridescent ribbons and breathing petals |
-| 32 | `HorizonMode` | Horizon | Spectrum-shaped mountain ridges scrolling toward a sun |
-| 33 | `CausticsMode` | Caustics | Caustic light net on the floor of a pool |
-| 34 | `LanternsMode` | Lanterns | Paper lanterns rising over a dark lake |
-| 35 | `BarsMode` | Spectrum | Log-spaced spectrum + waveform overlay |
-| 36 | `WaterfallMode` | Waterfall | Scrolling time-frequency spectrogram |
+| 17 | `MagnetarMode` | Magnetar | Rotating magnetic dipole field with 4 000 particles |
+| 18 | `SlimeMoldMode` | SlimeMold | Physarum-style agent simulation with adaptive-grid trail diffusion |
+| 19 | `MobiusMode` | Mobius | Solid shaded Mobius ribbon, upright in the screen plane |
+| 20 | `ChromaticMode` | Chromatic | Raindrop ripples with clean spectral rims |
+| 21 | `PersistenceMode` | Persistence | Five rigid solids with smooth axis reversals and colour drift |
+| 22 | `SynapseMode` | Synapse | Living 28–90-node graph with safe rewiring and traveling signals |
+| 23 | `HeartbeatMode` | Heartbeat | Expanding morphing neon rings |
+| 24 | `HyperbolicMode` | Hyperbolic | Connected sphere facets with hinged caps and shaded walls |
+| 25 | `LiquidLightMode` | LiquidLight | Fluorescent semi-Lagrangian-like dye waves |
+| 26 | `CymaticaMode` | Cymatica | Chladni-like nodal plate with drifting particles |
+| 27 | `PhasonMode` | Phason | Quasiperiodic wave interference field |
+| 28 | `TesseractMode` | Tesseract | Music-reactive 4-D hypercube rotating across multiple axes |
+| 29 | `FerrofluidMode` | Ferrofluid | Metallic liquid envelope and sharp magnetic peaks |
+| 30 | `ChromaWeaveMode` | ChromaWeave | Eightfold iridescent ribbons and breathing petals |
+| 31 | `HorizonMode` | Horizon | Spectrum-shaped mountain ridges scrolling toward a sun |
+| 32 | `CausticsMode` | Caustics | Caustic light net on the floor of a pool |
+| 33 | `LanternsMode` | Lanterns | Paper lanterns rising over a dark lake |
+| 34 | `MandalaLoomMode` | MandalaLoom | Woven sixfold rings travelling out of a log-polar tunnel |
+| 35 | `PrismTideMode` | PrismTide | Caustic sea light split into red, green and blue seams |
+| 36 | `BarsMode` | Spectrum | Log-spaced spectrum + waveform overlay |
+| 37 | `WaterfallMode` | Waterfall | Scrolling time-frequency spectrogram |
 
 Remote: **←/→** cycles modes. **↑/↓** changes intensity.
 Auto-cycle: configurable interval (Off / 1 / 2 / 5 / 10 / 15 min). It rotates
 through the enabled subset in registry order; Random mode chooses randomly
-from that same subset. The current registry contains 36 active modes. The
+from that same subset. The current registry contains 37 active modes. The
 source file `CliffordMode.kt` is intentionally dormant and is not in the
 registry.
 
@@ -70,11 +71,11 @@ registry.
 
 ## YantraMode
 
-Seven concentric polygons (3→9 sides). Rings rotate at graduated per-ring speeds (faster toward the outside) tied to frequency bands. Beat kicks radius outward (spring return). Web lines + spokes appear above beat threshold. Trail length tracks total energy. Silence: visible baseline spin.
+Seven concentric polygons (3→9 sides). Rings rotate at graduated per-ring speeds (faster toward the outside) tied to frequency bands. Beat kicks radius outward (spring return). Web lines + spokes appear above beat threshold. Trail length tracks total energy. Silence: a render-side `SilenceGate` (psysuals thresholds and hysteresis) eases all motion to 30 % speed within about a second, and back once music plays.
 
 ## CubeMode
 
-Two fitted wireframe cubes and two independent satellites. Smoothed audio drives gentle angular speeds and a small scale change; fast light accents change brightness. Projection scales with the viewport and trail samples use 60 Hz time units.
+Two fitted wireframe cubes and two independent satellites, with the psysuals 3.24 (v1.4.2-style) bump: beats kick the damped, capped rotation, and each beat rise springs the scale outward (capped at 1.25) and brightens and widens the main lines. Satellites are drawn directly, without a trail. Android keeps the 18/255 fade, its bounded main-cube echo and the profile motion scale. Projection scales with the viewport and trail samples use 60 Hz time units.
 
 ## TriFluxMode
 
@@ -125,7 +126,7 @@ Up to 6 pairs of neon butterflies. Solo enters from a screen edge; partner joins
 
 ## FlowFieldMode
 
-8 000–40 000 particles surfing a continuously-evolving 2-layer sine/cosine noise field. Particle reallocations preserve existing wrapped positions. Rainbow trails use a very slow fade (8/255 ≈ 40-frame persistence). Per-particle forces: bass pulls toward screen centre; treble adds scatter. Beat fires a phase jump that instantly reshapes all flow lines. Silence: particles drift gently, no gravity or scatter.
+8 000–40 000 particles surfing a continuously-evolving 2-layer sine/cosine noise field. As in psysuals 3.24 the count follows a fixed 360-row internal trail instead of the display area (25 000 on 16:9 at 1080p, 1440p and 4K), and particles grow with the display instead. Particle reallocations preserve existing wrapped positions. Rainbow trails use a very slow fade (8/255 ≈ 40-frame persistence). Per-particle forces: bass pulls toward screen centre; treble adds scatter. Beat fires a phase jump that instantly reshapes all flow lines. Silence: particles drift gently, no gravity or scatter.
 
 ## FireworksMode
 
@@ -138,10 +139,6 @@ Five translucent sinusoidal ribbon curtains undulate horizontally across the scr
 ## LatticeMode
 
 A profile-dependent crystal grid: 22×14 for Laptop, 14×9 for TV. Smoothed motion controls subtle scale changes, while peak decay and shock propagation follow elapsed time.
-
-## MyceliumMode
-
-Swirling growth pattern around multiple colonies (cores). Up to 240 active tips grow swirling around 5 cores, each tip leaving a decaying filament segment trail (max 900 segments). Core positions wander around their seed points while remaining bounded near their original locations. Cores are decorated with a rotating ring of satellite nodes. Beat fires a colony bloom burst that seeds new tips and releases swirling spores from the cores. Tips also release spores. Spores orbit the nearest core under gravitational pull and decay. Bioluminescent double-draw segments (soft color glow + bright core line) for neon look. Trail: fadeBlack(8/255).
 
 ## MagnetarMode
 
@@ -183,7 +180,9 @@ A connected dual-icosphere of 162 shared pentagon/hexagon tiles. Individual caps
 
 Crossed swirl and wave functions create a fluorescent dye-like field. Mid
 increases phase speed and treble accelerates hue drift. Work is bounded by the
-shared field grid, independent of display resolution.
+shared field grid, independent of display resolution. Since psysuals 3.24 the
+dye fades a little faster and its brightness follows a soft tone curve that
+tops out at 70 % instead of clipping, so large areas no longer glare.
 
 ## CymaticaMode
 
@@ -197,11 +196,15 @@ A full-resolution GLES seven-wave interference field. Phase/hue advance slowly w
 
 A projected 4-D hypercube wireframe. Bass, mids, and treble independently
 drive rotation in three planes, including rotation across the fourth dimension.
-Beat onsets add a brief size and brightness pulse; treble also shifts hue.
+Beat onsets add a brief size pulse; treble also shifts hue. As in psysuals 3.24
+the frame is cleared every frame, the shape is zoomed to fill about 78 % of half
+the frame (the size estimate excludes the pulse and adapts over about two
+seconds), edges are shaded and thickened by their depth in the fourth dimension,
+and the trail is three faint echoes spaced two frames apart.
 
 ## FerrofluidMode
 
-A GLES metallic liquid envelope with five moving magnetic poles and a triangular lattice of sharp peaks. Analytic surface gradients drive diffuse, specular and rim lighting; geometry is smoothed and rendered at framebuffer resolution.
+A GLES metallic liquid envelope with five moving magnetic poles and a triangular lattice of sharp peaks. Analytic surface gradients drive diffuse, specular and rim lighting; geometry is smoothed and rendered at framebuffer resolution. Since psysuals 3.24 every spike has its own speed, phase, height and sway, paced by a clock that runs faster with louder music; the spikes also move in quiet passages, and beat kicks follow the size of each rise.
 
 ## HorizonMode
 
@@ -223,6 +226,21 @@ Paper lanterns rise over a dark lake and are mirrored as shimmering strokes.
 Bass flickers the flames, mids sway them, treble sends sparks up and rising
 beat edges release new lanterns. Lanterns (42) and sparks (160) live in fixed
 pools; a slow stream continues in silence.
+
+## MandalaLoomMode
+
+A GLES2 port of the psysuals 3.24 field: ChromaWeave's weave in log-polar depth
+with a sixfold fold, so woven rings travel outward from the centre. Each band
+has its own thread phase and a dark seam. Beat rises launch a gold ring from the
+centre, mids speed up and twist the bands, treble sparkles on the crossings.
+
+## PrismTideMode
+
+A GLES2 port of the psysuals 3.24 field: three domain-warped wave fields, one
+per colour channel and slightly offset, drift across the frame, so the caustic
+seams split into red, green and blue lines. Bass deepens and slows the swell,
+mids open and close the colour split, treble adds white glints where all three
+seams meet.
 
 ## BarsMode (Spectrum)
 

@@ -2,12 +2,14 @@ package com.androsaver.visualizer.modes
 
 import com.androsaver.visualizer.AudioData
 import com.androsaver.visualizer.GLDraw
+import com.androsaver.visualizer.SilenceGate
 import kotlin.math.*
 
 /**
  * Psychedelic sacred-geometry mandala.
  * Seven concentric polygon rings, alternating rotation, web lines, neon spokes, central pulse.
- * Port of psysuals Yantra (v2.0.3).
+ * Port of psysuals Yantra (v2.0.3); since psysuals 3.24 it eases to [SILENT_SPEED]
+ * of its pace while the input is silent and back within about a second once music plays.
  */
 class YantraMode : BaseMode() {
 
@@ -17,6 +19,8 @@ class YantraMode : BaseMode() {
         const val N_RINGS  = 7
         const val N_SPOKES = 24
         const val TAU      = (Math.PI * 2).toFloat()
+        // Motion speed while the input is silent, relative to music playback.
+        const val SILENT_SPEED = 0.3f
     }
 
     private val signs  = intArrayOf(1, -1, 1, -1, 1, -1, 1)
@@ -26,9 +30,12 @@ class YantraMode : BaseMode() {
     private val pvel   = FloatArray(N_RINGS)
     private var hue    = 0f
     private var time   = 0f
+    private val silence = SilenceGate()
+    internal var speed = 1f; private set
 
     override fun reset() {
-        hue = 0f; time = 0f
+        hue = 0f; time = 0f; speed = 1f
+        silence.reset()
         for (i in 0 until N_RINGS) {
             // Stagger initial rotations so rings aren't all aligned at tick 0.
             // All-zero start causes web lines to converge radially, making the
@@ -50,12 +57,20 @@ class YantraMode : BaseMode() {
         return pts
     }
 
+    /** Ease towards the silent pace or back to full speed, about a second either way. */
+    internal fun updateSpeed(audio: AudioData) {
+        val target = if (silence.update(audio)) SILENT_SPEED else 1f
+        val step = if (audio.deltaSeconds.isFinite()) audio.deltaSeconds.coerceIn(0f, .1f) * 60f else 1f
+        speed += (target - speed) * (1f - 0.95f.pow(step))
+    }
+
     override fun draw(draw: GLDraw, audio: AudioData, tick: Int) {
         val beat = audio.beat
         val bass = beat
         val mid  = audio.mid
         val high = audio.treble
-        hue += 0.005f; time += 0.02f + mid * 0.05f + high * 0.03f
+        updateSpeed(audio)
+        hue += 0.005f * speed; time += (0.02f + mid * 0.05f + high * 0.03f) * speed
         val cx = draw.W / 2f; val cy = draw.H / 2f
         val maxR  = minOf(draw.W, draw.H) * 0.46f
         val safeR = minOf(cx, cy) - 6f   // hard ceiling — nothing draws outside the screen
@@ -73,11 +88,11 @@ class YantraMode : BaseMode() {
         // Physics update — near-static without audio, driven hard by energy and beat
         for (i in 0 until N_RINGS) {
             val e = minOf(bands[i], 1f)
-            pvel[i] += bass * (0.24f + e * 0.12f)
+            pvel[i] += bass * (0.24f + e * 0.12f) * speed
             pvel[i] += -poff[i] * 0.22f
             pvel[i] *= 0.65f
             poff[i] += pvel[i]
-            rot[i]  += rvel[i] * (1f + e * 2.8f + bass * 1.2f + mid * 1.5f)
+            rot[i]  += rvel[i] * (1f + e * 2.8f + bass * 1.2f + mid * 1.5f) * speed
         }
 
         // Collect ring vertices (high-frequency jitter added to ring radius)
