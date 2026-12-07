@@ -95,8 +95,15 @@ class ScreensaverLifecycleTest {
                 assertFalse(activity.isFinishing)
                 val error = activity.findViewById<android.widget.TextView>(R.id.devErrorOverlay)
                 assertTrue("Unexpected diagnostic in $mode: ${error.text}", error.visibility != android.view.View.VISIBLE)
-                ready = if (mode == Prefs.MODE_VISUALIZER)
-                    activity.findViewById<android.widget.TextView>(R.id.devPerformanceOverlay).text.isNotEmpty()
+                // The dev performance box is no longer shown, so wait for the
+                // renderer's frame-time average, which updates once GL frames run.
+                ready = if (mode == Prefs.MODE_VISUALIZER) {
+                    val container = activity.findViewById<android.view.ViewGroup>(R.id.visualizerContainer)
+                    (0 until container.childCount).any { index ->
+                        (container.getChildAt(index) as? com.androsaver.visualizer.VisualizerView)
+                            ?.renderer?.frameTimeMs?.let { it > 0f } == true
+                    }
+                }
                 else listOf(R.id.imageView1, R.id.imageView2).any { id ->
                     val imageView = activity.findViewById<ImageView>(id)
                     imageView.drawable != null && imageView.alpha > 0.01f && imageView.isShown

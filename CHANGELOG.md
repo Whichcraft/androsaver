@@ -123,6 +123,9 @@
 
 ### Fixed
 
+- 2026-12-07: The emulator lifecycle test waits for rendered visualizer
+  frames instead of the removed dev performance box, which had failed the
+  2.16.0 (398) device jobs.
 - 2026-12-07: Cube's satellite cubes no longer leave trails behind them, and
   the cubes bump with the music again: each beat kicks the rotation and
   springs the size outward, up to a fixed cap.
