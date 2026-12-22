@@ -68,6 +68,7 @@ class OneDriveAuthManager(private val context: Context) {
                     prefs.edit()
                         .putString(Prefs.ONEDRIVE_ACCESS_TOKEN, accessToken)
                         .putString(Prefs.ONEDRIVE_REFRESH_TOKEN, refreshToken)
+                        .putLong(Prefs.ONEDRIVE_AUTH_GENERATION, prefs.getLong(Prefs.ONEDRIVE_AUTH_GENERATION, 0L) + 1L)
                         .apply()
                     AuthResult.Success(accessToken, refreshToken)
                 }

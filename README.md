@@ -38,6 +38,7 @@ An Android TV screensaver app for the Huawei TV Stick, Amazon Fire TV Stick, and
 - Configurable time per image (5 s – 30 min) and transition speed (1 – 5 seconds)
 - **Ken Burns effect** — slow pan and zoom animation; each photo always comes to rest centered
 - **EXIF orientation** — portrait photos from phones are displayed upright regardless of source
+- **Fit photos to screen** — optionally fit photos without stretching, with a stretched, blurred copy filling the background. Ken Burns remains available and may temporarily crop edges while zooming.
 - **Visualizer overlay** — music visualizer rendered semi-transparently on top of the slideshow
 
 ### Music Visualizer
@@ -57,6 +58,7 @@ Designed for listening sessions: start playing music in any app, let the screen 
 - **Remote control** while slideshow is running:
   - **→** — skip to next image immediately
   - **←** — go back to previous image
+  - **↓** — show or hide a QR code to download the current photo, if QR Photo Download is enabled
   - Any other key — dismiss the screensaver
 
 ### General
@@ -131,9 +133,17 @@ Microsoft's device auth flow works without a browser redirect, making it ideal f
 8. Tap **OneDrive Setup** and enter:
    - **Client ID** — the Application (client) ID from step 6
    - **Folder Path** *(optional)* — leave blank for root, or enter e.g. `/Photos`
+   - **Include subfolders** — enabled by default; turn off to use only images directly in the selected folder
+   - Changing the folder path saves it without reauthorization and rebuilds the OneDrive index on the next refresh.
 9. Tap **Authorize with Microsoft** — the screen shows a URL and a short code.
 10. On any other device, visit the URL and enter the code.
 11. Return to Settings and enable the **OneDrive** toggle.
+
+An existing OneDrive index is used at startup without waiting for an index refresh. The index is updated periodically in the background; the first load or a changed folder still needs an initial refresh.
+
+OneDrive builds a local image index gradually and selects randomly from all indexed photos in the configured folder. Initial indexing can take multiple refreshes, especially for large drives.
+OneDrive Setup shows the indexed photo count for the selected folder. Use **Find more photos** to process up to four more index pages immediately; repeat if needed.
+After an update finds no new photos in the selected folder, the count is shown as `n/n`. This does not guarantee indexing is complete: later pages may contain more photos.
 
 ### Dropbox
 
@@ -287,6 +297,7 @@ All sources can be enabled at the same time — images from all sources are merg
 | **Time per Image** | 5 s, 10 s, 15 s, 30 s, 1 min, 2 min, 5 min, 10 min, 15 min, 20 min, 30 min | 10 s | How long each image is displayed |
 | **Transition Speed** | 1 s, 2 s, 3 s, 4 s, 5 s | 1.5 s | Duration of the animation between images |
 | **Transition Effect** | Crossfade, Fade to Black, Slide Left, Slide Right, Zoom In, Zoom Out, Random | Crossfade | Animation style used between images |
+| **QR Photo Download** | On / Off | Off | Allow pressing Down to show or hide a QR code for sharing the current photo with a temporary local-network link |
 | **Ken Burns Effect** | On / Off | On | Slow pan and zoom applied to each photo |
 | **Visualizer Overlay** | On / Off | Off | Render the music visualizer semi-transparently over photos |
 | **Overlay Opacity** | 0.1 – 1.0 | 0.3 | Opacity of the visualizer overlay |
@@ -343,9 +354,14 @@ If the visuals feel sluggish or fire on every bass rumble, try switching genre t
 |-----|--------|
 | **→** | Skip to next image |
 | **←** | Go back to previous image |
+| **↓ Down** | Show or hide a QR code when QR Photo Download is enabled; otherwise do nothing |
 | Any other key | Dismiss the screensaver |
 
-Manually skipping resets the auto-advance timer so the new image gets a full display duration.
+The next ten photos are queued and prefetched in advance, then replenished as you move forward. A photo may still need time to load if you reach it before prefetching completes. Manually skipping resets the auto-advance timer so the new image gets a full display duration.
+
+When **Show Clock** is enabled, the photo's EXIF date and time appear with the clock in the bottom-right corner, or show as unavailable if the photo has no readable EXIF date. If GPS coordinates are present, the nearest city within 20 km and country are shown; otherwise only the country is shown when known. Location lookup is offline and approximate. On Android 10 and later, use **Allow Device Photo Locations** to permit reading GPS metadata from device photos. City data is from [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); country boundaries are from [Natural Earth](https://www.naturalearthdata.com/). The build downloads and transforms these datasets on first use and caches the originals in `.gradle/geodata`.
+
+The optional QR code appears in the bottom-left corner and provides a temporary, unencrypted local-network link to the original photo. The phone must be able to reach the TV on the same network; Wi-Fi client isolation may prevent this. The overlay closes after the photo is sent, after two minutes, or when the screensaver closes. Press Down, OK or Back to close it, or Left or Right to close it and navigate photos. Downloaded filenames contain the photo's EXIF date, the download date and its original filename; photos without an EXIF date use `unknown`. Older offline cache entries may still use their cached filename.
 
 ### Display Overlays
 

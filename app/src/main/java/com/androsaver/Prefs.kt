@@ -21,8 +21,10 @@ object Prefs {
     const val ENABLE_ONEDRIVE        = "source_onedrive"
     const val ONEDRIVE_CLIENT_ID     = "onedrive_client_id"
     const val ONEDRIVE_FOLDER        = "onedrive_folder"
+    const val ONEDRIVE_RECURSIVE     = "onedrive_recursive"
     const val ONEDRIVE_ACCESS_TOKEN  = "onedrive_access_token"
     const val ONEDRIVE_REFRESH_TOKEN = "onedrive_refresh_token"
+    const val ONEDRIVE_AUTH_GENERATION = "onedrive_auth_generation"
 
     // Dropbox
     const val ENABLE_DROPBOX        = "source_dropbox"
@@ -62,6 +64,8 @@ object Prefs {
     const val SLIDE_DURATION = "transition_duration"
     const val TRANSITION_EFFECT = "transition_effect"
     const val TRANSITION_SPEED = "transition_speed"
+    const val PHOTO_SHARING_ENABLED = "photo_sharing_enabled"
+    const val PHOTO_FIT_ENABLED = "photo_fit_enabled"
 
     // Screensaver mode
     const val SCREENSAVER_MODE = "screensaver_mode"

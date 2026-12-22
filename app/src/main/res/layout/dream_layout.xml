@@ -13,12 +13,19 @@
     <TextView android:id="@+id/statusText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:textColor="#FFFFFF" android:textSize="24sp" android:padding="24dp" android:gravity="center" android:shadowColor="#000000" android:shadowDx="2" android:shadowDy="2" android:shadowRadius="4" android:visibility="gone" />
 
     <!-- Clock overlay: bottom-right corner -->
-    <TextView android:id="@+id/clockOverlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_margin="32dp" android:textColor="#CCFFFFFF" android:textSize="28sp" android:gravity="end" android:fontFamily="sans-serif-light" android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="6" android:visibility="gone" />
+    <LinearLayout android:id="@+id/clockContainer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_margin="32dp" android:orientation="vertical" android:gravity="end" android:visibility="gone">
+        <TextView android:id="@+id/clockOverlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CCFFFFFF" android:textSize="28sp" android:gravity="end" android:fontFamily="sans-serif-light" android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="6" />
+        <TextView android:id="@+id/photoDate" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="#CCFFFFFF" android:textSize="28sp" android:gravity="end" android:fontFamily="sans-serif-light" android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="6" android:visibility="gone" />
+    </LinearLayout>
 
-    <!-- Weather widget: top-right corner -->
     <LinearLayout android:id="@+id/weatherWidget" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_margin="32dp" android:orientation="vertical" android:gravity="end" android:visibility="gone">
         <TextView android:id="@+id/weatherTemp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CCFFFFFF" android:textSize="36sp" android:textStyle="bold" android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="6" />
         <TextView android:id="@+id/weatherDesc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#AAFFFFFF" android:textSize="18sp" android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="4" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/shareOverlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|start" android:layout_margin="32dp" android:background="#DD000000" android:gravity="center" android:orientation="vertical" android:padding="8dp" android:visibility="gone">
+        <ImageView android:id="@+id/shareQr" android:layout_width="120dp" android:layout_height="120dp" android:contentDescription="@string/share_qr_description" android:visibility="gone" />
+        <TextView android:id="@+id/shareText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFFFFF" android:textSize="20sp" />
     </LinearLayout>
 
 </FrameLayout>

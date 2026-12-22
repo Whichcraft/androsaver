@@ -28,9 +28,11 @@
 
     <PreferenceCategory android:key="cat_slideshow" android:title="Slideshow">
         <SwitchPreferenceCompat android:key="ken_burns_enabled" android:title="Ken Burns Effect" android:summary="Slow pan and zoom while each photo is displayed" android:defaultValue="true" />
+        <SwitchPreferenceCompat android:key="photo_fit_enabled" android:title="@string/photo_fit_enabled_title" android:summary="@string/photo_fit_enabled_summary" android:defaultValue="false" />
         <ListPreference android:key="transition_duration" android:title="Time per Image" android:entries="@array/duration_entries" android:entryValues="@array/duration_values" android:defaultValue="10000" android:summary="%s" />
         <ListPreference android:key="transition_speed" android:title="Transition Speed" android:entries="@array/transition_speed_entries" android:entryValues="@array/transition_speed_values" android:defaultValue="2000" android:summary="%s" />
         <ListPreference android:key="transition_effect" android:title="Transition Effect" android:entries="@array/transition_entries" android:entryValues="@array/transition_values" android:defaultValue="crossfade" android:summary="%s" />
+        <SwitchPreferenceCompat android:key="photo_sharing_enabled" android:title="@string/photo_sharing_title" android:summary="@string/photo_sharing_summary" android:defaultValue="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:key="cat_visualizer" android:title="Visualizer">
@@ -48,7 +50,9 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:key="cat_display" android:title="Display Overlays">
-        <SwitchPreferenceCompat android:key="show_clock" android:title="Show Clock" android:summary="Display the time and date over the screensaver" android:defaultValue="false" />
+        <Preference android:key="photo_location_permission" android:title="@string/photo_location_permission_title" android:summary="@string/photo_location_permission_summary" />
+        <Preference android:key="photo_location_data" android:title="@string/photo_location_data_title" android:summary="@string/photo_location_data_summary" android:selectable="false" />
+        <SwitchPreferenceCompat android:key="show_clock" android:title="Show Clock" android:summary="@string/show_clock_summary" android:defaultValue="false" />
         <SwitchPreferenceCompat android:key="weather_enabled" android:title="Show Weather" android:summary="Display current temperature in the corner" android:defaultValue="false" />
         <EditTextPreference android:key="weather_city" android:title="City" android:summary="e.g. London or New York,US" android:dependency="weather_enabled" />
         <EditTextPreference android:key="weather_api_key" android:title="OpenWeatherMap API Key" android:summary="Get a free key at openweathermap.org/api" android:dependency="weather_enabled" />

@@ -3,6 +3,7 @@ package com.androsaver
 import android.service.dreams.DreamService
 import android.view.KeyEvent
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.preference.PreferenceManager
 import com.androsaver.databinding.DreamLayoutBinding
@@ -17,6 +18,7 @@ class ScreensaverService : DreamService() {
     private lateinit var binding: DreamLayoutBinding
     private lateinit var engine: ScreensaverEngine
     private var scope: CoroutineScope? = null
+    private var slideshow = false
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -27,7 +29,8 @@ class ScreensaverService : DreamService() {
         setContentView(binding.root)
 
         val prefs = com.androsaver.Prefs.get(this)
-        isInteractive = prefs.getString(Prefs.SCREENSAVER_MODE, Prefs.MODE_SLIDESHOW) == Prefs.MODE_VISUALIZER
+        slideshow = prefs.getString(Prefs.SCREENSAVER_MODE, Prefs.MODE_SLIDESHOW) != Prefs.MODE_VISUALIZER
+        isInteractive = true
 
         val s = CoroutineScope(Dispatchers.Main + SupervisorJob())
         scope = s
@@ -41,6 +44,7 @@ class ScreensaverService : DreamService() {
     }
 
     override fun onDreamingStopped() {
+        engine.closeShare()
         engine.pauseVisualizer()
         super.onDreamingStopped()
     }
@@ -53,4 +57,12 @@ class ScreensaverService : DreamService() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = engine.handleKeyEvent(event)
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (slideshow) {
+            if (event.action == MotionEvent.ACTION_UP) finish()
+            return true
+        }
+        return super.dispatchTouchEvent(event)
+    }
 }
