@@ -94,6 +94,7 @@ class ScreensaverEngine(
     private var imageGeneration = 0
     private var shareActive = false
     private var shareJob: Job? = null
+    private var photoDetailsJob: Job? = null
     private var shareServer: PhotoDownloadServer? = null
     private var shareExpiry: Runnable? = null
     private var activeView = 1
@@ -115,6 +116,9 @@ class ScreensaverEngine(
     private val kenBurnsAnimators = mutableMapOf<ImageView, ValueAnimator>()
     private val imageCache by lazy { ImageCache(context) }
     private val weatherFetcher by lazy { WeatherFetcher(context) }
+    private val photoGeocoder by lazy {
+        OfflineGeocoder({ context.assets.open("cities.bin") }, { context.assets.open("countries.bin") })
+    }
     private val timeFmt  = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val dateFmt  = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
 
@@ -148,6 +152,7 @@ class ScreensaverEngine(
 
     fun stop() {
         closeShare(resumeSlideshow = false)
+        hidePhotoDetails()
         stopSlideshow()
         stopImageRefresh()
         stopVisualizerMode()
@@ -165,14 +170,18 @@ class ScreensaverEngine(
         }
         if (event.action != KeyEvent.ACTION_DOWN) return true
         if (shareActive) {
-            if (event.keyCode == KeyEvent.KEYCODE_BACK || isSelectKey(event.keyCode) ||
-                (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && event.repeatCount == 0)) closeShare()
-            return true
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                closeShare()
+            } else {
+                if (event.keyCode == KeyEvent.KEYCODE_BACK || isSelectKey(event.keyCode) ||
+                    (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && event.repeatCount == 0)) closeShare()
+                return true
+            }
         }
         val item = displayedItem
-        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && visualizerView == null && item != null &&
-            Prefs.get(context).getBoolean(Prefs.PHOTO_SHARING_ENABLED, false)) {
-            if (event.repeatCount == 0) sharePhoto(item)
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && visualizerView == null) {
+            if (item != null && event.repeatCount == 0 &&
+                Prefs.get(context).getBoolean(Prefs.PHOTO_SHARING_ENABLED, false)) sharePhoto(item)
             return true
         }
         val vv = visualizerView
@@ -209,6 +218,9 @@ class ScreensaverEngine(
         binding.shareOverlay.bringToFront()
         binding.shareQr.visibility = View.GONE
         binding.shareText.visibility = View.GONE
+        val expiry = Runnable { closeShare() }
+        shareExpiry = expiry
+        handler.postDelayed(expiry, 120_000L)
         shareJob = scope.launch {
             var file: File? = null
             var server: PhotoDownloadServer? = null
@@ -230,9 +242,6 @@ class ScreensaverEngine(
                 binding.shareQr.visibility = View.VISIBLE
                 binding.shareText.visibility = View.GONE
                 binding.shareOverlay.visibility = View.VISIBLE
-                val expiry = Runnable { closeShare() }
-                shareExpiry = expiry
-                handler.postDelayed(expiry, 120_000L)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -261,6 +270,54 @@ class ScreensaverEngine(
         if (resumeSlideshow) scheduleNextSlide()
     }
 
+    private fun showPhotoDetails(item: ImageItem) {
+        photoDetailsJob?.cancel()
+        binding.photoDate.visibility = View.GONE
+        photoDetailsJob = scope.launch {
+            var file: File? = null
+            try {
+                file = File.createTempFile("photo-details-", ".tmp", context.cacheDir)
+                PhotoShare.copyOriginal(context, PhotoShare.withOriginalLocation(context, item), file)
+                val date = withContext(Dispatchers.IO) { PhotoShare.photoDate(file) }
+                val dateText = if (date != null) {
+                    "${android.text.format.DateFormat.getDateFormat(context).format(date)} " +
+                        android.text.format.DateFormat.getTimeFormat(context).format(date)
+                } else {
+                    context.getString(R.string.photo_date_unknown)
+                }
+                val coordinates = withContext(Dispatchers.IO) { PhotoShare.photoCoordinates(file) }
+                val location = if (coordinates != null) {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            photoGeocoder.lookup(coordinates[0], coordinates[1])
+                        } ?: context.getString(R.string.photo_location_unknown)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to look up photo location", e)
+                        context.getString(R.string.photo_location_unknown)
+                    }
+                } else null
+                binding.photoDate.text = listOfNotNull(dateText, location).joinToString("\n")
+                binding.photoDate.visibility = View.VISIBLE
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to read photo details", e)
+                binding.photoDate.setText(R.string.photo_date_unknown)
+                binding.photoDate.visibility = View.VISIBLE
+            } finally {
+                file?.delete()
+            }
+        }
+    }
+
+    private fun hidePhotoDetails() {
+        photoDetailsJob?.cancel()
+        photoDetailsJob = null
+        binding.photoDate.visibility = View.GONE
+    }
+
     private fun slideshowSkip(delta: Int) {
         val item = (if (delta > 0) photoQueue.next() else photoQueue.previous()) ?: return
         slideshowRunnable?.let(handler::removeCallbacks)
@@ -281,7 +338,7 @@ class ScreensaverEngine(
     // ── Clock ─────────────────────────────────────────────────────────────────
 
     private fun startClock() {
-        binding.clockOverlay.visibility = View.VISIBLE
+        binding.clockContainer.visibility = View.VISIBLE
         clockRunnable = object : Runnable {
             override fun run() {
                 val now = Date()
@@ -297,7 +354,7 @@ class ScreensaverEngine(
     private fun stopClock() {
         clockRunnable?.let { handler.removeCallbacks(it) }
         clockRunnable = null
-        binding.clockOverlay.visibility = View.GONE
+        binding.clockContainer.visibility = View.GONE
     }
 
     // ── Weather ───────────────────────────────────────────────────────────────
@@ -692,6 +749,8 @@ class ScreensaverEngine(
                     }
                     val effect = prefs.getString(Prefs.TRANSITION_EFFECT, "crossfade") ?: "crossfade"
                     applyTransition(incoming, outgoing, effect)
+                    if (prefs.getBoolean(Prefs.SHOW_CLOCK, false)) showPhotoDetails(item)
+                    else hidePhotoDetails()
                     scheduleNextSlide()
                     schedulePrefetch()
                 }
@@ -833,6 +892,8 @@ class ScreensaverEngine(
 
     private fun applyTransition(incoming: ImageView, outgoing: ImageView, effect: String) {
         incoming.bringToFront()
+        binding.clockContainer.bringToFront()
+        binding.weatherWidget.bringToFront()
         incoming.translationX = 0f; incoming.translationY = 0f
         outgoing.translationX = 0f; outgoing.translationY = 0f
         val resolved = if (effect == "random") RANDOM_EFFECTS.random() else effect

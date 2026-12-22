@@ -1,0 +1,79 @@
+import groovy.json.JsonSlurper
+import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipFile
+
+def geoCache = rootProject.layout.projectDirectory.dir('.gradle/geodata')
+def geoOutput = layout.buildDirectory.dir('generated/geodata')
+
+tasks.register('generateGeodata') {
+    outputs.dir geoOutput
+    doLast {
+        def cache = geoCache.asFile
+        cache.mkdirs()
+        def download = { String name, String url ->
+            def file = new File(cache, name)
+            if (!file.exists()) {
+                def tmp = new File(cache, name + '.download')
+                try {
+                    def connection = new URL(url).openConnection()
+                    connection.connectTimeout = 30000
+                    connection.readTimeout = 120000
+                    connection.inputStream.withCloseable { input ->
+                        tmp.withOutputStream { output -> output << input }
+                    }
+                    if (!tmp.renameTo(file)) throw new GradleException("Cannot save ${file}")
+                } finally {
+                    tmp.delete()
+                }
+            }
+            file
+        }
+        def cities = download('cities500.zip', 'https://download.geonames.org/export/dump/cities500.zip')
+        def countries = download('ne_10m_admin_0_countries.geojson',
+            'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson')
+        def output = geoOutput.get().asFile
+        output.mkdirs()
+        new ZipFile(cities).withCloseable { zip ->
+            def entry = zip.getEntry('cities500.txt')
+            if (entry == null) throw new GradleException('cities500.txt is missing from GeoNames archive')
+            new DataOutputStream(new GZIPOutputStream(new FileOutputStream(new File(output, 'cities.bin')))).withCloseable { out ->
+                zip.getInputStream(entry).withReader('UTF-8') { reader ->
+                    reader.eachLine { line ->
+                        def fields = line.split('\t', -1)
+                        if (fields.length < 9) throw new GradleException('Invalid GeoNames city record')
+                        out.writeUTF(fields[1])
+                        out.writeDouble(Double.parseDouble(fields[4]))
+                        out.writeDouble(Double.parseDouble(fields[5]))
+                        out.writeUTF(fields[8])
+                    }
+                }
+                out.writeUTF('')
+            }
+        }
+        def features = new JsonSlurper().parse(countries).features.findAll {
+            it.geometry != null && it.geometry.type in ['Polygon', 'MultiPolygon']
+        }
+        new DataOutputStream(new GZIPOutputStream(new FileOutputStream(new File(output, 'countries.bin')))).withCloseable { out ->
+            out.writeInt(features.size())
+            features.each { feature ->
+                def properties = feature.properties
+                out.writeUTF((properties.ISO_A2_EH ?: properties.ISO_A2 ?: '') as String)
+                out.writeUTF((properties.NAME_EN ?: properties.NAME ?: '') as String)
+                def polygons = feature.geometry.type == 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates
+                out.writeInt(polygons.size())
+                polygons.each { polygon ->
+                    out.writeInt(polygon.size())
+                    polygon.each { ring ->
+                        out.writeInt(ring.size())
+                        ring.each { point ->
+                            out.writeInt(Math.round((point[0] as double) * 1000000) as int)
+                            out.writeInt(Math.round((point[1] as double) * 1000000) as int)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+tasks.named('preBuild').configure { dependsOn tasks.named('generateGeodata') }

@@ -4,6 +4,8 @@ plugins {
     id 'org.jetbrains.kotlin.kapt'
 }
 
+apply from: 'geodata.gradle'
+
 def gitVersionCode = {
     try {
         def process = 'git rev-list --count HEAD'.execute()
@@ -69,6 +71,7 @@ android {
         viewBinding true
         buildConfig true
     }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/geodata')
 }
 
 dependencies {

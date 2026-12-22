@@ -107,6 +107,14 @@ class SettingsActivity : AppCompatActivity() {
                 requireContext(), R.string.audio_permission_denied, android.widget.Toast.LENGTH_LONG
             ).show()
         }
+        private val photoLocationPermissionLauncher = registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            updatePhotoLocationPermission()
+            if (!granted) android.widget.Toast.makeText(
+                requireContext(), R.string.photo_location_permission_denied, android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             try {
@@ -133,6 +141,7 @@ class SettingsActivity : AppCompatActivity() {
                         true
                     }
                 updateWeatherSummary()
+                updatePhotoLocationPermission()
 
             } catch (e: Throwable) {
                 if (BuildConfig.DEBUG_LOGGING) android.util.Log.e("SettingsActivity", "Settings fragment failed to load", e)
@@ -151,6 +160,7 @@ class SettingsActivity : AppCompatActivity() {
             try {
                 updateSourcesSummary()
                 updateWeatherSummary()
+                updatePhotoLocationPermission()
                 updateAboutVersion()
                 checkForUpdates()
                 val prefs = Prefs.get(requireContext())
@@ -165,6 +175,12 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onPreferenceTreeClick(preference: Preference): Boolean {
             return when (preference.key) {
+                "photo_location_permission" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        photoLocationPermissionLauncher.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
+                    }
+                    true
+                }
                 "preview_screensaver" -> {
                     startActivity(Intent(requireContext(), PreviewActivity::class.java))
                     true
@@ -209,6 +225,19 @@ class SettingsActivity : AppCompatActivity() {
                     true
                 }
                 else -> super.onPreferenceTreeClick(preference)
+            }
+        }
+
+        private fun updatePhotoLocationPermission() {
+            findPreference<Preference>("photo_location_permission")?.apply {
+                isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val granted = ContextCompat.checkSelfPermission(
+                        requireContext(), Manifest.permission.ACCESS_MEDIA_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
+                    isEnabled = !granted
+                    setSummary(if (granted) R.string.photo_location_permission_granted else R.string.photo_location_permission_summary)
+                }
             }
         }
 

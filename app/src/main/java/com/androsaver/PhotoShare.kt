@@ -1,10 +1,14 @@
 package com.androsaver
 
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.SystemClock
+import android.provider.MediaStore
+import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import com.androsaver.source.ImageItem
 import com.bumptech.glide.Glide
@@ -18,6 +22,7 @@ import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -43,6 +48,15 @@ internal object PhotoShare {
         }
     }
 
+    fun withOriginalLocation(context: Context, item: ImageItem): ImageItem {
+        val uri = android.net.Uri.parse(item.url)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || uri.scheme != "content" ||
+            uri.authority != MediaStore.AUTHORITY ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED
+        ) return item
+        return item.copy(url = MediaStore.setRequireOriginal(uri).toString())
+    }
+
     fun start(
         context: Context,
         file: File,
@@ -52,7 +66,9 @@ internal object PhotoShare {
         val address = localAddress(context)
         val (extension, mime) = imageType(file)
         val server = PhotoDownloadServer(
-            address, file, photoDate(file), originalName, extension, mime, SystemClock::elapsedRealtime,
+            address, file, photoDate(file)?.let {
+                SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(it)
+            } ?: "unknown", originalName, extension, mime, SystemClock::elapsedRealtime,
             onDownloaded = onDownloaded
         )
         try {
@@ -80,21 +96,24 @@ internal object PhotoShare {
             ?: throw IllegalStateException("No local IPv4 address on the active network")
     }
 
-    private fun photoDate(file: File): String {
+    fun photoDate(file: File): Date? {
         val exif = try {
             ExifInterface(file.absolutePath)
         } catch (_: java.io.IOException) {
-            return "unknown"
+            return null
         }
+
         val input = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).apply { isLenient = false }
-        val output = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US)
         return listOf(ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_DATETIME_DIGITIZED, ExifInterface.TAG_DATETIME)
             .asSequence().mapNotNull { exif.getAttribute(it) }
             .mapNotNull { value ->
                 val position = java.text.ParsePosition(0)
                 input.parse(value, position)?.takeIf { position.index == value.length }
-            }.firstOrNull()?.let(output::format) ?: "unknown"
+            }.firstOrNull()
     }
+
+    fun photoCoordinates(file: File): DoubleArray? =
+        ExifInterface(file.absolutePath).latLong
 
     private fun imageType(file: File): Pair<String, String> {
         val bytes = ByteArray(12)

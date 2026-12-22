@@ -354,12 +354,14 @@ If the visuals feel sluggish or fire on every bass rumble, try switching genre t
 |-----|--------|
 | **→** | Skip to next image |
 | **←** | Go back to previous image |
-| **↓ Down** | Show or hide a QR code to download the current photo when QR Photo Download is enabled |
+| **↓ Down** | Show or hide a QR code when QR Photo Download is enabled; otherwise do nothing |
 | Any other key | Dismiss the screensaver |
 
 The next ten photos are queued and prefetched in advance, then replenished as you move forward. A photo may still need time to load if you reach it before prefetching completes. Manually skipping resets the auto-advance timer so the new image gets a full display duration.
 
-The QR code appears in the bottom-right corner and provides a temporary, unencrypted local-network link to the original photo. The phone must be able to reach the TV on the same network; Wi-Fi client isolation may prevent this. The QR code closes after the photo is sent, after two minutes, or when the overlay or screensaver closes. Press OK or Back to close the overlay. Downloaded filenames contain the photo's EXIF date, the download date and its original filename; photos without an EXIF date use `unknown`. Older offline cache entries may still use their cached filename.
+When **Show Clock** is enabled, the photo's EXIF date and time appear with the clock in the bottom-right corner, or show as unavailable if the photo has no readable EXIF date. If GPS coordinates are present, the nearest city within 20 km and country are shown; otherwise only the country is shown when known. Location lookup is offline and approximate. On Android 10 and later, use **Allow Device Photo Locations** to permit reading GPS metadata from device photos. City data is from [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); country boundaries are from [Natural Earth](https://www.naturalearthdata.com/). The build downloads and transforms these datasets on first use and caches the originals in `.gradle/geodata`.
+
+The optional QR code appears in the bottom-left corner and provides a temporary, unencrypted local-network link to the original photo. The phone must be able to reach the TV on the same network; Wi-Fi client isolation may prevent this. The overlay closes after the photo is sent, after two minutes, or when the screensaver closes. Press Down, OK or Back to close it, or Left or Right to close it and navigate photos. Downloaded filenames contain the photo's EXIF date, the download date and its original filename; photos without an EXIF date use `unknown`. Older offline cache entries may still use their cached filename.
 
 ### Display Overlays
 
