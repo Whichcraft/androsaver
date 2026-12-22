@@ -8,9 +8,11 @@ import android.content.SharedPreferences
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.animation.LinearInterpolator
 import android.widget.ImageView
 import androidx.preference.PreferenceManager
@@ -28,17 +30,26 @@ import com.androsaver.source.SynologySource
 import com.androsaver.visualizer.VisualizerView
 import androidx.exifinterface.media.ExifInterface
 import com.bumptech.glide.Glide
-import com.bumptech.glide.load.model.GlideUrl
-import com.bumptech.glide.load.model.LazyHeaders
+import com.bumptech.glide.Priority
+import com.bumptech.glide.RequestBuilder
+import com.bumptech.glide.RequestManager
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.CustomTarget
+import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.transition.Transition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -74,9 +85,23 @@ class ScreensaverEngine(
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    private var startedAt = 0L
     private val imageItems = mutableListOf<ImageItem>()
-    private var currentIndex = 0
+    private val photoQueue = PhotoQueue<ImageItem>()
+    private var displayedItem: ImageItem? = null
+    private var imageGeneration = 0
+    private var shareActive = false
+    private var shareJob: Job? = null
+    private var shareServer: PhotoDownloadServer? = null
+    private var shareExpiry: Runnable? = null
+    private var shareKeyCode: Int? = null
+    private var shareKeyLongPressed = false
+    private var shareKeyRunnable: Runnable? = null
     private var activeView = 1
+    private val imageTargets = mutableMapOf<ImageView, CustomTarget<Drawable>>()
+    private var pendingImageTarget: CustomTarget<Drawable>? = null
+    private val prefetchTargets = mutableMapOf<ImageItem, Target<Drawable>>()
+    private val prefetchRunnable = Runnable { prefetchImages() }
     private var slideshowRunnable: Runnable? = null
     private var imageRefreshRunnable: Runnable? = null
     private var retryRunnable: Runnable? = null
@@ -95,6 +120,7 @@ class ScreensaverEngine(
     private val dateFmt  = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
 
     fun start(prefs: SharedPreferences) {
+        startedAt = SystemClock.elapsedRealtime()
         binding.imageView1.alpha = 1f
         binding.imageView2.alpha = 0f
 
@@ -122,6 +148,7 @@ class ScreensaverEngine(
     fun resumeVisualizer() { visualizerView?.startVisualizer() }
 
     fun stop() {
+        closeShare(resumeSlideshow = false)
         stopSlideshow()
         stopImageRefresh()
         stopVisualizerMode()
@@ -137,7 +164,31 @@ class ScreensaverEngine(
             event.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) {
             return false
         }
+        if (event.keyCode == shareKeyCode) {
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> if (event.isLongPress) triggerShareKey()
+                KeyEvent.ACTION_UP -> {
+                    val finish = !shareKeyLongPressed && !event.isCanceled
+                    cancelShareKey()
+                    if (finish) onRequestFinish()
+                }
+            }
+            return true
+        }
         if (event.action != KeyEvent.ACTION_DOWN) return true
+        cancelShareKey()
+        if (shareActive) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK || isSelectKey(event.keyCode)) closeShare()
+            return true
+        }
+        if (isSelectKey(event.keyCode) && event.repeatCount == 0 && visualizerView == null && displayedItem != null &&
+            Prefs.get(context).getBoolean(Prefs.PHOTO_SHARING_ENABLED, false)) {
+            shareKeyCode = event.keyCode
+            val runnable = Runnable { triggerShareKey() }
+            shareKeyRunnable = runnable
+            handler.postDelayed(runnable, ViewConfiguration.getLongPressTimeout().toLong())
+            return true
+        }
         val vv = visualizerView
         if (vv != null) {
             when (event.keyCode) {
@@ -159,14 +210,90 @@ class ScreensaverEngine(
         return true
     }
 
+    private fun isSelectKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+        keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+
+    private fun cancelShareKey() {
+        shareKeyRunnable?.let(handler::removeCallbacks)
+        shareKeyRunnable = null
+        shareKeyCode = null
+        shareKeyLongPressed = false
+    }
+
+    private fun triggerShareKey() {
+        if (shareKeyCode == null || shareKeyLongPressed) return
+        val item = displayedItem ?: return
+        shareKeyLongPressed = true
+        shareKeyRunnable?.let(handler::removeCallbacks)
+        shareKeyRunnable = null
+        sharePhoto(item)
+    }
+
+    private fun sharePhoto(item: ImageItem) {
+        shareActive = true
+        imageGeneration++
+        clearPendingImage()
+        slideshowRunnable?.let(handler::removeCallbacks)
+        retryRunnable?.let(handler::removeCallbacks)
+        binding.shareOverlay.visibility = View.VISIBLE
+        binding.shareOverlay.bringToFront()
+        binding.shareQr.visibility = View.GONE
+        binding.shareText.setText(R.string.share_preparing)
+        binding.shareText.visibility = View.VISIBLE
+        shareJob = scope.launch {
+            var file: File? = null
+            var server: PhotoDownloadServer? = null
+            try {
+                file = File.createTempFile("photo-share-", ".tmp", context.cacheDir)
+                val snapshot = file
+                PhotoShare.copyOriginal(context, item, snapshot)
+                val result = withContext(Dispatchers.IO) {
+                    PhotoShare.start(context, snapshot) { downloadedServer ->
+                        handler.post {
+                            if (shareServer === downloadedServer) closeShare()
+                        }
+                    }.also { server = it.first }
+                }
+                shareServer = result.first
+                server = null
+                file = null
+                binding.shareQr.setImageBitmap(result.second)
+                binding.shareQr.visibility = View.VISIBLE
+                binding.shareText.visibility = View.GONE
+                val expiry = Runnable { closeShare() }
+                shareExpiry = expiry
+                handler.postDelayed(expiry, 120_000L)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to prepare photo sharing", e)
+                binding.shareText.setText(R.string.share_failed)
+            } finally {
+                server?.close()
+                file?.delete()
+            }
+        }
+    }
+
+    fun closeShare(resumeSlideshow: Boolean = true) {
+        cancelShareKey()
+        if (!shareActive) return
+        shareActive = false
+        shareJob?.cancel()
+        shareJob = null
+        shareExpiry?.let(handler::removeCallbacks)
+        shareExpiry = null
+        shareServer?.close()
+        shareServer = null
+        binding.shareQr.setImageDrawable(null)
+        binding.shareOverlay.visibility = View.GONE
+        if (resumeSlideshow) scheduleNextSlide()
+    }
+
     private fun slideshowSkip(delta: Int) {
-        // currentIndex already points to the *next* image to show, so offset accordingly
-        currentIndex = ((currentIndex + delta - 1) % imageItems.size + imageItems.size) % imageItems.size
-        showNextImage()
-        // Reset the auto-advance timer so the new image gets a full duration
-        val prefs = com.androsaver.Prefs.get(context)
-        val durationMs = prefs.getString(Prefs.SLIDE_DURATION, "10000")?.toLongOrNull() ?: 10_000L
-        slideshowRunnable?.let { handler.removeCallbacks(it); handler.postDelayed(it, durationMs) }
+        val item = (if (delta > 0) photoQueue.next() else photoQueue.previous()) ?: return
+        slideshowRunnable?.let(handler::removeCallbacks)
+        showImage(item)
     }
 
     // ── Schedule ──────────────────────────────────────────────────────────────
@@ -355,11 +482,37 @@ class ScreensaverEngine(
         }
 
         scope.launch {
+            val oneDrive = sources.filterIsInstance<OneDriveSource>().firstOrNull()
+            val cacheStarted = SystemClock.elapsedRealtime()
+            val cachedOneDrive = try {
+                oneDrive?.getCachedImageUrls().orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to read the OneDrive index", e)
+                emptyList()
+            }
+            if (oneDrive != null && BuildConfig.DEBUG_LOGGING) {
+                Log.d(TAG, "OneDrive index returned ${cachedOneDrive.size} images in ${SystemClock.elapsedRealtime() - cacheStarted} ms")
+            }
+            if (cachedOneDrive.isNotEmpty()) {
+                binding.statusText.visibility = View.GONE
+                imageItems.clear()
+                imageItems.addAll(cachedOneDrive.shuffled())
+                startSlideshow(prefs)
+            }
+
+            val remaining = if (cachedOneDrive.isNotEmpty()) sources.filter { it !== oneDrive } else sources
+            if (remaining.isEmpty()) return@launch
             val items = mutableListOf<ImageItem>()
-            val deferreds = sources.map { src ->
+            val deferreds = remaining.map { src ->
                 async {
                     try {
+                        val started = SystemClock.elapsedRealtime()
                         val urls = withTimeoutOrNull(60_000L) { src.getImageUrls() }
+                        if (BuildConfig.DEBUG_LOGGING) {
+                            Log.d(TAG, "${src.name} returned ${urls?.size ?: 0} images in ${SystemClock.elapsedRealtime() - started} ms")
+                        }
                         if (urls == null && BuildConfig.DEBUG_LOGGING) {
                             Log.w(TAG, "${src.name} timed out")
                         }
@@ -376,14 +529,18 @@ class ScreensaverEngine(
             }
 
             if (items.isEmpty()) {
-                tryFallbackCache()
+                if (cachedOneDrive.isEmpty()) tryFallbackCache()
             } else {
                 // Cache in background
                 scope.launch(Dispatchers.IO) { imageCache.saveImages(items, "mixed") }
                 binding.statusText.visibility = View.GONE
                 imageItems.clear()
-                imageItems.addAll(items.shuffled())
-                startSlideshow(prefs)
+                imageItems.addAll((cachedOneDrive + items).shuffled())
+                if (cachedOneDrive.isEmpty()) startSlideshow(prefs)
+                else {
+                    photoQueue.updatePool(imageItems)
+                    schedulePrefetch()
+                }
             }
         }
     }
@@ -414,13 +571,19 @@ class ScreensaverEngine(
     }
 
     private fun startSlideshow(prefs: SharedPreferences) {
-        val durationMs = prefs.getString(Prefs.SLIDE_DURATION, "10000")?.toLongOrNull() ?: 10_000L
-        showNextImage()
+        photoQueue.updatePool(imageItems)
         slideshowRunnable = object : Runnable {
-            override fun run() { showNextImage(); handler.postDelayed(this, durationMs) }
+            override fun run() { showNextImage() }
         }
-        handler.postDelayed(slideshowRunnable!!, durationMs)
+        showNextImage()
         scheduleImageRefresh(prefs)
+    }
+
+    private fun scheduleNextSlide() {
+        val runnable = slideshowRunnable ?: return
+        val duration = Prefs.get(context).getString(Prefs.SLIDE_DURATION, "10000")?.toLongOrNull() ?: 10_000L
+        handler.removeCallbacks(runnable)
+        handler.postDelayed(runnable, duration)
     }
 
     private fun stopSlideshow() {
@@ -428,10 +591,13 @@ class ScreensaverEngine(
         slideshowRunnable = null
         retryRunnable?.let { handler.removeCallbacks(it) }
         retryRunnable = null
-        try {
-            Glide.with(context).clear(binding.imageView1)
-            Glide.with(context).clear(binding.imageView2)
-        } catch (_: Exception) {}
+        imageGeneration++
+        handler.removeCallbacks(prefetchRunnable)
+        clearPendingImage()
+        val glide = Glide.with(context)
+        prefetchTargets.values.forEach { glide.clear(it) }
+        prefetchTargets.clear()
+        imageTargets.values.toList().forEach { glide.clear(it) }
     }
 
     // ── Periodic image refresh ────────────────────────────────────────────────
@@ -467,7 +633,8 @@ class ScreensaverEngine(
                     if (fresh.isNotEmpty()) {
                         imageItems.clear()
                         imageItems.addAll(fresh.shuffled())
-                        currentIndex = 0
+                        photoQueue.updatePool(imageItems)
+                        schedulePrefetch()
                         scope.launch(Dispatchers.IO) { imageCache.saveImages(fresh, "mixed") }
                         if (BuildConfig.DEBUG_LOGGING) Log.d(TAG, "Image list refreshed: ${fresh.size} items")
                     }
@@ -484,40 +651,55 @@ class ScreensaverEngine(
     }
 
     private fun showNextImage() {
+        val item = photoQueue.next() ?: return
+        showImage(item)
+    }
+
+    private fun showImage(item: ImageItem) {
         retryRunnable?.let { handler.removeCallbacks(it) }
         retryRunnable = null
-        if (imageItems.isEmpty()) return
-        val item = imageItems[currentIndex]
-        currentIndex = (currentIndex + 1) % imageItems.size
+        val generation = ++imageGeneration
+        clearPendingImage()
 
         val incoming = if (activeView == 1) binding.imageView2 else binding.imageView1
         val outgoing  = if (activeView == 1) binding.imageView1 else binding.imageView2
-        activeView = if (activeView == 1) 2 else 1
 
-        val glideUrl: Any = if (item.url.startsWith("content://") || item.url.startsWith("file://")) {
-            android.net.Uri.parse(item.url)
-        } else if (item.headers.isNotEmpty()) {
-            val b = LazyHeaders.Builder()
-            item.headers.forEach { (k, v) -> b.addHeader(k, v) }
-            GlideUrl(item.url, b.build())
-        } else {
-            GlideUrl(item.url)
-        }
+        val glide = Glide.with(context)
+        val requestStarted = SystemClock.elapsedRealtime()
+        val request = imageRequest(glide, item).listener(object : RequestListener<Drawable> {
+            override fun onLoadFailed(
+                e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean
+            ) = false
 
-        val glideRequest = Glide.with(context).load(glideUrl)
-            .downsample(com.bumptech.glide.load.resource.bitmap.DownsampleStrategy.AT_MOST)
-        // Apply explicit EXIF rotation for local/cached images where orientation is pre-read.
-        // Remote HTTP images (orientation == 0) are handled by Glide's Downsampler.
-        val request = if (item.orientation != 0 && item.orientation != ExifInterface.ORIENTATION_NORMAL)
-            glideRequest.apply(RequestOptions().transform(ExifRotationTransformation(item.orientation)))
-        else
-            glideRequest
-
-        request.into(object : CustomTarget<Drawable>(
+            override fun onResourceReady(
+                resource: Drawable, model: Any, target: Target<Drawable>,
+                dataSource: DataSource, isFirstResource: Boolean
+            ): Boolean {
+                if (generation == imageGeneration && BuildConfig.DEBUG_LOGGING) {
+                    Log.d(TAG, "Photo loaded in ${SystemClock.elapsedRealtime() - requestStarted} ms from $dataSource")
+                }
+                return false
+            }
+        })
+        val target = object : CustomTarget<Drawable>(
                 binding.imageView1.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels,
                 binding.imageView1.height.takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
             ) {
                 override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) {
+                    if (generation != imageGeneration || shareActive) return
+                    pendingImageTarget = null
+                    incoming.animate().setListener(null).cancel()
+                    outgoing.animate().setListener(null).cancel()
+                    outgoing.alpha = 1f
+                    outgoing.translationX = 0f
+                    outgoing.translationY = 0f
+                    imageTargets[incoming]?.let { glide.clear(it) }
+                    imageTargets[incoming] = this
+                    if (displayedItem == null && BuildConfig.DEBUG_LOGGING) {
+                        Log.d(TAG, "First photo displayed in ${SystemClock.elapsedRealtime() - startedAt} ms")
+                    }
+                    displayedItem = item
+                    activeView = if (incoming === binding.imageView1) 1 else 2
                     consecutiveLoadFailures = 0
                     kenBurnsAnimators[incoming]?.cancel()
                     incoming.setImageDrawable(resource)
@@ -525,12 +707,19 @@ class ScreensaverEngine(
                     if (prefs.getBoolean(Prefs.KEN_BURNS_ENABLED, true)) startKenBurns(incoming, prefs)
                     val effect = prefs.getString(Prefs.TRANSITION_EFFECT, "crossfade") ?: "crossfade"
                     applyTransition(incoming, outgoing, effect)
+                    scheduleNextSlide()
+                    schedulePrefetch()
                 }
                 override fun onLoadCleared(placeholder: Drawable?) {
-                    kenBurnsAnimators[incoming]?.cancel()
-                    incoming.setImageDrawable(null)
+                    if (imageTargets[incoming] === this) {
+                        imageTargets.remove(incoming)
+                        kenBurnsAnimators[incoming]?.cancel()
+                        incoming.setImageDrawable(null)
+                    }
                 }
                 override fun onLoadFailed(errorDrawable: Drawable?) {
+                    if (generation != imageGeneration || shareActive) return
+                    pendingImageTarget = null
                     if (BuildConfig.DEBUG_LOGGING) Log.w(TAG, "Failed: ${item.url}")
                     consecutiveLoadFailures++
                     if (consecutiveLoadFailures < imageItems.size) {
@@ -540,9 +729,48 @@ class ScreensaverEngine(
                     } else {
                         if (BuildConfig.DEBUG_LOGGING) Log.e(TAG, "All images failed to load")
                         consecutiveLoadFailures = 0
+                        scheduleNextSlide()
                     }
                 }
-            })
+            }
+        pendingImageTarget = target
+        request.into(target)
+        if (displayedItem != null) schedulePrefetch()
+    }
+
+    private fun imageRequest(glide: RequestManager, item: ImageItem): RequestBuilder<Drawable> {
+        val request = glide.load(PhotoShare.model(item))
+            .downsample(com.bumptech.glide.load.resource.bitmap.DownsampleStrategy.AT_MOST)
+        return if (item.orientation != 0 && item.orientation != ExifInterface.ORIENTATION_NORMAL)
+            request.apply(RequestOptions().transform(ExifRotationTransformation(item.orientation)))
+        else
+            request
+    }
+
+    private fun schedulePrefetch() {
+        handler.removeCallbacks(prefetchRunnable)
+        handler.post(prefetchRunnable)
+    }
+
+    private fun prefetchImages() {
+        val glide = Glide.with(context)
+        val upcoming = photoQueue.upcoming.take(10).toSet()
+        val stale = prefetchTargets.keys - upcoming
+        stale.forEach { item -> prefetchTargets.remove(item)?.let { glide.clear(it) } }
+        val width = binding.imageView1.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
+        val height = binding.imageView1.height.takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
+        val newItems = upcoming.filterNot { it in prefetchTargets }
+        newItems.forEach { item ->
+            prefetchTargets[item] = imageRequest(glide, item).priority(Priority.LOW).preload(width, height)
+        }
+        if (newItems.isNotEmpty() && BuildConfig.DEBUG_LOGGING) {
+            Log.d(TAG, "Prefetch queued ${newItems.size} photos; ${upcoming.size} ahead")
+        }
+    }
+
+    private fun clearPendingImage() {
+        pendingImageTarget?.let { Glide.with(context).clear(it) }
+        pendingImageTarget = null
     }
 
     // ── Ken Burns ─────────────────────────────────────────────────────────────

@@ -43,18 +43,34 @@ class OneDriveSource internal constructor(
         indexMutex.withLock { getIndexedImages() }
     }
 
+    suspend fun getCachedImageUrls(): List<ImageItem> = withContext(Dispatchers.IO) {
+        val prefs = Prefs.get(context)
+        if (prefs.getString(Prefs.ONEDRIVE_REFRESH_TOKEN, null).isNullOrEmpty()) return@withContext emptyList()
+        val token = prefs.getString(Prefs.ONEDRIVE_ACCESS_TOKEN, null) ?: return@withContext emptyList()
+        val folder = folderPath()
+        val recursive = prefs.getBoolean(Prefs.ONEDRIVE_RECURSIVE, true)
+        val generation = prefs.getLong(Prefs.ONEDRIVE_AUTH_GENERATION, 0L)
+        OneDriveIndex(context).use { index ->
+            val (drive, items) = index.cachedImages(folder, recursive, generation) ?: return@use emptyList()
+            items.map { (id, name) -> imageItem(drive, id, name, token) }
+        }
+    }
+
+    private fun folderPath() = Prefs.get(context).getString(Prefs.ONEDRIVE_FOLDER, "")?.trim()?.trim('/') ?: ""
+
     private suspend fun getIndexedImages(): List<ImageItem> {
         val accessToken = refreshAccessTokenSilently() ?: run {
             if (BuildConfig.DEBUG_LOGGING) Log.w(TAG, "No valid access token")
             return emptyList()
         }
         val prefs = com.androsaver.Prefs.get(context)
-        val folder = prefs.getString(Prefs.ONEDRIVE_FOLDER, "")?.trim() ?: ""
+        val folder = folderPath()
         val recursive = prefs.getBoolean(Prefs.ONEDRIVE_RECURSIVE, true)
-        val folderUrl = if (folder.isEmpty() || folder == "/") {
+        val generation = prefs.getLong(Prefs.ONEDRIVE_AUTH_GENERATION, 0L)
+        val folderUrl = if (folder.isEmpty()) {
             "$GRAPH_ROOT/me/drive/root?\$select=id,folder"
         } else {
-            val encodedPath = folder.trim('/').split("/").joinToString("/") { encodePathSegment(it) }
+            val encodedPath = folder.split("/").joinToString("/") { encodePathSegment(it) }
             "$GRAPH_ROOT/me/drive/root:/$encodedPath:?\$select=id,folder"
         }
 
@@ -67,7 +83,10 @@ class OneDriveSource internal constructor(
         val folderId = requireNotNull(selectedFolder.get("id")?.asString) { "OneDrive folder has no ID" }
 
         return OneDriveIndex(context).use { index ->
-            if (index.state("drive") != driveId) index.reset(driveId, DELTA_START)
+            if (index.state("drive") != driveId || index.state("folder_path") != folder ||
+                (index.state("auth_generation") ?: "0") != generation.toString()) {
+                index.reset(driveId, DELTA_START, folder, generation)
+            }
             var url = index.state("next") ?: index.state("delta") ?: DELTA_START
             repeat(MAX_PAGES_PER_REFRESH) {
                 coroutineContext.ensureActive()
@@ -76,7 +95,7 @@ class OneDriveSource internal constructor(
                     if (it.code == 410) {
                         val restart = it.header("Location") ?: DELTA_START
                         validateGraphUrl(restart)
-                        index.reset(driveId, restart)
+                        index.reset(driveId, restart, folder, generation)
                         url = restart
                         return@repeat
                     }
@@ -85,11 +104,11 @@ class OneDriveSource internal constructor(
                         ?: throw IOException("OneDrive delta response was empty")
                 }
                 index.applyPage(page)
-                url = index.state("next") ?: return@use index.selectPool(folderId, recursive).map { (id, name) ->
+                url = index.state("next") ?: return@use index.selectImages(folderId, recursive).map { (id, name) ->
                     imageItem(driveId, id, name, accessToken)
                 }
             }
-            index.selectPool(folderId, recursive).map { (id, name) ->
+            index.selectImages(folderId, recursive).map { (id, name) ->
                 imageItem(driveId, id, name, accessToken)
             }
         }
@@ -123,10 +142,14 @@ class OneDriveSource internal constructor(
     private fun encodePathSegment(value: String) =
         URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
-    internal fun refreshAccessTokenSilently(): String? {
+    internal fun refreshAccessTokenSilently(previousToken: String? = null): String? = synchronized(tokenRefreshLock) {
         val prefs = com.androsaver.Prefs.get(context)
-        val refreshToken = prefs.getString(Prefs.ONEDRIVE_REFRESH_TOKEN, null) ?: return null
-        val clientId     = prefs.getString(Prefs.ONEDRIVE_CLIENT_ID, null) ?: return null
+        if (previousToken != null) {
+            val current = prefs.getString(Prefs.ONEDRIVE_ACCESS_TOKEN, null)
+            if (!current.isNullOrEmpty() && current != previousToken) return@synchronized current
+        }
+        val refreshToken = prefs.getString(Prefs.ONEDRIVE_REFRESH_TOKEN, null) ?: return@synchronized null
+        val clientId     = prefs.getString(Prefs.ONEDRIVE_CLIENT_ID, null) ?: return@synchronized null
 
         val body = FormBody.Builder()
             .add("client_id", clientId)
@@ -135,7 +158,7 @@ class OneDriveSource internal constructor(
             .add("scope", "Files.Read offline_access")
             .build()
 
-        return try {
+        try {
             val json = client.newCall(
                 Request.Builder()
                     .url("https://login.microsoftonline.com/common/oauth2/v2.0/token")
@@ -162,5 +185,6 @@ class OneDriveSource internal constructor(
             "$GRAPH_ROOT/me/drive/root/delta?\$select=id,name,parentReference,folder,file,deleted&\$top=1000"
         private const val MAX_PAGES_PER_REFRESH = 4
         private val indexMutex = Mutex()
+        private val tokenRefreshLock = Any()
     }
 }

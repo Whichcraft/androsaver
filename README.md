@@ -57,6 +57,7 @@ Designed for listening sessions: start playing music in any app, let the screen 
 - **Remote control** while slideshow is running:
   - **→** — skip to next image immediately
   - **←** — go back to previous image
+  - **Long-press OK** — show a QR code to download the current photo, if QR Photo Download is enabled
   - Any other key — dismiss the screensaver
 
 ### General
@@ -132,11 +133,14 @@ Microsoft's device auth flow works without a browser redirect, making it ideal f
    - **Client ID** — the Application (client) ID from step 6
    - **Folder Path** *(optional)* — leave blank for root, or enter e.g. `/Photos`
    - **Include subfolders** — enabled by default; turn off to use only images directly in the selected folder
+   - Changing the folder path saves it without reauthorization and rebuilds the OneDrive index on the next refresh.
 9. Tap **Authorize with Microsoft** — the screen shows a URL and a short code.
 10. On any other device, visit the URL and enter the code.
 11. Return to Settings and enable the **OneDrive** toggle.
 
-OneDrive builds a local image index gradually and maintains a rotating selection of up to 500 photos. Initial indexing can take multiple refreshes, especially for large drives.
+An existing OneDrive index is used at startup without waiting for an index refresh. The index is updated periodically in the background; the first load or a changed folder still needs an initial refresh.
+
+OneDrive builds a local image index gradually and selects randomly from all indexed photos in the configured folder. Initial indexing can take multiple refreshes, especially for large drives.
 
 ### Dropbox
 
@@ -290,6 +294,7 @@ All sources can be enabled at the same time — images from all sources are merg
 | **Time per Image** | 5 s, 10 s, 15 s, 30 s, 1 min, 2 min, 5 min, 10 min, 15 min, 20 min, 30 min | 10 s | How long each image is displayed |
 | **Transition Speed** | 1 s, 2 s, 3 s, 4 s, 5 s | 1.5 s | Duration of the animation between images |
 | **Transition Effect** | Crossfade, Fade to Black, Slide Left, Slide Right, Zoom In, Zoom Out, Random | Crossfade | Animation style used between images |
+| **QR Photo Download** | On / Off | Off | Allow long-pressing OK to share the current photo with a temporary local-network link |
 | **Ken Burns Effect** | On / Off | On | Slow pan and zoom applied to each photo |
 | **Visualizer Overlay** | On / Off | Off | Render the music visualizer semi-transparently over photos |
 | **Overlay Opacity** | 0.1 – 1.0 | 0.3 | Opacity of the visualizer overlay |
@@ -346,9 +351,12 @@ If the visuals feel sluggish or fire on every bass rumble, try switching genre t
 |-----|--------|
 | **→** | Skip to next image |
 | **←** | Go back to previous image |
+| **Long-press OK** | Show a QR code to download the current photo when QR Photo Download is enabled |
 | Any other key | Dismiss the screensaver |
 
-Manually skipping resets the auto-advance timer so the new image gets a full display duration.
+The next ten photos are queued and prefetched in advance, then replenished as you move forward. A photo may still need time to load if you reach it before prefetching completes. Manually skipping resets the auto-advance timer so the new image gets a full display duration.
+
+The QR code appears in the bottom-right corner and provides a temporary, unencrypted local-network link to the original photo. The phone must be able to reach the TV on the same network; Wi-Fi client isolation may prevent this. The QR code closes after the photo is sent, after two minutes, or when the overlay or screensaver closes. Press OK or Back to close the overlay. Downloaded filenames contain the photo's EXIF date, the download date and four random characters; photos without an EXIF date use `unknown`.
 
 ### Display Overlays
 

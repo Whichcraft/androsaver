@@ -21,6 +21,7 @@ Use `Prefs.<CONSTANT>` everywhere — never raw strings.
 | `TRANSITION_EFFECT` | `transition_effect` | ListPreference | `crossfade` |
 | `TRANSITION_SPEED` | `transition_speed` | ListPreference | `1500` (ms) |
 | `KEN_BURNS_ENABLED` | `ken_burns_enabled` | SwitchPreference | `true` |
+| `PHOTO_SHARING_ENABLED` | `photo_sharing_enabled` | SwitchPreference | `false` |
 | `VIZ_OVERLAY_ENABLED` | `viz_overlay_on_slideshow` | SwitchPreference | `false` |
 | `VIZ_OVERLAY_OPACITY` | `viz_overlay_opacity` | ListPreference | `0.3` |
 

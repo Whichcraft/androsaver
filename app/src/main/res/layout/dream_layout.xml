@@ -21,4 +21,9 @@
         <TextView android:id="@+id/weatherDesc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#AAFFFFFF" android:textSize="18sp" android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="4" />
     </LinearLayout>
 
+    <LinearLayout android:id="@+id/shareOverlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_margin="32dp" android:background="#DD000000" android:gravity="center" android:orientation="vertical" android:padding="8dp" android:visibility="gone">
+        <ImageView android:id="@+id/shareQr" android:layout_width="120dp" android:layout_height="120dp" android:contentDescription="@string/share_qr_description" android:visibility="gone" />
+        <TextView android:id="@+id/shareText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFFFFF" android:textSize="20sp" />
+    </LinearLayout>
+
 </FrameLayout>

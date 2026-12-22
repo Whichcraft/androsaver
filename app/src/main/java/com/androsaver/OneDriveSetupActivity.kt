@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.preference.PreferenceManager
 import com.androsaver.auth.OneDriveAuthManager
 import com.androsaver.databinding.ActivityOneDriveSetupBinding
 
@@ -20,6 +19,9 @@ class OneDriveSetupActivity : AppCompatActivity() {
 
         loadSavedSettings()
 
+        binding.folderEdit.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) saveFolder()
+        }
         binding.recursiveSwitch.setOnCheckedChangeListener { _, checked ->
             Prefs.get(this).edit().putBoolean(Prefs.ONEDRIVE_RECURSIVE, checked).apply()
         }
@@ -30,6 +32,11 @@ class OneDriveSetupActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateAuthStatus()
+    }
+
+    override fun onPause() {
+        saveFolder()
+        super.onPause()
     }
 
     private fun loadSavedSettings() {
@@ -50,6 +57,14 @@ class OneDriveSetupActivity : AppCompatActivity() {
             .putString(Prefs.ONEDRIVE_FOLDER, binding.folderEdit.text.toString().trim())
             .apply()
         startActivity(Intent(this, OneDriveAuthActivity::class.java))
+    }
+
+    private fun saveFolder() {
+        val folder = binding.folderEdit.text.toString().trim()
+        val prefs = Prefs.get(this)
+        if (prefs.getString(Prefs.ONEDRIVE_FOLDER, "") != folder) {
+            prefs.edit().putString(Prefs.ONEDRIVE_FOLDER, folder).apply()
+        }
     }
 
     private fun revokeAuth() {

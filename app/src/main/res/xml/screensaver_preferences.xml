@@ -31,6 +31,7 @@
         <ListPreference android:key="transition_duration" android:title="Time per Image" android:entries="@array/duration_entries" android:entryValues="@array/duration_values" android:defaultValue="10000" android:summary="%s" />
         <ListPreference android:key="transition_speed" android:title="Transition Speed" android:entries="@array/transition_speed_entries" android:entryValues="@array/transition_speed_values" android:defaultValue="2000" android:summary="%s" />
         <ListPreference android:key="transition_effect" android:title="Transition Effect" android:entries="@array/transition_entries" android:entryValues="@array/transition_values" android:defaultValue="crossfade" android:summary="%s" />
+        <SwitchPreferenceCompat android:key="photo_sharing_enabled" android:title="@string/photo_sharing_title" android:summary="@string/photo_sharing_summary" android:defaultValue="false" />
     </PreferenceCategory>
 
     <PreferenceCategory android:key="cat_visualizer" android:title="Visualizer">
