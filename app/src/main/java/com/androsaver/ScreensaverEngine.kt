@@ -248,7 +248,7 @@ class ScreensaverEngine(
                 val snapshot = file
                 PhotoShare.copyOriginal(context, item, snapshot)
                 val result = withContext(Dispatchers.IO) {
-                    PhotoShare.start(context, snapshot) { downloadedServer ->
+                    PhotoShare.start(context, snapshot, item.name) { downloadedServer ->
                         handler.post {
                             if (shareServer === downloadedServer) closeShare()
                         }

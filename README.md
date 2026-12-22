@@ -358,7 +358,7 @@ If the visuals feel sluggish or fire on every bass rumble, try switching genre t
 
 The next ten photos are queued and prefetched in advance, then replenished as you move forward. A photo may still need time to load if you reach it before prefetching completes. Manually skipping resets the auto-advance timer so the new image gets a full display duration.
 
-The QR code appears in the bottom-right corner and provides a temporary, unencrypted local-network link to the original photo. The phone must be able to reach the TV on the same network; Wi-Fi client isolation may prevent this. The QR code closes after the photo is sent, after two minutes, or when the overlay or screensaver closes. Press OK or Back to close the overlay. Downloaded filenames contain the photo's EXIF date, the download date and four random characters; photos without an EXIF date use `unknown`.
+The QR code appears in the bottom-right corner and provides a temporary, unencrypted local-network link to the original photo. The phone must be able to reach the TV on the same network; Wi-Fi client isolation may prevent this. The QR code closes after the photo is sent, after two minutes, or when the overlay or screensaver closes. Press OK or Back to close the overlay. Downloaded filenames contain the photo's EXIF date, the download date and its original filename; photos without an EXIF date use `unknown`. Older offline cache entries may still use their cached filename.
 
 ### Display Overlays
 

@@ -46,12 +46,13 @@ internal object PhotoShare {
     fun start(
         context: Context,
         file: File,
+        originalName: String,
         onDownloaded: (PhotoDownloadServer) -> Unit
     ): Pair<PhotoDownloadServer, Bitmap> {
         val address = localAddress(context)
         val (extension, mime) = imageType(file)
         val server = PhotoDownloadServer(
-            address, file, photoDate(file), extension, mime, SystemClock::elapsedRealtime,
+            address, file, photoDate(file), originalName, extension, mime, SystemClock::elapsedRealtime,
             onDownloaded = onDownloaded
         )
         try {

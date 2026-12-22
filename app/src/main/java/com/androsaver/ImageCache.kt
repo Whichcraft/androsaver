@@ -30,7 +30,10 @@ class ImageCache(private val context: Context) {
     private val client = HttpClients.trustAll
     private val dir: File get() = File(context.cacheDir, CACHE_DIR).also { it.mkdirs() }
 
-    data class Entry(val url: String, val file: String, val source: String, val ts: Long, val size: Long)
+    data class Entry(
+        val url: String, val file: String, val source: String, val ts: Long, val size: Long,
+        val name: String? = null
+    )
 
     fun hasCache(): Boolean = readManifest().isNotEmpty()
 
@@ -39,16 +42,22 @@ class ImageCache(private val context: Context) {
             val f = File(dir, e.file)
             if (!f.exists()) return@mapNotNull null
             val orientation = try { ExifInterface(f.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED) } catch (_: Exception) { ExifInterface.ORIENTATION_UNDEFINED }
-            ImageItem(url = f.toURI().toString(), name = e.file, orientation = orientation)
+            ImageItem(url = f.toURI().toString(), name = e.name?.takeIf { it.isNotBlank() } ?: e.file, orientation = orientation)
         }
 
     suspend fun saveImages(items: List<ImageItem>, sourceName: String) = withContext(Dispatchers.IO) {
         mutex.withLock {
             val manifest = readManifest().toMutableList()
-            val existing = manifest.map { it.url }.toHashSet()
+            val existing = manifest.withIndex().associate { it.value.url to it.index }.toMutableMap()
             var saved = 0
             for (item in items.take(MAX_ENTRIES)) {
-                if (item.url in existing) continue
+                val existingIndex = existing[item.url]
+                if (existingIndex != null) {
+                    if (item.name.isNotBlank() && manifest[existingIndex].name != item.name) {
+                        manifest[existingIndex] = manifest[existingIndex].copy(name = item.name)
+                    }
+                    continue
+                }
                 try {
                     val req = Request.Builder().url(item.url).apply {
                         item.headers.forEach { (k, v) -> addHeader(k, v) }
@@ -66,7 +75,8 @@ class ImageCache(private val context: Context) {
                         file.length()
                     }
                     if (size > 0L) {
-                        manifest.add(Entry(item.url, fname, sourceName, System.currentTimeMillis(), size))
+                        existing[item.url] = manifest.size
+                        manifest.add(Entry(item.url, fname, sourceName, System.currentTimeMillis(), size, item.name))
                         saved++
                     }
                 } catch (e: Exception) {

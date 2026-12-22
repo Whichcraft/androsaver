@@ -8,6 +8,7 @@ import java.io.FilterInputStream
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.net.URLEncoder
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -20,6 +21,7 @@ internal class PhotoDownloadServer(
     host: String,
     private val photo: File,
     private val photoDate: String,
+    private val originalName: String,
     private val extension: String,
     private val mimeType: String,
     private val elapsedMillis: () -> Long,
@@ -45,8 +47,12 @@ internal class PhotoDownloadServer(
             return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Not found")
         }
         val date = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-        val suffix = (1..4).map { alphabet[random.nextInt(alphabet.length)] }.joinToString("")
+        val name = originalName.map {
+            if (it.isISOControl() || it in "\\/:*?\"<>|") '_' else it
+        }.joinToString("").ifBlank { "photo.$extension" }
+        val filename = "${photoDate}_${date}_$name"
+        val asciiFilename = filename.map { if (it.code in 32..126) it else '_' }.joinToString("")
+        val encodedFilename = URLEncoder.encode(filename, "UTF-8").replace("+", "%20").replace("*", "%2A")
         val length = photo.length()
         val input = object : FilterInputStream(FileInputStream(photo)) {
             var bytesRead = 0L
@@ -78,7 +84,10 @@ internal class PhotoDownloadServer(
                 }
             }
         }
-        response.addHeader("Content-Disposition", "attachment; filename=\"${photoDate}_${date}_${suffix}.${extension}\"")
+        response.addHeader(
+            "Content-Disposition",
+            "attachment; filename=\"$asciiFilename\"; filename*=UTF-8''$encodedFilename"
+        )
         response.addHeader("Cache-Control", "no-store")
         response.addHeader("X-Content-Type-Options", "nosniff")
         return response
