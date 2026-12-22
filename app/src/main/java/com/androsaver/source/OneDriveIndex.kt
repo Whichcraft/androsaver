@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.google.gson.JsonObject
 
+internal data class IndexedPhotoCount(val count: Int, val noNewPhotos: Boolean)
+
 internal class OneDriveIndex(context: Context) :
     SQLiteOpenHelper(context.applicationContext, "onedrive-index.db", null, 2) {
 
@@ -71,6 +73,67 @@ internal class OneDriveIndex(context: Context) :
         }
     }
 
+    fun cachedImageCount(folderPath: String, recursive: Boolean, authGeneration: Long): IndexedPhotoCount? {
+        val db = writableDatabase
+        db.beginTransactionNonExclusive()
+        try {
+            if (state("folder_path") != folderPath ||
+                (state("auth_generation") ?: "0") != authGeneration.toString()) return null
+            val folder = state("folder") ?: return null
+            val count = db.rawQuery(
+                "${folderTree(recursive)} SELECT COUNT(*) FROM items " +
+                    "JOIN tree ON items.parent_id = tree.id WHERE items.is_image = 1 AND items.deleted = 0",
+                arrayOf(folder)
+            ).use { cursor ->
+                check(cursor.moveToFirst()) { "OneDrive image count query returned no result" }
+                cursor.getInt(0)
+            }
+            val noNewPhotos = state("refresh_no_new_photos") == "1" &&
+                state("refresh_folder") == folder &&
+                state("refresh_recursive") == recursive.toString()
+            db.setTransactionSuccessful()
+            return IndexedPhotoCount(count, noNewPhotos)
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun beginRefresh(folderId: String, recursive: Boolean): Set<String> {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("state", "key = ?", arrayOf("refresh_no_new_photos"))
+            val ids = mutableSetOf<String>()
+            db.rawQuery(
+                "${folderTree(recursive)} SELECT items.id FROM items " +
+                    "JOIN tree ON items.parent_id = tree.id WHERE items.is_image = 1 AND items.deleted = 0",
+                arrayOf(folderId)
+            ).use { cursor ->
+                while (cursor.moveToNext()) ids.add(cursor.getString(0))
+            }
+            db.setTransactionSuccessful()
+            return ids
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun finishRefresh(folderId: String, recursive: Boolean, previousIds: Set<String>): List<Pair<String, String>> {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val result = imagesInFolder(db, folderId, recursive)
+            setState(db, "folder", folderId)
+            setState(db, "refresh_folder", folderId)
+            setState(db, "refresh_recursive", recursive.toString())
+            setState(db, "refresh_no_new_photos", if (result.all { it.first in previousIds }) "1" else "0")
+            db.setTransactionSuccessful()
+            return result
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun applyPage(page: JsonObject) {
         val next = page.get("@odata.nextLink")?.asString
         val delta = page.get("@odata.deltaLink")?.asString
@@ -79,6 +142,7 @@ internal class OneDriveIndex(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
+            db.delete("state", "key = ?", arrayOf("refresh_no_new_photos"))
             for (element in changes) {
                 val item = element.asJsonObject
                 val id = requireNotNull(item.get("id")?.asString) { "OneDrive item has no ID" }

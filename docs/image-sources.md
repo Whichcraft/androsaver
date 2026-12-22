@@ -32,6 +32,8 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **Folder selection:** Include subfolders is enabled by default; turn it off to use only images directly in the selected folder. The change applies on the next image refresh.
 - **Folder path:** Changes are saved without reauthorization. The OneDrive index is discarded and rebuilt on the next refresh.
 - **Index and refresh:** A local SQLite index tracks folders and image metadata across the drive using paged delta updates. All indexed photos under the configured folder are eligible for random selection. Up to four pages are processed per refresh, with progress saved after each page; initial indexing may take multiple refreshes. Refreshes use the existing slideshow (every 25 minutes while active) and background-prefetch (approximately every 12 hours) schedules.
+- **Manual refresh:** OneDrive Setup displays the indexed photo count for the selected folder and offers **Find more photos** to process up to four pages immediately.
+- **Count display:** `n/n` means the latest successful update added no photos to the selected folder, not necessarily that all pages have been indexed.
 - **Startup:** An existing matching OneDrive index is used immediately without refreshing it. If no matching index exists, the app fetches one; expired photo access tokens are refreshed when needed. The next ten photos are prefetched during the slideshow.
 - **Prefs keys:** `Prefs.ONEDRIVE_ACCESS_TOKEN`, `Prefs.ONEDRIVE_REFRESH_TOKEN`, `Prefs.ONEDRIVE_FOLDER`, `Prefs.ONEDRIVE_RECURSIVE`
 

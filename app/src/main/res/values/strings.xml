@@ -52,6 +52,15 @@
     <string name="onedrive_folder_label">Folder Path (optional)</string>
     <string name="onedrive_folder_hint">e.g. /Photos — leave blank for root</string>
     <string name="onedrive_include_subfolders">Include subfolders</string>
+    <string name="onedrive_index_loading">Loading indexed photo count…</string>
+    <string name="onedrive_index_unavailable">No photo index available for these settings yet.</string>
+    <string name="onedrive_index_count">Indexed photos in selected folder: %1$d</string>
+    <string name="onedrive_index_count_unchanged">Indexed photos in selected folder: %1$d/%1$d (no new photos in last update)</string>
+    <string name="onedrive_index_count_failed">Could not load the indexed photo count.</string>
+    <string name="onedrive_find_more_photos">Find more photos</string>
+    <string name="onedrive_index_updating">Updating photo index…</string>
+    <string name="onedrive_index_updated">Photo index updated.</string>
+    <string name="onedrive_index_update_failed">Could not update photos. Check your connection and authorization.</string>
     <string name="onedrive_authorize">Authorize with Microsoft</string>
     <string name="onedrive_authorized">✓ Authorized</string>
     <string name="onedrive_not_authorized">Not authorized — tap to set up</string>

@@ -141,6 +141,8 @@ Microsoft's device auth flow works without a browser redirect, making it ideal f
 An existing OneDrive index is used at startup without waiting for an index refresh. The index is updated periodically in the background; the first load or a changed folder still needs an initial refresh.
 
 OneDrive builds a local image index gradually and selects randomly from all indexed photos in the configured folder. Initial indexing can take multiple refreshes, especially for large drives.
+OneDrive Setup shows the indexed photo count for the selected folder. Use **Find more photos** to process up to four more index pages immediately; repeat if needed.
+After an update finds no new photos in the selected folder, the count is shown as `n/n`. This does not guarantee indexing is complete: later pages may contain more photos.
 
 ### Dropbox
 

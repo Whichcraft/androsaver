@@ -65,6 +65,28 @@
             android:layout_marginBottom="24dp" />
 
         <TextView
+            android:id="@+id/indexCountText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/onedrive_index_loading"
+            android:textSize="16sp"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/refreshIndexButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/onedrive_find_more_photos"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/indexUpdateText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
             android:id="@+id/authStatusText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

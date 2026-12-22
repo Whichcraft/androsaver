@@ -19,6 +19,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -125,6 +126,63 @@ class OneDriveIndexTest {
     }
 
     @Test
+    fun cachedCountMatchesSelectedFolderAndAuthorization() {
+        index.applyPage(page(null, folder("root"), folder("nested", "root"),
+            image("a", "root"), image("b", "nested")))
+        assertNull(index.cachedImageCount("", true, 0))
+        index.selectImages("root", true)
+        assertEquals(IndexedPhotoCount(2, false), index.cachedImageCount("", true, 0))
+        assertEquals(IndexedPhotoCount(1, false), index.cachedImageCount("", false, 0))
+        assertNull(index.cachedImageCount("Other", true, 0))
+        assertNull(index.cachedImageCount("", true, 1))
+
+        val deleted = JsonObject().apply {
+            addProperty("id", "b")
+            add("deleted", JsonObject())
+        }
+        index.applyPage(page(null, deleted))
+        assertEquals(IndexedPhotoCount(1, false), index.cachedImageCount("", true, 0))
+    }
+
+    @Test
+    fun refreshTracksNewPhotosRatherThanOnlyCountChanges() {
+        index.applyPage(page(null, folder("root"), folder("nested", "root"),
+            image("a", "root"), image("b", "nested")))
+        index.selectImages("root", true)
+        var previous = index.beginRefresh("root", true)
+        index.applyPage(page(null, image("a", "root")))
+        index.finishRefresh("root", true, previous)
+        assertEquals(IndexedPhotoCount(2, true), index.cachedImageCount("", true, 0))
+        assertEquals(IndexedPhotoCount(1, false), index.cachedImageCount("", false, 0))
+        index.close()
+        index = OneDriveIndex(context)
+        assertEquals(IndexedPhotoCount(2, true), index.cachedImageCount("", true, 0))
+
+        previous = index.beginRefresh("root", true)
+        assertEquals(IndexedPhotoCount(2, false), index.cachedImageCount("", true, 0))
+        val deleted = JsonObject().apply {
+            addProperty("id", "a")
+            add("deleted", JsonObject())
+        }
+        index.applyPage(page(null, deleted, image("c", "root")))
+        index.finishRefresh("root", true, previous)
+        assertEquals(IndexedPhotoCount(2, false), index.cachedImageCount("", true, 0))
+
+        previous = index.beginRefresh("root", true)
+        index.applyPage(page(null, deleted))
+        index.finishRefresh("root", true, previous)
+        assertEquals(IndexedPhotoCount(2, true), index.cachedImageCount("", true, 0))
+        previous = index.beginRefresh("root", true)
+        val deletedC = JsonObject().apply {
+            addProperty("id", "c")
+            add("deleted", JsonObject())
+        }
+        index.applyPage(page(null, deletedC))
+        index.finishRefresh("root", true, previous)
+        assertEquals(IndexedPhotoCount(1, true), index.cachedImageCount("", true, 0))
+    }
+
+    @Test
     fun upgradesOldPoolWithoutLosingIndexedPhotos() {
         index.close()
         context.deleteDatabase("onedrive-index.db")
@@ -209,10 +267,14 @@ class OneDriveIndexTest {
                 .build()
         }.build()
         val source = OneDriveSource(context, client)
-        assertEquals(setOf("old", "nested-image"), source.getImageUrls().map { it.name }.toSet())
+        assertEquals(setOf("old", "nested-image"), source.refreshIndex().map { it.name }.toSet())
+        assertEquals(4, requests.count { it.contains("/delta?") || it.contains("/page") })
+        assertEquals(IndexedPhotoCount(2, false), source.getCachedImageCount())
         assertEquals("$graph/me/drive/page4", index.state("next"))
         Prefs.get(context).edit().putBoolean(Prefs.ONEDRIVE_RECURSIVE, false).commit()
+        assertEquals(IndexedPhotoCount(1, false), source.getCachedImageCount())
         assertEquals(listOf("old"), source.getImageUrls().map { it.name })
+        assertEquals(IndexedPhotoCount(1, true), source.getCachedImageCount())
         assertEquals("delta", index.state("delta"))
 
         index.applyPage(JsonObject().apply {
@@ -222,9 +284,23 @@ class OneDriveIndexTest {
         expireDelta = true
         val updated = source.getImageUrls()
         assertEquals(listOf("new"), updated.map { it.name })
+        assertEquals(IndexedPhotoCount(1, false), source.getCachedImageCount())
         assertTrue(updated.single().url.endsWith("/drives/drive/items/new/content"))
         assertEquals("Bearer test-access", updated.single().headers["Authorization"])
         assertTrue(requests.any { it.contains("restart=1") })
+    }
+
+    @Test
+    fun manualRefreshReportsMissingAuthorization() = runBlocking {
+        Prefs.get(context).edit().remove(Prefs.ONEDRIVE_REFRESH_TOKEN).commit()
+        val source = OneDriveSource(context)
+        assertNull(source.getCachedImageCount())
+        try {
+            source.refreshIndex()
+            throw AssertionError("Expected missing authorization to fail")
+        } catch (_: java.io.IOException) {
+            assertEquals("start", index.state("next"))
+        }
     }
 
     @Test
