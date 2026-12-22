@@ -131,9 +131,12 @@ Microsoft's device auth flow works without a browser redirect, making it ideal f
 8. Tap **OneDrive Setup** and enter:
    - **Client ID** — the Application (client) ID from step 6
    - **Folder Path** *(optional)* — leave blank for root, or enter e.g. `/Photos`
+   - **Include subfolders** — enabled by default; turn off to use only images directly in the selected folder
 9. Tap **Authorize with Microsoft** — the screen shows a URL and a short code.
 10. On any other device, visit the URL and enter the code.
 11. Return to Settings and enable the **OneDrive** toggle.
+
+OneDrive builds a local image index gradually and maintains a rotating selection of up to 500 photos. Initial indexing can take multiple refreshes, especially for large drives.
 
 ### Dropbox
 

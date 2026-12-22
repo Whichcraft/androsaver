@@ -20,6 +20,9 @@ class OneDriveSetupActivity : AppCompatActivity() {
 
         loadSavedSettings()
 
+        binding.recursiveSwitch.setOnCheckedChangeListener { _, checked ->
+            Prefs.get(this).edit().putBoolean(Prefs.ONEDRIVE_RECURSIVE, checked).apply()
+        }
         binding.authorizeButton.setOnClickListener { saveAndAuthorize() }
         binding.revokeButton.setOnClickListener { revokeAuth() }
     }
@@ -33,6 +36,7 @@ class OneDriveSetupActivity : AppCompatActivity() {
         val prefs = com.androsaver.Prefs.get(this)
         binding.clientIdEdit.setText(prefs.getString(Prefs.ONEDRIVE_CLIENT_ID, ""))
         binding.folderEdit.setText(prefs.getString(Prefs.ONEDRIVE_FOLDER, ""))
+        binding.recursiveSwitch.isChecked = prefs.getBoolean(Prefs.ONEDRIVE_RECURSIVE, true)
     }
 
     private fun saveAndAuthorize() {

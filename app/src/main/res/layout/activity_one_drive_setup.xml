@@ -51,6 +51,13 @@
             android:layout_height="wrap_content"
             android:inputType="text"
             android:hint="@string/onedrive_folder_hint"
+            android:layout_marginBottom="8dp" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/recursiveSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/onedrive_include_subfolders"
             android:layout_marginBottom="24dp" />
 
         <TextView

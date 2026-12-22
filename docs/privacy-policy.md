@@ -1,6 +1,6 @@
 # Privacy Policy — AndroSaver
 
-_Last updated: 2026-04-01_
+_Last updated: 2026-12-22_
 
 ## 1. Overview
 
@@ -27,6 +27,8 @@ Host address, port, username, password or API key are stored locally in `Encrypt
 ### 2.3 Photos and Images
 
 Photos are fetched from your configured sources over an encrypted connection (HTTPS), displayed on screen, and cached locally on the device (up to 200 images / 300 MB) as an offline fallback. The app developer never receives copies of your photos. Photos are never uploaded, analysed, or shared.
+
+For OneDrive, the app also stores a local index of folder and image names, IDs, and folder relationships across the drive, including outside the selected folder, so it can track changes and select photos from that folder. This index stays in app-private storage and is deleted when the app is uninstalled.
 
 ### 2.4 Microphone / Audio (RECORD_AUDIO Permission)
 

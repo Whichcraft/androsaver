@@ -46,6 +46,7 @@
     <string name="onedrive_client_id_required">Client ID is required</string>
     <string name="onedrive_folder_label">Folder Path (optional)</string>
     <string name="onedrive_folder_hint">e.g. /Photos — leave blank for root</string>
+    <string name="onedrive_include_subfolders">Include subfolders</string>
     <string name="onedrive_authorize">Authorize with Microsoft</string>
     <string name="onedrive_authorized">✓ Authorized</string>
     <string name="onedrive_not_authorized">Not authorized — tap to set up</string>

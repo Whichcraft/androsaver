@@ -2,24 +2,36 @@ package com.androsaver.source
 
 import android.content.Context
 import android.util.Log
-import androidx.preference.PreferenceManager
 import com.androsaver.BuildConfig
 import com.androsaver.Prefs
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.androsaver.HttpClients
 import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.IOException
 import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
 
 /** Fetches images from OneDrive (personal or work) via Microsoft Graph API. */
-class OneDriveSource(private val context: Context) : ImageSource {
+class OneDriveSource internal constructor(
+    private val context: Context,
+    private val client: OkHttpClient
+) : ImageSource {
 
     override val name = "OneDrive"
 
-    private val client = HttpClients.standard
+    constructor(context: Context) :
+        this(context, HttpClients.standard.newBuilder().callTimeout(8, TimeUnit.SECONDS).build())
+
     private val gson = Gson()
 
     override fun isConfigured(): Boolean {
@@ -28,64 +40,88 @@ class OneDriveSource(private val context: Context) : ImageSource {
     }
 
     override suspend fun getImageUrls(): List<ImageItem> = withContext(Dispatchers.IO) {
+        indexMutex.withLock { getIndexedImages() }
+    }
+
+    private suspend fun getIndexedImages(): List<ImageItem> {
         val accessToken = refreshAccessTokenSilently() ?: run {
             if (BuildConfig.DEBUG_LOGGING) Log.w(TAG, "No valid access token")
-            return@withContext emptyList()
+            return emptyList()
         }
-
         val prefs = com.androsaver.Prefs.get(context)
         val folder = prefs.getString(Prefs.ONEDRIVE_FOLDER, "")?.trim() ?: ""
-
-        // Build the children listing URL; root or path-based
-        val childrenBase = if (folder.isEmpty() || folder == "/") {
-            "https://graph.microsoft.com/v1.0/me/drive/root/children"
+        val recursive = prefs.getBoolean(Prefs.ONEDRIVE_RECURSIVE, true)
+        val folderUrl = if (folder.isEmpty() || folder == "/") {
+            "$GRAPH_ROOT/me/drive/root?\$select=id,folder"
         } else {
-            val encodedPath = folder.trimStart('/').split("/")
-                .joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
-            "https://graph.microsoft.com/v1.0/me/drive/root:/$encodedPath:/children"
+            val encodedPath = folder.trim('/').split("/").joinToString("/") { encodePathSegment(it) }
+            "$GRAPH_ROOT/me/drive/root:/$encodedPath:?\$select=id,folder"
         }
-        val startUrl = "$childrenBase?\$select=name,file,@microsoft.graph.downloadUrl&\$top=1000"
 
-        try {
-            val items = mutableListOf<ImageItem>()
-            var url: String? = startUrl
-            val maxFetch = 2000
+        val drive = getJson("$GRAPH_ROOT/me/drive?\$select=id", accessToken)
+        val driveId = requireNotNull(drive.get("id")?.asString) { "OneDrive drive has no ID" }
+        val selectedFolder = getJson(folderUrl, accessToken)
+        require(selectedFolder.has("folder") && !selectedFolder.get("folder").isJsonNull) {
+            "OneDrive path is not a folder"
+        }
+        val folderId = requireNotNull(selectedFolder.get("id")?.asString) { "OneDrive folder has no ID" }
 
-            while (url != null && items.size < maxFetch) {
-                val json = client.newCall(
-                    Request.Builder().url(url)
-                        .header("Authorization", "Bearer $accessToken").build()
-                ).execute().use { resp ->
-                    if (!resp.isSuccessful) {
-                        if (BuildConfig.DEBUG_LOGGING) Log.e(TAG, "List files failed: ${resp.code}")
-                        return@withContext emptyList()
+        return OneDriveIndex(context).use { index ->
+            if (index.state("drive") != driveId) index.reset(driveId, DELTA_START)
+            var url = index.state("next") ?: index.state("delta") ?: DELTA_START
+            repeat(MAX_PAGES_PER_REFRESH) {
+                coroutineContext.ensureActive()
+                val response = client.newCall(graphRequest(url, accessToken)).execute()
+                val page = response.use {
+                    if (it.code == 410) {
+                        val restart = it.header("Location") ?: DELTA_START
+                        validateGraphUrl(restart)
+                        index.reset(driveId, restart)
+                        url = restart
+                        return@repeat
                     }
-                    gson.fromJson(resp.body?.string(), JsonObject::class.java)
+                    if (!it.isSuccessful) throw IOException("OneDrive delta request failed: ${it.code}")
+                    gson.fromJson(it.body?.string(), JsonObject::class.java)
+                        ?: throw IOException("OneDrive delta response was empty")
                 }
-
-                val valueArray = json.getAsJsonArray("value")
-                if (valueArray != null) {
-                    for (el in valueArray) {
-                        if (items.size >= maxFetch) break
-                        val obj      = el.asJsonObject
-                        val fileObj  = obj.getAsJsonObject("file") ?: continue
-                        val mime     = fileObj.get("mimeType")?.asString ?: continue
-                        if (!mime.startsWith("image/")) continue
-                        val name     = obj.get("name")?.asString ?: continue
-                        // @microsoft.graph.downloadUrl is a pre-authenticated temporary URL — no auth header needed for Glide
-                        val dlUrl    = obj.get("@microsoft.graph.downloadUrl")?.asString ?: continue
-                        items.add(ImageItem(url = dlUrl, name = name))
-                    }
+                index.applyPage(page)
+                url = index.state("next") ?: return@use index.selectPool(folderId, recursive).map { (id, name) ->
+                    imageItem(driveId, id, name, accessToken)
                 }
-
-                url = if (items.size >= maxFetch) null else json.get("@odata.nextLink")?.asString
             }
-            items
-        } catch (e: Exception) {
-            if (BuildConfig.DEBUG_LOGGING) Log.e(TAG, "Error listing OneDrive files", e)
-            emptyList()
+            index.selectPool(folderId, recursive).map { (id, name) ->
+                imageItem(driveId, id, name, accessToken)
+            }
         }
     }
+
+    private fun getJson(url: String, token: String): JsonObject =
+        client.newCall(graphRequest(url, token)).execute().use {
+            if (!it.isSuccessful) throw IOException("OneDrive request failed: ${it.code}")
+            gson.fromJson(it.body?.string(), JsonObject::class.java)
+                ?: throw IOException("OneDrive response was empty")
+        }
+
+    private fun graphRequest(url: String, token: String): Request {
+        validateGraphUrl(url)
+        return Request.Builder().url(url).header("Authorization", "Bearer $token").build()
+    }
+
+    private fun validateGraphUrl(url: String) {
+        val parsed = url.toHttpUrlOrNull()
+        require(parsed != null && parsed.isHttps && parsed.host == "graph.microsoft.com" && parsed.port == 443) {
+            "Invalid OneDrive Graph continuation URL"
+        }
+    }
+
+    private fun imageItem(driveId: String, id: String, name: String, token: String) = ImageItem(
+        url = "$GRAPH_ROOT/drives/${encodePathSegment(driveId)}/items/${encodePathSegment(id)}/content",
+        name = name,
+        headers = mapOf("Authorization" to "Bearer $token")
+    )
+
+    private fun encodePathSegment(value: String) =
+        URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
     internal fun refreshAccessTokenSilently(): String? {
         val prefs = com.androsaver.Prefs.get(context)
@@ -121,5 +157,10 @@ class OneDriveSource(private val context: Context) : ImageSource {
 
     companion object {
         private const val TAG = "OneDriveSource"
+        private const val GRAPH_ROOT = "https://graph.microsoft.com/v1.0"
+        private const val DELTA_START =
+            "$GRAPH_ROOT/me/drive/root/delta?\$select=id,name,parentReference,folder,file,deleted&\$top=1000"
+        private const val MAX_PAGES_PER_REFRESH = 4
+        private val indexMutex = Mutex()
     }
 }

@@ -1,6 +1,6 @@
 # Privacy Policy — AndroSaver
 
-*Last updated: March 2026*
+*Last updated: December 2026*
 
 ## Overview
 
@@ -19,6 +19,10 @@ AndroSaver does not collect, transmit, or store any data on external servers. Al
 - You may optionally enter your NAS address, username, and password.
 - These credentials are stored locally on your device using Android's SharedPreferences.
 - They are used solely to fetch photos from your NAS and are never sent anywhere else.
+
+### OneDrive
+- OAuth credentials are stored locally and used to access your OneDrive.
+- Folder and image names, IDs, and folder relationships across the drive are indexed in app-private storage to track changes and select photos. The index is deleted when the app is uninstalled.
 
 ### Photos
 - Photos are streamed from your configured sources and displayed on screen.

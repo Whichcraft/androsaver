@@ -26,11 +26,12 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 ## OneDriveSource
 
 - **File:** `com.androsaver.source.OneDriveSource`
-- **API:** Microsoft Graph API (`/me/drive/items/{id}/children`)
+- **API:** Microsoft Graph API (`/me/drive/root/delta` and item content endpoints)
 - **Auth:** Azure device-auth flow; `OneDriveAuthManager` handles refresh
 - **Setup:** Client ID + Folder path → `OneDriveSetupActivity` → `OneDriveAuthActivity`
-- **Prefs keys:** `Prefs.ONEDRIVE_ACCESS_TOKEN`, `Prefs.ONEDRIVE_REFRESH_TOKEN`, `Prefs.ONEDRIVE_FOLDER_ID`
-- **Pagination Limit:** Maximum 2,000 files returned to protect against memory/socket exhaustion.
+- **Folder selection:** Include subfolders is enabled by default; turn it off to use only images directly in the selected folder. The change applies on the next image refresh.
+- **Index and refresh:** A local SQLite index tracks folders and image metadata across the drive using paged delta updates, then selects images under the configured folder. Up to four pages are processed per refresh, with progress saved after each page; initial indexing may take multiple refreshes. The pool of up to 500 images rotates 1–50 randomly chosen images when replacements are available. Refreshes use the existing slideshow (every 25 minutes while active) and background-prefetch (approximately every 12 hours) schedules.
+- **Prefs keys:** `Prefs.ONEDRIVE_ACCESS_TOKEN`, `Prefs.ONEDRIVE_REFRESH_TOKEN`, `Prefs.ONEDRIVE_FOLDER`, `Prefs.ONEDRIVE_RECURSIVE`
 
 ## DropboxSource
 
