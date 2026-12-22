@@ -21,11 +21,16 @@ Use `Prefs.<CONSTANT>` everywhere — never raw strings.
 | `TRANSITION_EFFECT` | `transition_effect` | ListPreference | `crossfade` |
 | `TRANSITION_SPEED` | `transition_speed` | ListPreference | `1500` (ms) |
 | `KEN_BURNS_ENABLED` | `ken_burns_enabled` | SwitchPreference | `true` |
+| `PHOTO_FIT_ENABLED` | `photo_fit_enabled` | SwitchPreference | `false` |
 | `PHOTO_SHARING_ENABLED` | `photo_sharing_enabled` | SwitchPreference | `false` |
 | `VIZ_OVERLAY_ENABLED` | `viz_overlay_on_slideshow` | SwitchPreference | `false` |
 | `VIZ_OVERLAY_OPACITY` | `viz_overlay_opacity` | ListPreference | `0.3` |
 
 Transition effects: `crossfade`, `fade_black`, `slide_left`, `slide_right`, `zoom_in`, `zoom_out`, `random`
+
+Fit Photos to Screen preserves foreground photo proportions and fills unused space with a stretched, blurred copy of the entire photo.
+Ken Burns remains available in this mode: the backdrop stays stationary while the photo pans and zooms,
+which may temporarily crop edges. Turn Ken Burns off to keep the entire photo visible between transitions.
 
 ---
 

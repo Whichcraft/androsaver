@@ -5,6 +5,8 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Matrix
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
@@ -702,9 +704,25 @@ class ScreensaverEngine(
                     activeView = if (incoming === binding.imageView1) 1 else 2
                     consecutiveLoadFailures = 0
                     kenBurnsAnimators[incoming]?.cancel()
+                    val prefs = Prefs.get(context)
+                    val fitPhoto = prefs.getBoolean(Prefs.PHOTO_FIT_ENABLED, false)
+                    incoming.scaleType = if (fitPhoto) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+                    incoming.background = if (fitPhoto) {
+                        val width = incoming.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
+                        val height = incoming.height.takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
+                        PhotoBackdrop.create(context.resources, resource, width, height)
+                    } else {
+                        null
+                    }
                     incoming.setImageDrawable(resource)
-                    val prefs = com.androsaver.Prefs.get(context)
-                    if (prefs.getBoolean(Prefs.KEN_BURNS_ENABLED, true)) startKenBurns(incoming, prefs)
+                    if (!prefs.getBoolean(Prefs.KEN_BURNS_ENABLED, true)) {
+                        incoming.scaleX = 1f
+                        incoming.scaleY = 1f
+                        incoming.translationX = 0f
+                        incoming.translationY = 0f
+                    } else {
+                        startKenBurns(incoming, prefs, fitPhoto)
+                    }
                     val effect = prefs.getString(Prefs.TRANSITION_EFFECT, "crossfade") ?: "crossfade"
                     applyTransition(incoming, outgoing, effect)
                     scheduleNextSlide()
@@ -715,6 +733,7 @@ class ScreensaverEngine(
                         imageTargets.remove(incoming)
                         kenBurnsAnimators[incoming]?.cancel()
                         incoming.setImageDrawable(null)
+                        incoming.background = null
                     }
                 }
                 override fun onLoadFailed(errorDrawable: Drawable?) {
@@ -741,6 +760,9 @@ class ScreensaverEngine(
     private fun imageRequest(glide: RequestManager, item: ImageItem): RequestBuilder<Drawable> {
         val request = glide.load(PhotoShare.model(item))
             .downsample(com.bumptech.glide.load.resource.bitmap.DownsampleStrategy.AT_MOST)
+        if (Prefs.get(context).getBoolean(Prefs.PHOTO_FIT_ENABLED, false)) {
+            request.disallowHardwareConfig()
+        }
         return if (item.orientation != 0 && item.orientation != ExifInterface.ORIENTATION_NORMAL)
             request.apply(RequestOptions().transform(ExifRotationTransformation(item.orientation)))
         else
@@ -775,14 +797,17 @@ class ScreensaverEngine(
 
     // ── Ken Burns ─────────────────────────────────────────────────────────────
 
-    private fun startKenBurns(view: ImageView, prefs: SharedPreferences) {
+    private fun startKenBurns(view: ImageView, prefs: SharedPreferences, fitPhoto: Boolean) {
         val durationMs = prefs.getString(Prefs.SLIDE_DURATION, "10000")?.toLongOrNull() ?: 10_000L
         val preset = KB_PRESETS.random()
         val startScale = preset[0]; val endScale = preset[1]
         val startTxFrac = preset[2]; val startTyFrac = preset[3]
         val endTxFrac   = preset[4]; val endTyFrac   = preset[5]
-        view.scaleX = startScale; view.scaleY = startScale
+        view.scaleX = if (fitPhoto) 1f else startScale
+        view.scaleY = view.scaleX
         view.translationX = 0f; view.translationY = 0f
+        if (fitPhoto) view.scaleType = ImageView.ScaleType.MATRIX
+        val matrix = Matrix()
         val anim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = durationMs
             interpolator = LinearInterpolator()
@@ -790,10 +815,25 @@ class ScreensaverEngine(
                 val t = va.animatedFraction
                 val w = view.width.toFloat().takeIf { it > 0 } ?: 1280f
                 val h = view.height.toFloat().takeIf { it > 0 } ?: 720f
-                view.scaleX = startScale + t * (endScale - startScale)
-                view.scaleY = view.scaleX
-                view.translationX = (startTxFrac + t * (endTxFrac - startTxFrac)) * w
-                view.translationY = (startTyFrac + t * (endTyFrac - startTyFrac)) * h
+                val scale = startScale + t * (endScale - startScale)
+                val tx = (startTxFrac + t * (endTxFrac - startTxFrac)) * w
+                val ty = (startTyFrac + t * (endTyFrac - startTyFrac)) * h
+                if (fitPhoto) {
+                    val drawable = view.drawable
+                    matrix.setRectToRect(
+                        RectF(0f, 0f, drawable.intrinsicWidth.toFloat(), drawable.intrinsicHeight.toFloat()),
+                        RectF(0f, 0f, w, h),
+                        Matrix.ScaleToFit.CENTER
+                    )
+                    matrix.postScale(scale, scale, w / 2f, h / 2f)
+                    matrix.postTranslate(tx, ty)
+                    view.imageMatrix = matrix
+                } else {
+                    view.scaleX = scale
+                    view.scaleY = scale
+                    view.translationX = tx
+                    view.translationY = ty
+                }
             }
         }
         kenBurnsAnimators[view] = anim
@@ -852,7 +892,8 @@ class ScreensaverEngine(
         incoming.alpha = 0f
         outgoing.animate().alpha(0f).setDuration(half).setListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {
-                outgoing.setImageDrawable(null); outgoing.alpha = 0f
+                kenBurnsAnimators[outgoing]?.cancel()
+                outgoing.setImageDrawable(null); outgoing.background = null; outgoing.alpha = 0f
                 incoming.animate().alpha(1f).setDuration(half).setListener(null).start()
             }
         }).start()
@@ -881,6 +922,7 @@ class ScreensaverEngine(
         override fun onAnimationEnd(animation: Animator) {
             kenBurnsAnimators[view]?.cancel()
             view.setImageDrawable(null); view.alpha = 0f
+            view.background = null
             view.translationX = 0f; view.translationY = 0f; view.scaleX = 1f; view.scaleY = 1f
         }
     }

@@ -12,6 +12,8 @@
     <string name="share_failed">Could not share this photo. Check the network and try again.\nPress OK or Back to close.</string>
     <string name="photo_sharing_title">QR Photo Download</string>
     <string name="photo_sharing_summary">Long-press OK to share the current photo with a temporary local network link</string>
+    <string name="photo_fit_enabled_title">Fit Photos to Screen</string>
+    <string name="photo_fit_enabled_summary">Fit photos without stretching, with a blurred copy filling the background. Ken Burns may temporarily crop edges.</string>
 
     <!-- Activity titles -->
     <string name="google_drive_setup_title">Google Drive Setup</string>

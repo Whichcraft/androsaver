@@ -38,6 +38,7 @@ An Android TV screensaver app for the Huawei TV Stick, Amazon Fire TV Stick, and
 - Configurable time per image (5 s – 30 min) and transition speed (1 – 5 seconds)
 - **Ken Burns effect** — slow pan and zoom animation; each photo always comes to rest centered
 - **EXIF orientation** — portrait photos from phones are displayed upright regardless of source
+- **Fit photos to screen** — optionally fit photos without stretching, with a stretched, blurred copy filling the background. Ken Burns remains available and may temporarily crop edges while zooming.
 - **Visualizer overlay** — music visualizer rendered semi-transparently on top of the slideshow
 
 ### Music Visualizer
