@@ -8,10 +8,9 @@
     <string name="no_sources_configured">No image sources configured.\nOpen the Settings app to configure AndroSaver.</string>
     <string name="no_images_found">No images found in configured sources.</string>
     <string name="share_qr_description">Photo download QR code</string>
-    <string name="share_preparing">Preparing photo…</string>
-    <string name="share_failed">Could not share this photo. Check the network and try again.\nPress OK or Back to close.</string>
+    <string name="share_failed">Could not share this photo. Check the network and try again.\nPress Down, OK or Back to close.</string>
     <string name="photo_sharing_title">QR Photo Download</string>
-    <string name="photo_sharing_summary">Long-press OK to share the current photo with a temporary local network link</string>
+    <string name="photo_sharing_summary">Press Down to show or hide a QR code for sharing the current photo with a temporary local network link</string>
     <string name="photo_fit_enabled_title">Fit Photos to Screen</string>
     <string name="photo_fit_enabled_summary">Fit photos without stretching, with a blurred copy filling the background. Ken Burns may temporarily crop edges.</string>
 

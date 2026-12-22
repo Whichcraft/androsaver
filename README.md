@@ -58,7 +58,7 @@ Designed for listening sessions: start playing music in any app, let the screen 
 - **Remote control** while slideshow is running:
   - **→** — skip to next image immediately
   - **←** — go back to previous image
-  - **Long-press OK** — show a QR code to download the current photo, if QR Photo Download is enabled
+  - **↓** — show or hide a QR code to download the current photo, if QR Photo Download is enabled
   - Any other key — dismiss the screensaver
 
 ### General
@@ -297,7 +297,7 @@ All sources can be enabled at the same time — images from all sources are merg
 | **Time per Image** | 5 s, 10 s, 15 s, 30 s, 1 min, 2 min, 5 min, 10 min, 15 min, 20 min, 30 min | 10 s | How long each image is displayed |
 | **Transition Speed** | 1 s, 2 s, 3 s, 4 s, 5 s | 1.5 s | Duration of the animation between images |
 | **Transition Effect** | Crossfade, Fade to Black, Slide Left, Slide Right, Zoom In, Zoom Out, Random | Crossfade | Animation style used between images |
-| **QR Photo Download** | On / Off | Off | Allow long-pressing OK to share the current photo with a temporary local-network link |
+| **QR Photo Download** | On / Off | Off | Allow pressing Down to show or hide a QR code for sharing the current photo with a temporary local-network link |
 | **Ken Burns Effect** | On / Off | On | Slow pan and zoom applied to each photo |
 | **Visualizer Overlay** | On / Off | Off | Render the music visualizer semi-transparently over photos |
 | **Overlay Opacity** | 0.1 – 1.0 | 0.3 | Opacity of the visualizer overlay |
@@ -354,7 +354,7 @@ If the visuals feel sluggish or fire on every bass rumble, try switching genre t
 |-----|--------|
 | **→** | Skip to next image |
 | **←** | Go back to previous image |
-| **Long-press OK** | Show a QR code to download the current photo when QR Photo Download is enabled |
+| **↓ Down** | Show or hide a QR code to download the current photo when QR Photo Download is enabled |
 | Any other key | Dismiss the screensaver |
 
 The next ten photos are queued and prefetched in advance, then replenished as you move forward. A photo may still need time to load if you reach it before prefetching completes. Manually skipping resets the auto-advance timer so the new image gets a full display duration.

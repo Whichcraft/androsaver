@@ -14,7 +14,6 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewConfiguration
 import android.view.animation.LinearInterpolator
 import android.widget.ImageView
 import androidx.preference.PreferenceManager
@@ -87,6 +86,7 @@ class ScreensaverEngine(
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    private val glide = Glide.with(context)
     private var startedAt = 0L
     private val imageItems = mutableListOf<ImageItem>()
     private val photoQueue = PhotoQueue<ImageItem>()
@@ -96,9 +96,6 @@ class ScreensaverEngine(
     private var shareJob: Job? = null
     private var shareServer: PhotoDownloadServer? = null
     private var shareExpiry: Runnable? = null
-    private var shareKeyCode: Int? = null
-    private var shareKeyLongPressed = false
-    private var shareKeyRunnable: Runnable? = null
     private var activeView = 1
     private val imageTargets = mutableMapOf<ImageView, CustomTarget<Drawable>>()
     private var pendingImageTarget: CustomTarget<Drawable>? = null
@@ -166,29 +163,16 @@ class ScreensaverEngine(
             event.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) {
             return false
         }
-        if (event.keyCode == shareKeyCode) {
-            when (event.action) {
-                KeyEvent.ACTION_DOWN -> if (event.isLongPress) triggerShareKey()
-                KeyEvent.ACTION_UP -> {
-                    val finish = !shareKeyLongPressed && !event.isCanceled
-                    cancelShareKey()
-                    if (finish) onRequestFinish()
-                }
-            }
-            return true
-        }
         if (event.action != KeyEvent.ACTION_DOWN) return true
-        cancelShareKey()
         if (shareActive) {
-            if (event.keyCode == KeyEvent.KEYCODE_BACK || isSelectKey(event.keyCode)) closeShare()
+            if (event.keyCode == KeyEvent.KEYCODE_BACK || isSelectKey(event.keyCode) ||
+                (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && event.repeatCount == 0)) closeShare()
             return true
         }
-        if (isSelectKey(event.keyCode) && event.repeatCount == 0 && visualizerView == null && displayedItem != null &&
+        val item = displayedItem
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && visualizerView == null && item != null &&
             Prefs.get(context).getBoolean(Prefs.PHOTO_SHARING_ENABLED, false)) {
-            shareKeyCode = event.keyCode
-            val runnable = Runnable { triggerShareKey() }
-            shareKeyRunnable = runnable
-            handler.postDelayed(runnable, ViewConfiguration.getLongPressTimeout().toLong())
+            if (event.repeatCount == 0) sharePhoto(item)
             return true
         }
         val vv = visualizerView
@@ -215,33 +199,16 @@ class ScreensaverEngine(
     private fun isSelectKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
         keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
 
-    private fun cancelShareKey() {
-        shareKeyRunnable?.let(handler::removeCallbacks)
-        shareKeyRunnable = null
-        shareKeyCode = null
-        shareKeyLongPressed = false
-    }
-
-    private fun triggerShareKey() {
-        if (shareKeyCode == null || shareKeyLongPressed) return
-        val item = displayedItem ?: return
-        shareKeyLongPressed = true
-        shareKeyRunnable?.let(handler::removeCallbacks)
-        shareKeyRunnable = null
-        sharePhoto(item)
-    }
-
     private fun sharePhoto(item: ImageItem) {
         shareActive = true
         imageGeneration++
         clearPendingImage()
         slideshowRunnable?.let(handler::removeCallbacks)
         retryRunnable?.let(handler::removeCallbacks)
-        binding.shareOverlay.visibility = View.VISIBLE
+        binding.shareOverlay.visibility = View.GONE
         binding.shareOverlay.bringToFront()
         binding.shareQr.visibility = View.GONE
-        binding.shareText.setText(R.string.share_preparing)
-        binding.shareText.visibility = View.VISIBLE
+        binding.shareText.visibility = View.GONE
         shareJob = scope.launch {
             var file: File? = null
             var server: PhotoDownloadServer? = null
@@ -262,6 +229,7 @@ class ScreensaverEngine(
                 binding.shareQr.setImageBitmap(result.second)
                 binding.shareQr.visibility = View.VISIBLE
                 binding.shareText.visibility = View.GONE
+                binding.shareOverlay.visibility = View.VISIBLE
                 val expiry = Runnable { closeShare() }
                 shareExpiry = expiry
                 handler.postDelayed(expiry, 120_000L)
@@ -270,6 +238,8 @@ class ScreensaverEngine(
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to prepare photo sharing", e)
                 binding.shareText.setText(R.string.share_failed)
+                binding.shareText.visibility = View.VISIBLE
+                binding.shareOverlay.visibility = View.VISIBLE
             } finally {
                 server?.close()
                 file?.delete()
@@ -278,7 +248,6 @@ class ScreensaverEngine(
     }
 
     fun closeShare(resumeSlideshow: Boolean = true) {
-        cancelShareKey()
         if (!shareActive) return
         shareActive = false
         shareJob?.cancel()
@@ -596,7 +565,6 @@ class ScreensaverEngine(
         imageGeneration++
         handler.removeCallbacks(prefetchRunnable)
         clearPendingImage()
-        val glide = Glide.with(context)
         prefetchTargets.values.forEach { glide.clear(it) }
         prefetchTargets.clear()
         imageTargets.values.toList().forEach { glide.clear(it) }
@@ -666,7 +634,6 @@ class ScreensaverEngine(
         val incoming = if (activeView == 1) binding.imageView2 else binding.imageView1
         val outgoing  = if (activeView == 1) binding.imageView1 else binding.imageView2
 
-        val glide = Glide.with(context)
         val requestStarted = SystemClock.elapsedRealtime()
         val request = imageRequest(glide, item).listener(object : RequestListener<Drawable> {
             override fun onLoadFailed(
@@ -775,7 +742,6 @@ class ScreensaverEngine(
     }
 
     private fun prefetchImages() {
-        val glide = Glide.with(context)
         val upcoming = photoQueue.upcoming.take(10).toSet()
         val stale = prefetchTargets.keys - upcoming
         stale.forEach { item -> prefetchTargets.remove(item)?.let { glide.clear(it) } }
@@ -791,7 +757,7 @@ class ScreensaverEngine(
     }
 
     private fun clearPendingImage() {
-        pendingImageTarget?.let { Glide.with(context).clear(it) }
+        pendingImageTarget?.let { glide.clear(it) }
         pendingImageTarget = null
     }
 
