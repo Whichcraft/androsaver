@@ -33,7 +33,7 @@ Stream your personal photos from any combination of cloud services and local sto
 • Remote control: press ← / → to jump to the previous or next photo.
 
 MUSIC VISUALIZER
-Thirty-two real-time OpenGL ES 2.0 effects react to whatever is playing on the TV — music, games, or movies.
+Forty-two real-time OpenGL ES 2.0 effects react to whatever is playing on the TV — music, games, or movies.
 
 • Yantra — sacred-geometry mandala with beat-driven ring pulses
 • Cube — dual wireframe cubes with spectrum colour cycling
@@ -45,11 +45,12 @@ Thirty-two real-time OpenGL ES 2.0 effects react to whatever is playing on the T
 • Bubbles — translucent rising bubbles driven by bass energy
 • Spectrum — log-spaced equalizer bars with peak markers
 • Waterfall — scrolling time-frequency spectrogram
-• Aurora, Lattice, Mycelium, Magnetar, SlimeMold, Mobius, Chromatic, Persistence, Synapse, Heartbeat, Hyperbolic, LiquidLight, Cymatica, Phason, Tesseract, Ferrofluid, and more
+• SpiralWeave, NovaWeave, HexLoom, MoireWeave, LotusBloom — woven kaleidoscope fields
+• Aurora, Lattice, Magnetar, SlimeMold, Mobius, Chromatic, Persistence, Synapse, Heartbeat, Hyperbolic, LiquidLight, Cymatica, Phason, Tesseract, Ferrofluid, and more
 
 Remote control while visualizer is running:
-• ← / → — switch between effects
-• ↑ / ↓ — adjust how strongly visuals react to the beat (5 levels)
+• ← / → or Channel +/− — switch between effects (← / → can skip tracks in your music app instead)
+• ↑ / ↓ — adjust how strongly visuals react to the music (10 levels)
 
 Music Genre hint — tune beat detection to Auto-detect, Electronic, Rock, Classical, or Any. Auto-detect analyzes the spectrum every 30 seconds and can choose a matching visualizer family when effect cycling is On.
 

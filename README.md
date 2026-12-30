@@ -49,7 +49,7 @@ buffers are cleared on effect changes.
 - **Runtime hardening** — recent backports also improved resize safety, GL/audio lifecycle handling, small-display safety, isolated random state, and per-mode viewport handling. Synapse now grows, sheds, and wanders live nodes; high-energy Cube/Tunnel/Corridor motion scales with display size.
 - **Static image mode** — choose a local or configured-source image, with independent portrait and landscape behavior settings.
 - **Adaptive unused-space background** — fitted and centered images can use an automatically derived subdued color gradient, with a manual RGB color picker fallback.
-- **psysuals integration** — the upstream source is maintained as a Git subtree at `psysuals/`, pinned to upstream main `1f9cfd8` (v3.25.0) while Android-applicable fixes are backported to Kotlin. The Android port follows the upstream FFT-driven effect response, Tunnel camera tracking, Chromatic ring cap, Spiral FFT/beat response, and Persistence fourth-coordinate rotation; desktop-only Python adapters remain in the subtree.
+- **psysuals integration** — the upstream source is maintained as a Git subtree at `psysuals/`, pinned to upstream main `ce702a3` (v3.28.0) while Android-applicable fixes are backported to Kotlin. The Android port follows the upstream FFT-driven effect response, Tunnel camera tracking, Chromatic ring cap, Spiral FFT/beat response, and Persistence fourth-coordinate rotation; desktop-only Python adapters remain in the subtree.
 
 ## What's New in v2.2
 
@@ -102,8 +102,10 @@ Designed for listening sessions: start playing music in any app, let the screen 
 - Forty-two audio-reactive OpenGL ES 2.0 effects: **Yantra**, **Cube**, **TriFlux**, **Lissajous**, **Tunnel**, **Corridor**, **Nova**, **Spiral**, **Bubbles**, **Plasma**, **Branches**, **Butterflies**, **FlowField**, **Fireworks**, **Aurora**, **Lattice**, **Magnetar**, **SlimeMold**, **Mobius**, **Chromatic**, **Persistence**, **Synapse**, **Heartbeat**, **Hyperbolic**, **LiquidLight**, **Cymatica**, **Phason**, **Tesseract**, **Ferrofluid**, **ChromaWeave**, **Horizon**, **Caustics**, **Lanterns**, **MandalaLoom**, **PrismTide**, **SpiralWeave**, **NovaWeave**, **HexLoom**, **MoireWeave**, **LotusBloom**, **Spectrum**, **Waterfall**
 - Reacts to system audio — works with any music or streaming app on the TV
 - **Remote control** — use the TV remote while the visualizer is running:
-  - **←** / **→** — previous / next visual effect
-  - **↑** / **↓** — increase / decrease beat-response intensity (5 steps: Off → Low → Medium → High → Max)
+  - **Channel −** / **Channel +** — previous / next visual effect
+  - **←** / **→** — previous / next visual effect, or previous / next track in the music player when **Left/Right Buttons** is set to skip tracks
+  - **↑** / **↓** — decrease / increase intensity (ten levels per effect; 5 is each effect's tuned default)
+  - Play/pause and the other media keys go to the music player
   - Any other key — dismiss the screensaver
 - **Music Genre hint** — tunes beat detection to the music style (Auto-detect / Any / Electronic / Rock / Classical); Auto-detect also switches visualizer family when Visual Effect Cycle is set to On. See [genre hint details](#music-genre-hint) below
 - Auto-cycle mode rotates through effects on a configurable interval
@@ -177,8 +179,10 @@ Google's device-auth flow works without Google Play Services, making it ideal fo
 
 Microsoft's device auth flow works without a browser redirect, making it ideal for Android TV.
 
+Personal Microsoft accounts (outlook.com, hotmail.com, live.com) and work or school accounts are both supported. AndroSaver does not ship its own Microsoft app ID, so you register one yourself once. The registration is free, but the Azure portal may ask you to create a free Azure account (directory) first if your Microsoft account has none.
+
 1. Go to [portal.azure.com](https://portal.azure.com) and sign in.
-2. Open **Azure Active Directory → App registrations → New registration**.
+2. Open **Microsoft Entra ID** (formerly Azure Active Directory) **→ App registrations → New registration**.
 3. Give it any name; under **Supported account types** select *Accounts in any organizational directory and personal Microsoft accounts*.
 4. Under **Authentication → Platform configurations**, add **Mobile and desktop applications**.
 5. Still under Authentication, enable **Allow public client flows**.
@@ -307,7 +311,7 @@ AndroSaver works on any Android device — not just Android TV. All features (ph
 
 A few differences compared to TV:
 
-- **Remote navigation** (← → to switch effects or skip photos, ↑ ↓ to adjust intensity) requires a connected keyboard or D-pad. Without one, the screensaver still runs; you just can't switch effects mid-session.
+- **Remote navigation** (← → or Channel +/− to switch effects, ← → to skip photos, ↑ ↓ to adjust intensity) requires a connected keyboard or D-pad. Without one, the screensaver still runs; you just can't switch effects mid-session.
 - **Touch dismisses the screensaver** in slideshow mode — this is standard Android behaviour.
 - The screensaver activates while the device is **charging and idle**, rather than just idle.
 

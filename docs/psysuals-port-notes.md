@@ -3,8 +3,8 @@
 ## Current reference and registry
 
 The `psysuals/` subtree matches upstream main
-`3ec6bc9ab86aa34cb42a6c874386609159a3cf2b` (v3.26.0), imported from
-`1f9cfd8` with the squash-subtree workflow. It is reference source, not an
+`ce702a3fba16192f5b50b47dc95a5b377b639533` (v3.28.0), imported from
+`ebfe77c` with the squash-subtree workflow. It is reference source, not an
 Android runtime dependency. Importing Python does not update Kotlin effects.
 
 The Android registry contains 42 modes in upstream order. Mycelium was removed
@@ -23,9 +23,9 @@ newly known modes to a saved selection.
 - Ferrofluid: spike clock about a third as fast, energy and sway smoothed,
   softer beat spring. Tunnel: gate stars fade only between depth 0.5 and 1.4.
 - Nova: upstream `DEFAULT_GAIN` 0.6 (against the 0.7 default) becomes
-  `BaseMode.beatGainScale` = 6/7, applied on top of the user's beat gain while
-  Nova is active, because Android has one global intensity setting, not a
-  per-mode one that is reset on every switch.
+  `BaseMode.beatGainScale` = 6/7. Since the 3.28 port it sets Nova's level-5
+  gain in `Intensity`; Android saves one intensity level for all effects, not
+  a per-mode gain that is reset on every switch.
 - Spiral: 160 points per arm, every 16th a cross-ring, smoothed step-scaled
   travel capped at 0.95 point spacings. Android keeps its larger dots; circle
   segments scale with radius (6 to 12) so the doubled point count stays at

@@ -71,7 +71,7 @@ See `docs/image-sources.md` for detailed auth patterns.
 |------|------|
 | `VisualizerView.kt` | GLSurfaceView wrapper; manages `AudioEngine` + `VisualizerRenderer` lifecycle |
 | `AudioEngine.kt` | Android `Visualizer` API → FFT (512 bins) → weighted beat, mid, and treble signals; applies genre weighting; warm-starts smoothing and suppresses phantom first-frame beats |
-| `AudioData.kt` | Snapshot: beat (0–2 after intensity), mid/treble deviation signals, gain (current beatGain multiplier), waveform[], fft[] |
+| `AudioData.kt` | Snapshot: beat (0–2 after intensity), mid/treble deviation signals, gain (beat multiplier of the current intensity level), waveform[], fft[] |
 | `GLDraw.kt` | GL ES 2.0 utilities: shader compilation, matrix math, line/quad/circle/glyph drawing; bloom post-processing pipeline (scene FBO → luminance threshold → half-res 2-pass Gaussian blur → additive composite); pre-allocated `FloatBuffer` fields for zero GC pressure |
 | `VisualizerRenderer.kt` | `GLSurfaceView.Renderer`; applies UI mode requests atomically on the GL thread, resets the selected mode, and exposes EMA-smoothed `frameTimeMs` |
 | `BaseMode.kt` | Abstract base: `draw(draw, audio, tick)` plus reset and EGL-context recreation hooks |
@@ -140,13 +140,15 @@ DreamService.onAttachedToWindow()
        │    └─ next slide scheduled only after the current image is displayed; transition speed is added on top of image dwell time
        └─ [Visualizer] VisualizerView.start()
             ├─ AudioEngine: Visualizer API → FFT → AudioData (60 fps)
-            └─ VisualizerRenderer.onDrawFrame() → BaseMode.draw()  [32 active modes]
+            └─ VisualizerRenderer.onDrawFrame() → BaseMode.draw()  [42 active modes]
 
 DreamService.onDreamingStarted() → resume visualizer
 DreamService.onDreamingStopped() → pause visualizer
 
 Remote control (D-pad events in ScreensaverEngine):
-  Visualizer: ←/→ = prev/next mode | ↑/↓ = intensity | other = finish()
+  Visualizer: Channel −/+ = prev/next mode | ←/→ = prev/next mode, or prev/next
+              track with the Left/Right Buttons setting | ↑/↓ = intensity level
+              | media keys pass through to the player | other = finish()
   Slideshow:  → = next image | ← = previous image | other = finish()
 ```
 

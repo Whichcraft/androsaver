@@ -15,6 +15,7 @@ the repository root.
 | `PreviewActivity.kt` | Launches the same engine from Settings without waiting for the system dream timeout. | Stops audio/GL when paused or stopped; Back finishes preview. |
 | `ScreensaverEngine.kt` | Coordinates mode selection, slideshow/static image/blank/visualizer rendering, overlays, transitions, cache refresh, remote input, and cancellation guards. | One engine session at a time; session and sequence tokens reject late async results. |
 | `DreamInteractionPolicy.kt` | Decides whether the Dream window receives input. | Visualizer, slideshow, and blank modes are interactive; Static Image is intentionally not marked interactive. |
+| `RemoteInputPolicy.kt` | Decides which remote keys Android keeps and what a key does in the visualizer. | Volume always passes through; media keys pass through in blank mode and in the visualizer; Channel +/− switch effects; Left/Right switch effects or, with the Left/Right Buttons setting, skip tracks. |
 | `SettingsActivity.kt` | Main settings host, mode-dependent preference visibility, source browser, permissions, colors, update status, and source status summaries. | Uses `SecurePreferenceDataStore`; Android build variants hide the standard updater UI in Play Store builds. |
 | `Prefs.kt` | Central constants for every preference key and mode value. | Add keys here before using them anywhere else. |
 | `ScheduleWindow.kt` | Pure active-hours and time-until-end calculations. | Same start/end means always active; overnight ranges cross midnight. |
@@ -123,6 +124,7 @@ mode-level behavior and upstream deltas are documented in
 | `ScheduleWindowTest.kt` | Same-day, overnight, always-active, and end-boundary schedule behavior. |
 | `ImageBehaviorTest.kt` | Image scale normalization and orientation-specific defaults. |
 | `DreamInteractionPolicyTest.kt` | Which Dream modes receive input. |
+| `RemoteInputPolicyTest.kt` | Key pass-through and the visualizer key mapping. |
 | `VisualizerRenderTuningTest.kt` | Viewport scaling, field sizing, and trail tuning invariants. |
 | `psysuals/tests/test_*.py` | Upstream audio, settings, config, lifecycle, rendering regression, determinism, palette, recipe, quality, benchmark, and post-processing behavior. |
 

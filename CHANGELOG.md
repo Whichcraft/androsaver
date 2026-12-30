@@ -44,6 +44,11 @@
 
 ### Changed
 
+- 2026-12-30: Brought README, the architecture, module, mode and port-note
+  references and the store listing text in line with the 42-effect registry,
+  the ten intensity levels and the new remote keys; clarified that OneDrive
+  setup works with personal Microsoft accounts and needs a free app
+  registration.
 - 2026-12-30: Play/pause, next, previous and the other media keys no longer
   close the visualizer; they are passed to the music player.
 - 2026-12-30: Increased dev publication identity to 2.20.0 (403).
@@ -211,6 +216,9 @@
 
 ### Fixed
 
+- 2026-12-30: Immich Test Connection looks into the configured album and says
+  whether images were found. It used to test only the library and always
+  reported "Connected, but no images found", even for a working source.
 - 2026-12-07: The emulator lifecycle test waits for rendered visualizer
   frames instead of the removed dev performance box, which had failed the
   2.16.0 (398) device jobs.

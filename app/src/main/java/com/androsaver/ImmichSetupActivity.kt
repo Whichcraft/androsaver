@@ -84,7 +84,8 @@ class ImmichSetupActivity : AppCompatActivity() {
             port = port,
             apiKey = binding.apiKeyEdit.text.toString().trim(),
             useHttps = binding.httpsSwitch.isChecked,
-            allowInsecure = binding.allowInsecureSwitch.isChecked
+            allowInsecure = binding.allowInsecureSwitch.isChecked,
+            albumId = binding.albumIdEdit.text.toString().trim()
         )
 
         binding.testConnectionButton.isEnabled = false
@@ -93,8 +94,12 @@ class ImmichSetupActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                val ok = withTimeout(60_000L) { ImmichSource(this@ImmichSetupActivity).probeConnection(config) }
-                binding.testStatus.text = if (ok) getString(R.string.connection_success_no_images) else getString(R.string.connection_failed, "Server rejected the request")
+                val found = withTimeout(60_000L) { ImmichSource(this@ImmichSetupActivity).probeConnection(config) }
+                binding.testStatus.text = getString(when {
+                    found -> R.string.immich_connection_success
+                    config.albumId.isNotEmpty() -> R.string.immich_connection_empty_album
+                    else -> R.string.immich_connection_empty_library
+                })
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 binding.testStatus.text = getString(R.string.connection_failed, e.message ?: "Unknown error")

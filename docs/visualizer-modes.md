@@ -10,7 +10,7 @@ All modes extend `BaseMode` (`com.androsaver.visualizer.BaseMode`):
 abstract fun draw(draw: GLDraw, audio: AudioData, tick: Int)
 ```
 
-`AudioData` provides: `beat` (0–2, onset strength × beatGain), `mid` (deviation above rolling avg for bins 20–99, ~860–4300 Hz; 0 at steady state, positive on peaks), `treble` (same for bins 100–255, ~4300–11000 Hz), `gain` (beatGain multiplier, 0–2), `waveform[]`, `fft[]`.
+`AudioData` provides: `beat` (0–2, onset strength × the effect's intensity gain), `mid` (deviation above rolling avg for bins 20–99, ~860–4300 Hz; 0 at steady state, positive on peaks), `treble` (same for bins 100–255, ~4300–11000 Hz), `gain` (the beat multiplier of the current intensity level), `waveform[]`, `fft[]`.
 
 Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → band extraction + beat detection → `AudioData` delivered at ~60 fps. Recent runtime backports also warm-start FFT smoothing/band averages, skip the first computed beat frame, and reset beat-detection state on stop to avoid startup phantom beats and unstable first-frame spikes.
 

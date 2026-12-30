@@ -40,4 +40,16 @@ class ImmichPagesTest {
         try { ImmichPages.list(null) { JsonObject() }; fail("Missing result accepted") }
         catch (_: JsonParseException) { }
     }
+    @Test fun connectionTestSearchesTheConfiguredAlbumOrTheTimeline() {
+        val album = ImmichPages.probePayload(" placeholder-album ")
+        assertEquals("placeholder-album", album.getAsJsonArray("albumIds")[0].asString)
+        assertEquals(1, album.get("size").asInt)
+        assertEquals("IMAGE", album.get("type").asString)
+        assertFalse(album.has("visibility"))
+        for (blank in listOf(null, "", "  ")) {
+            val library = ImmichPages.probePayload(blank)
+            assertFalse(library.has("albumIds"))
+            assertEquals("timeline", library.get("visibility").asString)
+        }
+    }
 }

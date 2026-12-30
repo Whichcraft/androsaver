@@ -15,7 +15,9 @@ class ImmichSource(private val context: Context) : ImageSource {
         val port: String,
         val apiKey: String,
         val useHttps: Boolean,
-        val allowInsecure: Boolean
+        val allowInsecure: Boolean,
+        /** Album the test looks into; blank tests the whole library. */
+        val albumId: String = ""
     )
 
     override fun isConfigured(): Boolean {
@@ -24,6 +26,11 @@ class ImmichSource(private val context: Context) : ImageSource {
                !prefs.getString(Prefs.IMMICH_API_KEY, null).isNullOrEmpty()
     }
 
+    /**
+     * Runs the same metadata search as the listing, for one image of the
+     * configured album or library. Returns whether an image was found, so a
+     * wrong or empty album is not reported as a working source.
+     */
     internal suspend fun probeConnection(config: ConnectionConfig): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val host = com.androsaver.SourceSetupValidation.host(config.host) ?: throw java.io.IOException("Invalid configured host")
         val port = config.port
@@ -34,13 +41,11 @@ class ImmichSource(private val context: Context) : ImageSource {
         val base = "${if (https) "https" else "http"}://$host:$port".toHttpUrlOrNull()
             ?.takeIf { it.encodedPath == "/" && it.query == null }?.toString()?.removeSuffix("/")
             ?: throw java.io.IOException("Invalid Immich host or port")
-        val response = ImmichApi(HttpClients.forHost(context, host, insecure), base, key).search(
-            com.google.gson.JsonObject().apply {
-                addProperty("size", 1); addProperty("page", 1); addProperty("type", "IMAGE")
-            })
-        response.getAsJsonObject("assets")?.getAsJsonArray("items")
+        val response = ImmichApi(HttpClients.forHost(context, host, insecure), base, key)
+            .search(ImmichPages.probePayload(config.albumId))
+        val items = response.getAsJsonObject("assets")?.getAsJsonArray("items")
             ?: throw com.google.gson.JsonParseException("Missing Immich metadata-search assets")
-        true
+        items.size() > 0
     }
 
     override suspend fun getImageUrls(): List<ImageItem> =

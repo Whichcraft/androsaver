@@ -9,6 +9,16 @@ import kotlinx.coroutines.ensureActive
 /** Metadata search shared by library/album listing; supports page and v3.2 cursor responses. */
 internal object ImmichPages {
     data class Asset(val id: String, val name: String, val version: String?)
+
+    /** One-image search with the listing's filters, for the connection test. */
+    fun probePayload(album: String?): JsonObject = JsonObject().apply {
+        addProperty("size", 1)
+        addProperty("page", 1)
+        addProperty("type", "IMAGE")
+        addProperty("withDeleted", false)
+        if (album.isNullOrBlank()) addProperty("visibility", "timeline")
+        else add("albumIds", JsonArray().apply { add(album.trim()) })
+    }
     suspend fun list(album: String?, fetch: suspend (JsonObject) -> JsonObject): List<Asset> {
         val images = linkedMapOf<String, Asset>()
         val seenTokens = mutableSetOf<String>()
