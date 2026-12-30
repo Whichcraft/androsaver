@@ -61,8 +61,18 @@
   follow ChromaWeave; Spectrum and Waterfall stay last, and existing effect
   selections gain the new effects automatically.
 
+- 2026-12-30: Five bundled example photos for the slideshow, shown while no
+  image source is set up: whale shark, manta, green turtle, squid and
+  frogfish. They are the author's own underwater photos at 2560×1440 with
+  his watermark and add about 1.7 MB to the app.
+
 ### Changed
 
+- 2026-12-30: New app icon, "spiral bloom": three arms of coloured dots
+  growing out of a pale core, after the SpiralWeave effect, on a dark blue
+  ground. It replaces the TV with a night landscape in the launcher icon, the
+  Android TV banner and the store icon, banner and feature graphic. The TV
+  banner now spells the full name; the old one stopped at "AndroSav".
 - 2026-12-30: Increased dev publication identity to 2.23.0 (406).
 - 2026-12-30: The OneDrive index is closed with its own helper instead of
   the standard `use`, which needs Android 10 for this class and would fail on

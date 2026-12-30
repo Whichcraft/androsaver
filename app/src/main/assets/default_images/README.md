@@ -8,4 +8,9 @@ Photos) is enabled. Once any source is enabled this folder is ignored.
 
 **To add images:** drop files here and commit. They will be included in the next build.
 
-Recommended: a handful of high-quality landscape photos at 1920×1080 or higher.
+Recommended: landscape photos at exactly 16:9, 2560×1440, JPEG quality about 85,
+with metadata removed.
+
+The five photos here are © Tom Stocker (lightmagic.ch) and carry his watermark.
+They are bundled for use inside AndroSaver; the app's source licence does not
+cover them.

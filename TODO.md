@@ -89,7 +89,7 @@ locally.
 
 ## Release content
 
-- [ ] Replace the bundled slideshow example images with a curated set of public-domain photos before release. This is intentionally manual.
+- [x] Bundle slideshow example images: five of the author's own underwater photos, 2560×1440 with watermark, instead of the public-domain set planned earlier (2026-12-30).
 
 ## Android visualizer improvements
 

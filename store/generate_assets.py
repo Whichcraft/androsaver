@@ -2,7 +2,7 @@
 """Generate Play Store assets for AndroSaver."""
 
 from PIL import Image, ImageDraw, ImageFont
-import math, os
+import colorsys, math, os
 
 OUT = os.path.dirname(__file__)
 
@@ -30,80 +30,106 @@ def draw_background(draw, w, h):
             draw.ellipse([x0, y0, x1, y1], fill=(r, g, b))
 
 
-def draw_play_icon(draw, cx, cy, size, color=ACCENT):
-    """Draw a circular frame with a photo/slideshow symbol inside."""
-    r = size // 2
-    # Outer circle
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=color)
-    # Inner white circle
-    ir = int(r * 0.85)
-    draw.ellipse([cx - ir, cy - ir, cx + ir, cy + ir], fill=BG)
-    # Mountain/landscape silhouette (simple photo icon)
-    # Sun
-    sr = int(ir * 0.22)
-    sx, sy = cx - int(ir * 0.25), cy - int(ir * 0.25)
-    draw.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=ACCENT)
-    # Mountain polygon
-    pts = [
-        (cx - ir + 4, cy + ir - 4),
-        (cx - int(ir * 0.3), cy - int(ir * 0.1)),
-        (cx + int(ir * 0.15), cy + int(ir * 0.25)),
-        (cx + int(ir * 0.4), cy - int(ir * 0.2)),
-        (cx + ir - 4, cy + ir - 4),
-    ]
-    draw.polygon(pts, fill=ACCENT)
+# Icon ground: the radial gradient of ic_launcher_background.xml
+ICON_BG_INNER = (15, 27, 46)     # #0F1B2E
+ICON_BG_OUTER = (4, 7, 13)       # #04070D
+CORE          = (255, 244, 214)  # #FFF4D6
+WORDMARK      = (244, 246, 255)  # #F4F6FF
+SS = 4                           # supersampling factor for smooth edges
 
 
-def font(path, size):
-    return ImageFont.truetype(path, size)
+def bloom_dots(extent=30.0):
+    """The "spiral bloom" mark of ic_launcher_foreground.xml.
+
+    Three arms of eight dots growing outward from a pale core. Returns
+    (x, y, radius, colour) around (0, 0), outer edge at `extent`.
+    """
+    dots = []
+    for arm in range(3):
+        for i in range(8):
+            angle = i * 0.50 + arm * 2 * math.pi / 3
+            dist = 9 + 2.9 * i
+            hue = (175 + arm * 70 + i * 11) % 360
+            r, g, b = colorsys.hls_to_rgb(hue / 360, 0.66, 0.90)
+            dots.append((dist * math.cos(angle), dist * math.sin(angle),
+                         2.4 + 0.36 * i,
+                         (round(r * 255), round(g * 255), round(b * 255))))
+    scale = extent / max(math.hypot(x, y) + rad for x, y, rad, _ in dots)
+    dots = [(x * scale, y * scale, rad * scale, c) for x, y, rad, c in dots]
+    dots.append((0, 0, 4.4 * scale, CORE))
+    return dots
+
+
+def bloom_canvas(w, h, cx, cy, radius):
+    """Supersampled canvas with the icon ground, lit around (cx, cy)."""
+    W, H = w * SS, h * SS
+    img = Image.new("RGB", (W, H), ICON_BG_OUTER)
+    draw = ImageDraw.Draw(img)
+    steps = 160
+    for i in range(steps, 0, -1):
+        t = i / steps
+        col = tuple(round(a + (b - a) * t)
+                    for a, b in zip(ICON_BG_INNER, ICON_BG_OUTER))
+        r = radius * SS * t
+        draw.ellipse([cx * SS - r, cy * SS - r, cx * SS + r, cy * SS + r],
+                     fill=col)
+    return img, draw
+
+
+def draw_bloom(draw, cx, cy, extent):
+    """Draw the mark on a supersampled canvas; extent in output pixels."""
+    for x, y, rad, col in bloom_dots(extent):
+        draw.ellipse([(cx + x - rad) * SS, (cy + y - rad) * SS,
+                      (cx + x + rad) * SS, (cy + y + rad) * SS], fill=col)
+
+
+def finish(img, name):
+    w, h = img.size
+    img.resize((w // SS, h // SS), Image.LANCZOS).save(os.path.join(OUT, name))
+    print(name)
+
+
+def font(path, size, weight=None):
+    f = ImageFont.truetype(path, size)
+    if weight is not None:
+        try:
+            # Ubuntu ships as a variable font (axes: width, weight)
+            f.set_variation_by_axes([100, weight])
+        except (OSError, AttributeError):
+            pass
+    return f
 
 
 # ── App Icon 512×512 ─────────────────────────────────────────────────────────
 def make_icon():
-    W, H = 512, 512
-    img = Image.new("RGB", (W, H), BG)
-    draw = ImageDraw.Draw(img)
-    draw_background(draw, W, H)
-    draw_play_icon(draw, W // 2, H // 2, 340)
-    img.save(os.path.join(OUT, "icon_512.png"))
-    print("icon_512.png")
+    # 512 px stands for the 72 dp visible part of the 108 dp adaptive icon
+    S = 512
+    k = S / 72
+    img, draw = bloom_canvas(S, S, S / 2, S / 2, 76 * k)
+    draw_bloom(draw, S / 2, S / 2, 30 * k)
+    finish(img, "icon_512.png")
 
 
 # ── TV Banner 320×180 ────────────────────────────────────────────────────────
 def make_tv_banner():
     W, H = 320, 180
-    img = Image.new("RGB", (W, H), BG)
-    draw = ImageDraw.Draw(img)
-    draw_background(draw, W, H)
-    draw_play_icon(draw, 70, H // 2, 110)
-    f_title = font(FONT_BOLD, 30)
-    f_sub   = font(FONT_REGULAR, 13)
-    draw.text((140, 60), "AndroSaver", font=f_title, fill=WHITE)
-    draw.text((141, 100), "Photo Screensaver for TV", font=f_sub, fill=SUBTEXT)
-    img.save(os.path.join(OUT, "tv_banner_320x180.png"))
-    print("tv_banner_320x180.png")
+    img, draw = bloom_canvas(W, H, 66, 90, 270)
+    draw_bloom(draw, 66, 90, 48)
+    draw.text((132 * SS, 90 * SS), "AndroSaver",
+              font=font(FONT_BOLD, 31 * SS, 600), fill=WORDMARK, anchor="lm")
+    finish(img, "tv_banner_320x180.png")
 
 
 # ── Feature Graphic 1024×500 ─────────────────────────────────────────────────
 def make_feature_graphic():
     W, H = 1024, 500
-    img = Image.new("RGB", (W, H), BG)
-    draw = ImageDraw.Draw(img)
-    draw_background(draw, W, H)
-    draw_play_icon(draw, W // 2, H // 2, 280)
-    f_title = font(FONT_BOLD, 72)
-    f_sub   = font(FONT_REGULAR, 28)
-    # Measure and centre text
-    title = "AndroSaver"
-    bbox = draw.textbbox((0, 0), title, font=f_title)
-    tw = bbox[2] - bbox[0]
-    draw.text(((W - tw) // 2, H - 160), title, font=f_title, fill=WHITE)
-    sub = "Photo Screensaver for Android TV"
-    sbbox = draw.textbbox((0, 0), sub, font=f_sub)
-    sw = sbbox[2] - sbbox[0]
-    draw.text(((W - sw) // 2, H - 75), sub, font=f_sub, fill=SUBTEXT)
-    img.save(os.path.join(OUT, "feature_graphic_1024x500.png"))
-    print("feature_graphic_1024x500.png")
+    img, draw = bloom_canvas(W, H, 250, 250, 860)
+    draw_bloom(draw, 250, 250, 165)
+    draw.text((470 * SS, 228 * SS), "AndroSaver",
+              font=font(FONT_BOLD, 88 * SS, 600), fill=WORDMARK, anchor="lm")
+    draw.text((474 * SS, 300 * SS), "Photo Screensaver for Android TV",
+              font=font(FONT_REGULAR, 30 * SS), fill=SUBTEXT, anchor="lm")
+    finish(img, "feature_graphic_1024x500.png")
 
 
 # ── Screenshot (1920×1080 TV) ────────────────────────────────────────────────
