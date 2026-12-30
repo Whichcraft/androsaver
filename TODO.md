@@ -14,7 +14,7 @@
   nothing was compiled or run locally.
 - [ ] Check the five new shaders and the pulsing Magnetar bodies on a TV stick
   (frame rate with the field governor, GLSL ES 1.0 driver acceptance).
-- [ ] Increase `versionCode`/`versionName` before publishing.
+- [x] Increase the dev publication identity to 2.19.0 (402).
 
 ## Release identity, ordering and resumption — 2026-11-11
 

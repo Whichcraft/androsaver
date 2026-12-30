@@ -39,6 +39,7 @@
 
 ### Changed
 
+- 2026-12-30: Increased dev publication identity to 2.19.0 (402).
 - 2026-12-30: Cube has the look of its first version back (psysuals 3.28): a
   lively steady tumble, beat rises that swing the rotation, a size cap of
   1.35, and satellites that orbit faster and leave long trailing ribbons and
