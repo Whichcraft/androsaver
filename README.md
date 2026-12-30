@@ -124,6 +124,7 @@ choose a random provider image.
 - **Device storage source** — uses photos from the TV's local storage via MediaStore
 - All sources can be active simultaneously; images are merged and shuffled
 - **Offline cache** — up to 200 images / 150 MiB stored locally; used automatically as a fallback when sources are unreachable
+- **Example photos** — five bundled photos are shown until a source is set up, and as a last resort when the sources list no photos and the cache is empty
 - Six transition effects: **Crossfade**, **Fade to Black**, **Slide Left**, **Slide Right**, **Zoom In**, **Zoom Out**, plus a **Random** mode
 - Configurable time per image (5 s – 30 min) and transition speed (1 – 5 seconds)
 - Transition timing is deterministic: the configured image time is always honored, and when **Random** is selected only the effect choice changes
@@ -396,7 +397,7 @@ Tap **Image Sources** on the main Settings screen to open the sources sub-page. 
 | **Synology NAS Setup** | Configure host, credentials, and folder path |
 | **Device Photos** toggle | Enable/disable fetching images from local device storage |
 
-All sources can be enabled at the same time — images from all sources are merged and shuffled. When no source is reachable, the last-fetched images are loaded from the local cache.
+All sources can be enabled at the same time — images from all sources are merged and shuffled. When no source is reachable, the last-fetched images are loaded from the local cache. If the cache is empty as well, the bundled example photos are shown with the notice "No images found, showing example photos" at the bottom left until a source delivers photos again.
 
 #### Slideshow
 
@@ -567,7 +568,7 @@ ScreensaverService (DreamService)
         │   ├── NextcloudSource      ← WebDAV PROPFIND + Basic Auth
         │   ├── SynologySource       ← Synology DSM FileStation API; re-login every 25 min
         │   ├── LocalStorageSource   ← MediaStore device photos
-        │   ├── DefaultImagesSource  ← bundled example photos when no source is enabled
+        │   ├── DefaultImagesSource  ← bundled example photos until a source is set up, and as last resort
         │   ├── ImageCache           ← offline fallback (200 images / 150 MiB)
         │   ├── Ken Burns animator   ← pan/zoom per photo; always ends centered
         │   ├── transition pipeline  ← per-slot Glide targets + transition/session guards

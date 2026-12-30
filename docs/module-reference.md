@@ -25,7 +25,7 @@ the repository root.
 | Module | Responsibility | Contract |
 |---|---|---|
 | `ImageSource.kt` | `ImageItem`, source result/error taxonomy, and the provider interface. | `enumerate()` converts expected provider failures into non-secret UI/worker outcomes and rethrows cancellation. |
-| `ImageSourceRegistry.kt` | Builds enabled providers in fixed order and optionally supplies bundled defaults. | Shared by slideshow, static browser, and prefetch; default assets are only a slideshow fallback when no provider is enabled. |
+| `ImageSourceRegistry.kt` | Builds enabled providers in fixed order; for the slideshow it adds the bundled example photos while no enabled provider is configured (`showsBundled`). | Shared by slideshow, static browser, and prefetch; the example photos never reach the browser or prefetch. |
 | `ImageCache.kt` | Downloads, validates, indexes, evicts, and reconstructs offline images. | Maximum 200 entries / 150 MiB; individual downloads max 50 MiB; manifest writes are atomic and contain stable IDs, not URLs or credentials. |
 | `StaticImageStore.kt` | Copies a selected local/content/remote image into app-private storage. | Uses a temporary file and previous-copy backup; validates decodability before replacing the current image; max 50 MiB. |
 | `ImageBackground.kt` | Paints manual or sampled-gradient unused-space backgrounds. | Auto mode samples three image points and darkens them; manual mode uses the configured color. |
@@ -189,7 +189,7 @@ mode-level behavior and upstream deltas are documented in
 | `DeviceAuthorizationTest.kt`, `DeviceAuthResponsesTest.kt`, `AccountTransactionsTest.kt`, `CredentialMigrationTest.kt` | Device-code sessions, response validation, account replacement and credential migration. |
 | `UpdatePolicyTest.kt`, `UpdateDownloadFilesTest.kt`, `UpdateRetentionPolicyTest.kt`, `StartupErrorFragmentTest.kt` | Update checks, staging and retention; the Settings startup-error screen. |
 | `androidTest/VisualizerBackportIntegrationTest.kt`, `androidTest/VisualizerPerformanceIntegrationTest.kt` | Emulator GLES runs: all 42 effects compile, draw visibly, survive resize and stay within frame budgets. |
-| `androidTest/ScreensaverLifecycleTest.kt`, `PlaybackTransitionsTest.kt`, `ImageIntegrationTest.kt`, `CacheIsolationIntegrationTest.kt`, `AuthorizationRecreationTest.kt`, `UpdateInstallIntegrationTest.kt` | Emulator runs of the dream lifecycle, slide transitions, image loading, account-scoped cache, authorization recreation and update install. |
+| `androidTest/ScreensaverLifecycleTest.kt`, `PlaybackTransitionsTest.kt`, `ImageIntegrationTest.kt`, `CacheIsolationIntegrationTest.kt`, `AuthorizationRecreationTest.kt`, `UpdateInstallIntegrationTest.kt` | Emulator runs of the dream lifecycle, slide transitions (including the example-photo fallback and its notice when a source turns empty), image loading, account-scoped cache, authorization recreation and update install. |
 | `psysuals/tests/test_*.py` | Upstream audio, settings, config, lifecycle, rendering regression, determinism, palette, recipe, quality, benchmark, and post-processing behavior. |
 
 Android compilation/device verification is intentionally delegated to GitHub
@@ -310,6 +310,18 @@ source results resume loading. Empty or failed sources do not trigger a restart.
 Offline cache fallback runs when every source finishes without usable images or
 when an image round is exhausted; exhaustion-triggered fallback is attempted at
 most once per session so a broken cache cannot recursively restart itself.
+
+The slideshow's order of precedence is: photos from the sources, the offline
+cache, the bundled example photos. The examples are shown in two cases. While
+no enabled source reports `isConfigured()`, `ImageSourceRegistry` adds
+`DefaultImagesSource` as an ordinary source, without a notice. When configured
+sources finish with nothing to show and the cache snapshot is empty, or a
+refresh empties the list, `ScreensaverEngine.showBundledExamples` loads them
+and sets `usingBundledExamples`; the notice box then starts with "No images
+found, showing example photos". A refresh that is still empty leaves the
+examples running; the first refresh with photos replaces them. "No images
+found" remains only when the examples cannot be read, and when listed photos
+all fail to load with nothing cached.
 
 Google Drive enumeration accepts at most 2,000 unique images over 20 pages and
 20,000 scanned entries, stops repeated cursors, bounds listing responses to
@@ -450,7 +462,8 @@ continue to show captured fatal and recoverable exception reports separately.
 Overlapping preview/dream sessions share marker ownership.
 
 Source health remains visible during playback with reconnect/permission/folder
-and connection guidance. Cache playback is identified independently of diagnostics.
+and connection guidance. Cache playback and the example-photo fallback are each
+identified by their own first line, independently of diagnostics.
 
 GitHub's API 29/35 emulator matrix runs `connectedDevStandardDebugAndroidTest`:
 real cache manifest to Glide decode, static import validation, all four Preview

@@ -9,7 +9,7 @@
 | `SettingsActivity.kt` | Settings UI host; contains `SettingsFragment` and `SourcesFragment` |
 | `PreviewActivity.kt` | In-app preview without activating system screensaver |
 | `Prefs.kt` | **All SharedPreferences key constants** — always use these |
-| `ImageCache.kt` | Disk cache (≤200 images / 150 MiB); offline fallback; serialized, atomic manifest updates |
+| `ImageCache.kt` | Disk cache (≤200 images / 150 MiB); offline fallback, tried before the bundled example photos; serialized, atomic manifest updates |
 | `UpdateChecker.kt` | Polls GitHub Releases; supports Stable/Dev channels |
 | `UpdateInstaller.kt` | HTTPS-only APK download via temporary file, then FileProvider install |
 | `HttpClients.kt` | Shared OkHttp clients; normal TLS by default and opt-in trust-all only for an explicitly marked self-hosted provider |
@@ -170,7 +170,7 @@ See `docs/visualizer-modes.md` for audio reactivity details.
 | `res/xml/file_paths.xml` | FileProvider paths for APK install |
 | `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml` | Adaptive launcher icon: the "spiral bloom" mark (three arms of eight dots around a pale core) on a dark blue radial ground; combined in `res/mipmap-anydpi-v26/` |
 | `res/drawable/ic_banner.xml` | Android TV banner, 320×180: the mark and the "AndroSaver" wordmark as outlines |
-| `assets/default_images/` | Five bundled example photos (2560×1440 JPEG), shown while no image source is enabled |
+| `assets/default_images/` | Five bundled example photos (2560×1440 JPEG), shown until an image source is set up, and as a last resort when the sources list no photos and the offline cache is empty |
 | `store/generate_assets.py` | Draws the store icon, TV banner and feature graphic with the same mark (Pillow; Ubuntu font for the wordmark) |
 
 ## Data Flow

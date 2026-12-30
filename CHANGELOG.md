@@ -77,6 +77,12 @@
   showing example photos".
   The Image Sources summary reads "Example photos (no source set up)"
   instead of "No sources active".
+- 2026-12-30: Documentation pass for the example-photo fallback: order of
+  precedence (sources, offline cache, example photos) in the README,
+  `docs/image-sources.md` and `docs/module-reference.md`, corrected
+  descriptions of `ImageSourceRegistry` and the bundled assets, latest
+  verified build in the port notes, and a TODO section with the open TV
+  checks and the state of the contributor pull requests.
 - 2026-12-30: Increased dev publication identity to 2.26.0 (411).
 - 2026-12-30: Increased dev publication identity to 2.25.0 (410).
 - 2026-12-30: Documentation pass: a Continuous integration section in

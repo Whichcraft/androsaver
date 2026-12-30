@@ -1,5 +1,23 @@
 # TODO
 
+## Displayable formats and example-photo fallback — 2026-12-30
+
+- [x] No source lists TIFF, SVG, Photoshop or camera raw files
+  (`DisplayableImages`; OneDrive index version 3 removes rows already
+  stored). Dev 2.25.0 (410), run 52849976707.
+- [x] Example photos while sources are switched on but not configured, and
+  as a last resort after the offline cache, with the notice "No images
+  found, showing example photos". Dev 2.26.0 (411), `021dd45`, run
+  52852631845 (JVM tests, API 29/35 emulators).
+- [ ] TV check: Device Photos with a TIFF on the stick no longer reports a
+  load failure; an empty source folder shows the examples and the notice;
+  photos return on the next refresh.
+- [ ] Not covered: listed photos that all fail to load with nothing cached
+  still end in "No images found".
+- [ ] Contributor PRs: #8 (QR code that opens the photo in the OneDrive app,
+  opt-in write permission) awaits the author's rebase and rework; #9 (photo
+  date and location) after it. #7 was closed in favour of #8.
+
 ## psysuals 3.28 Android backport — 2026-12-30
 
 - [x] Import upstream main `ce702a3` (v3.28.0) as a squashed subtree and verify
