@@ -17,7 +17,6 @@ from effects.aurora import Aurora
 from effects.bubbles import Bubbles
 from effects.horizon import Horizon
 from effects.spectrum import Bars
-from effects.spiral import Spiral
 from effects.waterfall import GlowSquares
 from tests.render_host import RenderHost
 from psysualizer import VisualizerApp
@@ -43,7 +42,7 @@ class BugSweepTests(unittest.TestCase):
         self.waveform = np.zeros(1024, dtype=np.float32)
 
     def test_short_and_empty_spectra_render(self):
-        for cls in (Bars, GlowSquares, Spiral, Bubbles):
+        for cls in (Bars, GlowSquares, Bubbles):
             for length in (0, 1, 5, 256):
                 effect = self.host.create(cls)
                 effect.draw(self.surface, self.waveform, np.full(length, .3, np.float32), 1.0, 0)
@@ -214,6 +213,17 @@ class BugSweepTests(unittest.TestCase):
         self.assertEqual(resolve_mode(16, "Mycelium"), 0)
         self.assertEqual(resolve_mode(16, None), 0)
         self.assertEqual(MODES[resolve_mode(17, None)][0], "Magnetar")
+        # Spiral was replaced by Spiral Weave in 3.29, by name and by old index.
+        self.assertEqual(MODES[resolve_mode(7, "Spiral")][0], "SpiralWeave")
+        self.assertEqual(MODES[resolve_mode(7, None)][0], "SpiralWeave")
+        self.assertEqual(MODES[resolve_mode(8, None)][0], "Bubbles")
+
+    def test_triflux_large_triangles_turn_faster_with_the_music(self):
+        from effects.triflux import Attractor
+        self.assertLess(Attractor.spin_target(0., 0., 0.), .006)
+        self.assertGreater(Attractor.spin_target(1., 1., 1.), .03)
+        self.assertGreater(Attractor.spin_target(1., 0., 0.), Attractor.spin_target(.2, 0., 0.))
+        self.assertLessEqual(Attractor.spin_target(9., 9., 9.), Attractor.SPIN_MAX)
 
     def test_settings_keep_mode_names_and_reject_bad_ones(self):
         with tempfile.TemporaryDirectory() as tmp, \

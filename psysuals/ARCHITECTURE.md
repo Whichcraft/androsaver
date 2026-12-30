@@ -1,4 +1,4 @@
-# psysuals — Architecture (3.28.0)
+# psysuals — Architecture (3.29.0)
 
 ## Ownership
 
@@ -22,7 +22,7 @@ configuration belongs to an instance; config.py has been removed.
 | settings.py | JSON settings/presets under ~/.config/psysuals/, including show_overlay (top-left status text, default off) |
 | gl_renderer.py | Programs, uploads and renderer-owned offscreen targets |
 | effects/ | Registered implementations and instance simulation state |
-| effects/field_engine.py | AnalyticField base for fullscreen shader fields with a parallel NumPy fallback (ChromaWeave, MandalaLoom, PrismTide, SpiralWeave, NovaWeave, HexLoom, MoireWeave, LotusBloom) |
+| effects/field_engine.py | AnalyticField base for fullscreen shader fields with a parallel NumPy fallback (ChromaWeave, MandalaLoom, PrismTide, SpiralWeave, NovaWeave, HexLoom, MoireWeave, LotusBloom, BranchesWeave) |
 | effects/intensity.py | Ten intensity levels per effect: per-effect gain ranges, level/gain conversion and the mid/treble scale |
 
 Each VisualizerApp owns its audio configuration, UI selections, target FPS,
@@ -108,7 +108,9 @@ implement _advance(beat), which updates state and returns the uniforms. With a
 renderer the shader draws through FullscreenField.render_screen: it uses at most
 MAX_GL_PIXELS (1920x1080) times the quality governor's scale, rendering into a
 reduced offscreen framebuffer that is upscaled with linear filtering when that
-is below the screen size. Otherwise the field is sampled on at most
+is below the screen size. A field that sets LARGE_SCREEN_GL_PIXELS (1280x720
+for all weave fields except PrismTide) uses that smaller budget on screens
+above 1080p. Otherwise the field is sampled on at most
 MAX_CPU_PIXELS (512x288) in row tiles on a shared thread pool and smoothly
 scaled to the output. Phason and Ferrofluid use render_screen with the quality
 scale only, so they stay at full resolution until the governor steps down. The pool is internal; callers still serialize per instance.
@@ -131,7 +133,8 @@ UI upload, preserving the existing order.
 Mode switches clear presentation/GPU buffers and reset gain to the effect's level 5 (its DEFAULT_GAIN). MODES has 42
 entries with Spectrum and Waterfall last. Settings and presets store the mode
 name; resolve_mode() restores by name, maps nameless saves through the 3.22
-order, and sends removed effects (Mycelium) to mode 0.
+order, moves replaced effects to their replacement (Spiral to SpiralWeave)
+and sends removed effects (Mycelium) to mode 0.
 Recipes select full-registry backgrounds; Shift+B cycles the first nine.
 Preset formats remain unchanged.
 
@@ -156,7 +159,8 @@ interleaved independent hosts, failed-frame isolation, seeded reproducibility,
 legacy RGBA adapters and absence of runtime config imports.
 Existing visual baseline values/tolerances remain unchanged.
 
-All 32 CPU effects match saved pre-migration pixels exactly. Seven effects also
+At the context migration (3.20, 32 effects) all CPU effects matched their saved
+pre-migration pixels exactly. Seven effects also
 passed real AMD EGL comparison; Phason had at most one 8-bit channel step of
 difference with identical shader source and uniforms. This offscreen evidence
 does not itself validate desktop presentation, physical multi-monitor or live

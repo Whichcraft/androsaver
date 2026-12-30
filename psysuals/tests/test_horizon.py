@@ -29,10 +29,14 @@ class HorizonTests(unittest.TestCase):
 
     def test_registry_places_horizon_before_the_diagnostic_pair(self):
         names = [name for name, _ in MODES]
-        self.assertEqual(names[-12:], ['Horizon', 'Caustics', 'Lanterns', 'MandalaLoom', 'PrismTide',
-                                       'SpiralWeave', 'NovaWeave', 'HexLoom', 'MoireWeave', 'LotusBloom',
+        self.assertEqual(names[-10:], ['Horizon', 'Caustics', 'Lanterns', 'MandalaLoom', 'PrismTide',
+                                       'HexLoom', 'MoireWeave', 'LotusBloom',
                                        'Spectrum', 'Waterfall'])
-        self.assertEqual(names.index('Horizon'), 30)
+        self.assertEqual(names.index('Horizon'), 32)
+        # 3.29: the rebuilt effects sit next to the effects they came from.
+        self.assertEqual(names[6:9], ['Nova', 'NovaWeave', 'SpiralWeave'])
+        self.assertEqual(names[names.index('Branches')+1], 'BranchesWeave')
+        self.assertNotIn('Spiral', names)
 
     def test_silence_still_shows_a_travelling_landscape(self):
         effect = self.host.create(Horizon)

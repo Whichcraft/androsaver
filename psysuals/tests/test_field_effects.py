@@ -16,10 +16,11 @@ from effects.novaweave import NovaWeave, _nova_rgb
 from effects.hexloom import HexLoom, _hex_rgb
 from effects.moireweave import MoireWeave, _moire_rgb
 from effects.lotusbloom import LotusBloom, _lotus_rgb
+from effects.branchesweave import BranchesWeave, _branches_rgb
 
 FIELDS = ((MandalaLoom, _loom_rgb), (PrismTide, _tide_rgb), (SpiralWeave, _spiral_rgb),
           (NovaWeave, _nova_rgb), (HexLoom, _hex_rgb), (MoireWeave, _moire_rgb),
-          (LotusBloom, _lotus_rgb))
+          (LotusBloom, _lotus_rgb), (BranchesWeave, _branches_rgb))
 
 
 class FieldEffectTests(unittest.TestCase):
@@ -171,6 +172,26 @@ class FieldEffectTests(unittest.TestCase):
                     q = effect._advance(0.); b = loud._advance(1.2)
                 self.assertGreater(sign*(b[name]-q[name]), .05)
 
+    def test_branches_weave_breathes_with_bass_opens_with_mids_and_pulses_on_beats(self):
+        quiet, frame = self.make(BranchesWeave)
+        bass, _ = self.make(BranchesWeave)
+        mids, _ = self.make(BranchesWeave, mid=1.)
+        for _ in range(120):
+            q = quiet._advance(0.); b = bass._advance(1.2); m = mids._advance(0.)
+        self.assertGreater(b['u_trunk'], q['u_trunk'] + .03)
+        self.assertLessEqual(b['u_trunk'], BranchesWeave.TRUNK_MAX)
+        # Wider forks: the fork rotation turns further.
+        self.assertGreater(math.atan2(m['u_rot'][1], m['u_rot'][0]),
+                           math.atan2(q['u_rot'][1], q['u_rot'][0]) + .05)
+        quiet.set_frame_context(replace(frame, beat=1.2))
+        u = quiet._advance(1.2)
+        self.assertGreater(u['u_ring_amp'], .1)
+        self.assertLess(u['u_ring'], .1)
+        for _ in range(300):
+            u = quiet._advance(0.)
+        self.assertLess(u['u_ring_amp'], .01)
+        self.assertGreaterEqual(u['u_ring'], BranchesWeave.RING_END)
+
     def test_wrapped_phases_leave_no_visible_jump(self):
         x, y = np.meshgrid(np.linspace(-1.5, 1.5, 96), np.linspace(-1, 1, 64))
         cases = ((SpiralWeave, _spiral_rgb, 'u_travel', SpiralWeave.TRAVEL_WRAP),
@@ -178,7 +199,8 @@ class FieldEffectTests(unittest.TestCase):
                  (LotusBloom, _lotus_rgb, 'u_vein', math.tau*5.),
                  (MoireWeave, _moire_rgb, 'u_travel', math.tau*2.),
                  (NovaWeave, _nova_rgb, 'u_star', math.tau*50.),
-                 (HexLoom, _hex_rgb, 'u_weave', math.tau))
+                 (HexLoom, _hex_rgb, 'u_weave', math.tau),
+                 (BranchesWeave, _branches_rgb, 'u_travel', BranchesWeave.TRAVEL_WRAP))
         for cls, field, name, period in cases:
             with self.subTest(cls.__name__, uniform=name):
                 effect, _ = self.make(cls)

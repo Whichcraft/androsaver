@@ -5,10 +5,10 @@ from .tunnel      import Tunnel
 from .lissajous   import Lissajous
 from .corridor    import Corridor
 from .nova        import Nova
-from .spiral      import Spiral
 from .bubbles     import Bubbles
 from .triflux     import Attractor
 from .branches    import Branches
+from .branchesweave import BranchesWeave
 from .butterflies        import Butterflies
 from .flowfield          import FlowField
 from .fireworks        import Fireworks
@@ -49,10 +49,12 @@ MODES = [
     ("Tunnel",      Tunnel),      # 5
     ("Corridor",    Corridor),    # 6
     ("Nova",        Nova),        # 7
-    ("Spiral",      Spiral),      # 8
-    ("Bubbles",     Bubbles),     # 9
+    ("NovaWeave",   NovaWeave),   # 8
+    ("SpiralWeave", SpiralWeave), # 9
+    ("Bubbles",     Bubbles),     # ←/→ only
     ("Plasma",      Plasma),      # ←/→ only
     ("Branches",    Branches),    # ←/→ only
+    ("BranchesWeave", BranchesWeave), # ←/→ only
     ("Butterflies", Butterflies), # ←/→ only
     ("FlowField",   FlowField),   # ←/→ only
     ("Fireworks",   Fireworks),   # ←/→ only
@@ -77,8 +79,6 @@ MODES = [
     ("Lanterns",     Lanterns),       # ←/→ only
     ("MandalaLoom",  MandalaLoom),    # ←/→ only
     ("PrismTide",    PrismTide),      # ←/→ only
-    ("SpiralWeave",  SpiralWeave),    # ←/→ only
-    ("NovaWeave",    NovaWeave),      # ←/→ only
     ("HexLoom",      HexLoom),        # ←/→ only
     ("MoireWeave",   MoireWeave),     # ←/→ only
     ("LotusBloom",   LotusBloom),     # ←/→ only
@@ -101,6 +101,8 @@ _NAMELESS_ORDER = [
 ]
 # Effects that were removed; saved selections of them fall back to mode 0.
 _REMOVED = frozenset({"Mycelium"})
+# Effects that were replaced; saved selections move to the replacement.
+_REPLACED = {"Spiral": "SpiralWeave"}
 
 
 def resolve_mode(index, name=None):
@@ -109,13 +111,15 @@ def resolve_mode(index, name=None):
     Settings and presets store the mode name next to its index, so registry
     insertions no longer move the user to a different effect. Data saved
     without a name predates them and is mapped through the 3.22 order.
-    Removed effects resolve to mode 0.
+    Removed effects resolve to mode 0, replaced ones to their replacement.
     """
     if isinstance(name, str):
+        name = _REPLACED.get(name, name)
         if name in MODE_NAMES:
             return MODE_NAMES.index(name)
         return 0 if name in _REMOVED else index
     if isinstance(index, int) and 0 <= index < len(_NAMELESS_ORDER):
         old = _NAMELESS_ORDER[index]
+        old = _REPLACED.get(old, old)
         return MODE_NAMES.index(old) if old in MODE_NAMES else 0
     return index

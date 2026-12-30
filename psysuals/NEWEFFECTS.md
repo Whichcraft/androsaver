@@ -21,7 +21,7 @@ then develop a new relationship between form, colour and music.
 
 | Existing effects | Design lesson | Direction to explore |
 | --- | --- | --- |
-| Yantra, Nova, Spiral | Nested symmetry, mirrored signals and repeated arms make complex images readable. | Let a stable centre organise structures whose phases gradually diverge. |
+| Yantra, Nova, SpiralWeave | Nested symmetry, mirrored signals and repeated arms make complex images readable. | Let a stable centre organise structures whose phases gradually diverge. |
 | Cube, Lissajous, Mobius, Persistence, Tesseract | Rotation, projection and accumulated outlines reveal depth and unusual topology. | Give an unfamiliar object a clear silhouette, then reveal its interior through motion and colour. |
 | Tunnel, Corridor | Repeated frames and perspective establish a convincing journey through space. | Let colours and local events travel through depth while the camera follows a smooth path. |
 | Plasma, Phason, Cymatica | Overlapping fields generate intricate patterns from a small set of coherent rules. | Use interference, nodal boundaries and slowly changing phase relationships to create apparent complexity. |

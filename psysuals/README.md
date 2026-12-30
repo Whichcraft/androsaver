@@ -2,10 +2,29 @@
 
 **Welcome to the super-duper greatest music visualizer ever made.** psysuals delivers uncompromising visual intensity and rock-solid performance. Whether you're blasting psytrance in a dark room or driving a multi-monitor stage setup, it is built to melt your mind with precision and style.
 
-![Version](https://img.shields.io/badge/version-3.28.0-orange)
+![Version](https://img.shields.io/badge/version-3.29.0-orange)
  ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
+
+## Version 3.29.0: Branches Weave, Spiral Weave replaces Spiral, calmer Cube
+
+**Branches Weave** (`--mode 12`, right after Branches) is a new effect on the
+field engine: a woven fractal tree of seven trunks that fork six times into a
+lattice of arches. Bass makes it breathe, beats send a pulse from the centre
+to the tips, mids open the forks and treble lights the fork nodes.
+
+**Spiral Weave** takes the place of the original **Spiral**, which is removed
+(key `9`, `--mode 8`); saved selections of Spiral move to it. **Nova Weave**
+now sits right after Nova (key `8`, `--mode 7`). The effects after them keep
+their order, so most `--mode` numbers shift; Spectrum and Waterfall stay last
+at `--mode 40` and `41`.
+
+**Cube** is calmer: a slower steady tumble, softer beat kicks and lower spin
+and size caps. The large **TriFlux** triangles now turn with the music: slow
+when it is quiet, faster with bass, mids and treble, with a kick on every
+beat. **Moire Weave** shades 1280x720 on large screens like the other weave
+fields, after it reached under 12 FPS on a TV box at full 1080p.
 
 ## Version 3.28.0: ten intensity levels, five new weave effects, Cube trails
 
@@ -244,11 +263,11 @@ pixels), so choose a profile explicitly for a 4K laptop or 1080p TV.
 
 Laptop keeps camera motion gentle and uses a 22×14 Lattice grid. TV uses a 14×9
 grid and stronger light accents. Both retain slow geometry transitions. Cube is
-the exception: it bumps on every beat in both profiles. Twenty-six effects
+the exception: it bumps on every beat in both profiles. Twenty-seven effects
 (Cube, TriFlux, Lissajous, Tunnel, Corridor, Plasma, Lattice, Mobius,
 Chromatic, Persistence, Synapse, Hyperbolic, Cymatica, Phason, Ferrofluid,
 ChromaWeave, Horizon, Caustics, Lanterns, MandalaLoom, PrismTide, SpiralWeave,
-NovaWeave, HexLoom, MoireWeave and LotusBloom)
+NovaWeave, HexLoom, MoireWeave, LotusBloom and BranchesWeave)
 use elapsed time for motion rather than render-frame counts. External hosts supply FrameContext.dt in seconds per frame; its default is
 1/60 and consumed motion steps remain capped at 0.1 seconds.
 
@@ -356,7 +375,8 @@ Initialize Pygame and pass construction options explicitly:
 New hosts can call effect.render(surface, frame) directly. Reuse the same effect
 across frames. Bind supplemental timing/bands/profile with set_frame_context(frame)
 for legacy adapters. GPU frame rendering needs the host's GLRenderer: Plasma
-requires it, while Phason/Ferrofluid retain CPU fallback. Framebuffer dimensions
+requires it, while Phason, Ferrofluid and the field-engine effects (ChromaWeave
+and the weave fields) retain a CPU fallback. Framebuffer dimensions
 are local to the effect and restored after draw_frame(), including failures.
 
 ---
@@ -528,9 +548,12 @@ psysuals/
 │   ├── utils.py              # Shared colour helpers
 │   ├── palette.py            # Shared colour palette
 │   ├── field_engine.py       # Shared shader-field engine (GL + parallel CPU fallback)
+│   ├── gl_field.py           # Fullscreen GL field pass with reduced offscreen targets
+│   ├── intensity.py          # Ten intensity levels: per-effect gain ranges
 │   └── *.py                   # 42 registered visual implementations and helpers
 ├── ARCHITECTURE.md           # Code structure and extension guide
 ├── EFFECTS.md                # Full parameter reference for all effects
+├── NEWEFFECTS.md             # Design notes for the field-engine effects
 ├── tests/                    # Automated settings, audio, graphics, and cleanup tests
 ├── CHANGELOG.md              # Release and unreleased change history
 ├── TODO.md                   # Audit status and outstanding maintenance items
@@ -595,7 +618,8 @@ continued rendering, failed-switch retention and closed streams on shutdown;
 no PCM was saved. Only one physical monitor was available, so physical span
 operation remains unverified.
 
-AndroSaver's current native app/build inputs match its verified app commit
+The following records the state at the R01–R05 follow-up, not the current
+one. AndroSaver's native app/build inputs then matched its verified app commit
 18661a1; [GitHub run 40414215709](https://github.com/Whichcraft/androsaver/actions/runs/40414215709)
 passed native verification, API 29/35 device integration and APK build. This
 is existing CI evidence for unchanged native code, not a new Android run of
@@ -634,7 +658,9 @@ slowest effects differ from GL. Run performance measurements without concurrent
 tests or other heavy work. Missing ModernGL/EGL fails explicitly rather than
 substituting a CPU run. JSON includes fixture/environment and effect source hashes.
 
-Native Android changes and a finer, filtered SlimeMold field are prepared in
-AndroSaver. Android compilation, tests, measured rankings and physical-TV visual
-acceptance remain pending the user's combined GitHub/device verification batch.
-See TODO.md and AndroSaver's backport notes for scope and intentional differences.
+AndroSaver has since ported the effects up to 3.28 to native Kotlin/GLES and
+verified them in its GitHub CI (JVM tests and API 29/35 emulators). The 3.29
+changes were developed together with the Android port after a check on a TV
+box (Moire Weave frame rate, Cube pace); the Android side of 3.29 is not yet
+verified by CI. See AndroSaver's port notes for scope and intentional
+differences.
