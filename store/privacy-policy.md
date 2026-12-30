@@ -23,6 +23,7 @@ AndroSaver does not collect, transmit, or store personal data on developer-contr
 ### Photos
 - Photos are streamed from your configured sources and displayed on screen.
 - Up to 200 images / 150 MiB may be cached locally for offline fallback, and a selected static image is copied into app-private storage.
+- If you enable QR Photo Download and press Down during the slideshow, AndroSaver serves only the current photo over a temporary local-network link so a device on the same network can download it; the link stops after a download, after two minutes, or when the screensaver closes. Nothing is sent to the developer.
 - Photos are never uploaded to the developer or shared by AndroSaver.
 
 ### Visualizer audio

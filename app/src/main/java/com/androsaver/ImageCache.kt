@@ -61,7 +61,7 @@ class ImageCache internal constructor(
     private val dir: File get() = cacheDirectory.also { it.mkdirs() }
 
     data class Entry(val key: String?, val file: String, val source: String, val ts: Long, val size: Long,
-        val version: String? = null, val scope: String? = null)
+        val version: String? = null, val scope: String? = null, val name: String? = null)
     private class BudgetExhausted : IOException("Cache warming budget exhausted")
     private class DownloadFailure(val retryable: Boolean) : IOException("Image download rejected")
 
@@ -71,7 +71,7 @@ class ImageCache internal constructor(
                 val key = e.key ?: return@mapNotNull null
                 val f = File(dir, e.file)
                 if (!f.exists()) return@mapNotNull null
-                ImageItem(url = f.toURI().toString(), name = e.file, stableId = key, contentVersion = e.version, sourceScope = e.scope)
+                ImageItem(url = f.toURI().toString(), name = displayName(e), stableId = key, contentVersion = e.version, sourceScope = e.scope)
             }
         }
     }
@@ -93,7 +93,7 @@ class ImageCache internal constructor(
                     }
                     val files = entries.map { File(dir, it.file) }
                     Snapshot(entries.map { entry ->
-                        ImageItem(File(dir, entry.file).toURI().toString(), entry.file,
+                        ImageItem(File(dir, entry.file).toURI().toString(), displayName(entry),
                             stableId = requireNotNull(entry.key), contentVersion = entry.version, sourceScope = entry.scope)
                     }, CacheFileLeases.acquire(files)).also { acquired = it }
                 }
@@ -216,6 +216,17 @@ class ImageCache internal constructor(
                 val age = existing?.let { now() - it.ts }
                 if (existing != null && age != null && age in 0L until FRESHNESS_MS &&
                     (item.contentVersion == null || existing.version == item.contentVersion)) {
+                    if (item.name.isNotBlank() && existing.name != item.name) {
+                        mutex.withLock {
+                            val manifest = readManifest().toMutableList()
+                            val index = manifest.indexOfFirst { it.key == item.stableId }
+                            if (index >= 0) {
+                                manifest[index] = manifest[index].copy(name = item.name)
+                                writeManifest(manifest)
+                                known[item.stableId] = manifest[index]
+                            }
+                        }
+                    }
                     cached++
                     continue
                 }
@@ -318,7 +329,8 @@ class ImageCache internal constructor(
             }
             if (!validImage(temporary)) throw DownloadFailure(false)
             if (!temporary.renameTo(file)) throw IOException("Could not publish cached image")
-            return Entry(item.stableId, fileName, sourceName, now(), file.length(), item.contentVersion, item.sourceScope)
+            return Entry(item.stableId, fileName, sourceName, now(), file.length(), item.contentVersion, item.sourceScope,
+                item.name.takeIf { it.isNotBlank() })
         } finally {
             if (temporary.exists()) temporary.delete()
         }
@@ -402,6 +414,9 @@ class ImageCache internal constructor(
             }
         }
     }
+
+    private fun displayName(entry: Entry): String =
+        entry.name?.takeIf { it.isNotBlank() } ?: entry.file
 
     private fun sha16(s: String): String =
         MessageDigest.getInstance("SHA-256").digest(s.toByteArray())

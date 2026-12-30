@@ -12,7 +12,7 @@ the repository root.
 | Module | Responsibility | Important boundary |
 |---|---|---|
 | `ScreensaverService.kt` | Android `DreamService` entry point; creates the view binding, engine, coroutine scope, and input policy. | Attaches/detaches the engine with the Dream lifecycle; never owns provider or visualizer details. |
-| `PreviewActivity.kt` | Launches the same engine from Settings without waiting for the system dream timeout. | Stops audio/GL when paused or stopped; Back finishes preview. |
+| `PreviewActivity.kt` | Launches the same engine from Settings without waiting for the system dream timeout. | Stops audio/GL when paused or stopped; Back closes an active QR overlay or finishes preview. |
 | `ScreensaverEngine.kt` | Coordinates mode selection, slideshow/static image/blank/visualizer rendering, overlays, transitions, cache refresh, remote input, and cancellation guards. | One engine session at a time; session and sequence tokens reject late async results. |
 | `DreamInteractionPolicy.kt` | Decides whether the Dream window receives input. | Visualizer, slideshow, and blank modes are interactive; Static Image is intentionally not marked interactive. |
 | `RemoteInputPolicy.kt` | Decides which remote keys Android keeps and what a key does in the visualizer. | Volume always passes through; media keys pass through in blank mode and in the visualizer; Left/Right and Channel +/− switch effects; media control is left to the media keys. |
@@ -26,7 +26,9 @@ the repository root.
 |---|---|---|
 | `ImageSource.kt` | `ImageItem`, source result/error taxonomy, and the provider interface. | `enumerate()` converts expected provider failures into non-secret UI/worker outcomes and rethrows cancellation. |
 | `ImageSourceRegistry.kt` | Builds enabled providers in fixed order and optionally supplies bundled defaults. | Shared by slideshow, static browser, and prefetch; default assets are only a slideshow fallback when no provider is enabled. |
-| `ImageCache.kt` | Downloads, validates, indexes, evicts, and reconstructs offline images. | Maximum 200 entries / 150 MiB; individual downloads max 50 MiB; manifest writes are atomic and contain stable IDs, not URLs or credentials. |
+| `ImageCache.kt` | Downloads, validates, indexes, evicts, and reconstructs offline images. | Maximum 200 entries / 150 MiB; individual downloads max 50 MiB; manifest writes are atomic and contain stable IDs, not URLs or credentials; original display names are retained when available. |
+| `PhotoShare.kt` | Copies the displayed photo for sharing, detects its image type and EXIF date, and builds QR codes. | File/content URIs are copied directly; remote images use Glide and the shared transport. |
+| `PhotoDownloadServer.kt` | Serves one displayed photo over a tokenised, temporary local-network HTTP link. | Link expires after two minutes, a completed download, or screensaver close; snapshot files are deleted on close. |
 | `StaticImageStore.kt` | Copies a selected local/content/remote image into app-private storage. | Uses a temporary file and previous-copy backup; validates decodability before replacing the current image; max 50 MiB. |
 | `ImageBackground.kt` | Paints manual or sampled-gradient unused-space backgrounds. | Auto mode samples three image points and darkens them; manual mode uses the configured color. |
 | `ImageBehavior.kt` | Normalizes crop/fit/center/stretch and resolves portrait vs landscape settings. | Fit is the default for both orientations and both image modes. |

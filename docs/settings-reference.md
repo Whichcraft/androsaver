@@ -22,6 +22,7 @@ All documented user-facing and internal persisted preference keys, their
 | `TRANSITION_EFFECT` | `transition_effect` | ListPreference | `crossfade` |
 | `TRANSITION_SPEED` | `transition_speed` | ListPreference | `2000` (ms) |
 | `KEN_BURNS_ENABLED` | `ken_burns_enabled` | SwitchPreference | `true` |
+| `PHOTO_SHARING_ENABLED` | `photo_sharing_enabled` | SwitchPreference | `false` |
 | `SLIDESHOW_IMAGE_SCALE` | `slideshow_image_scale` | ListPreference | `fit` (landscape) |
 | `SLIDESHOW_IMAGE_SCALE_PORTRAIT` | `slideshow_image_scale_portrait` | ListPreference | `fit` (portrait) |
 | `SLIDESHOW_BACKGROUND_MODE` | `slideshow_background_mode` | ListPreference | `auto` |
@@ -54,6 +55,8 @@ session IDs, and temporary bearer links are not used as the restart fallback.
 | `STATIC_BACKGROUND_COLOR` | `static_background_color` | Color picker fallback | `#000000` |
 
 Transition effects: `crossfade`, `fade_black`, `slide_left`, `slide_right`, `zoom_in`, `zoom_out`, `random`. Dwell time is measured separately from the transition animation, so a 10-second image duration plus a 2-second transition occupies about 12 seconds of wall-clock time per slide.
+
+`PHOTO_SHARING_ENABLED` allows pressing Down during slideshow playback to show a QR code for a temporary local-network download link to the current photo. The link closes after two minutes, after a completed download, or when the screensaver closes.
 
 ---
 

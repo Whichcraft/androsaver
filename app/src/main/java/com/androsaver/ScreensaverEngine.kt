@@ -33,11 +33,13 @@ import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.transition.Transition
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import android.text.format.DateFormat
 import java.text.SimpleDateFormat
@@ -135,6 +137,11 @@ class ScreensaverEngine(
     private var diagnosticDismissKey: Int? = null
     private var activeTransitionAnimator: ValueAnimator? = null
     private var displayedItem: ImageItem? = null
+    private var shareActive = false
+    private var shareJob: Job? = null
+    private var shareServer: PhotoDownloadServer? = null
+    private var shareExpiry: Runnable? = null
+    private var pendingImageTarget: Target<Drawable>? = null
     private val imageSourceNames = mutableMapOf<String, String>()
     private var blankMode = false
     private var visualizerView: VisualizerView? = null
@@ -336,6 +343,7 @@ class ScreensaverEngine(
 
     fun stop() {
         val failures = CleanupActions.run(
+            "photo share" to { closeShare(resumeSlideshow = false) },
             "time monitoring" to { stopTimeMonitoring() },
             "session work" to { sessionWork.stop() },
             "memory watch" to { stopMemoryWatch() },
@@ -398,6 +406,22 @@ class ScreensaverEngine(
         val vv = visualizerView
         if (RemoteInputPolicy.passThrough(blankMode, event.keyCode, visualizer = vv != null)) return false
         if (event.action != KeyEvent.ACTION_DOWN) return true
+        if (shareActive) {
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                closeShare()
+            } else {
+                if (event.keyCode == KeyEvent.KEYCODE_BACK || isSelectKey(event.keyCode) ||
+                    ((event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN || event.keyCode == KeyEvent.KEYCODE_DPAD_UP) &&
+                        event.repeatCount == 0)) closeShare()
+                return true
+            }
+        }
+        val item = displayedItem
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && vv == null) {
+            if (item != null && event.repeatCount == 0 &&
+                Prefs.get(context).getBoolean(Prefs.PHOTO_SHARING_ENABLED, false)) sharePhoto(item)
+            return true
+        }
         if (vv != null) {
             when (RemoteInputPolicy.visualizerAction(event.keyCode)) {
                 RemoteInputPolicy.VisualizerAction.NEXT_EFFECT -> { vv.nextMode(); resetIntensity(); resetVizCycleTimer(); effectChanged() }
@@ -416,6 +440,92 @@ class ScreensaverEngine(
             onRequestFinish()
         }
         return true
+    }
+
+    private fun isSelectKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+        keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+
+    private fun beginShare() {
+        shareActive = true
+        transitionSequence++
+        clearPendingImageTarget()
+        slideshowRunnable?.let(handler::removeCallbacks)
+        slideshowRunnable = null
+        retryRunnable?.let(handler::removeCallbacks)
+        retryRunnable = null
+    }
+
+    private fun sharePhoto(item: ImageItem) {
+        beginShare()
+        binding.shareOverlay.visibility = View.GONE
+        binding.shareOverlay.bringToFront()
+        binding.shareQr.visibility = View.GONE
+        binding.shareText.visibility = View.GONE
+        val expiry = Runnable { closeShare() }
+        shareExpiry = expiry
+        handler.postDelayed(expiry, 120_000L)
+        shareJob = scope.launch {
+            var file: File? = null
+            var server: PhotoDownloadServer? = null
+            try {
+                val snapshot = File.createTempFile("photo-share-", ".tmp", context.cacheDir)
+                file = snapshot
+                PhotoShare.copyOriginal(context, item, snapshot)
+                val result = withContext(Dispatchers.IO) {
+                    PhotoShare.start(context, snapshot, item.name) { downloadedServer ->
+                        handler.post {
+                            if (shareServer === downloadedServer) closeShare()
+                        }
+                    }.also { server = it.first }
+                }
+                shareServer = result.first
+                server = null
+                file = null
+                binding.shareQr.setImageBitmap(result.second)
+                binding.shareQr.visibility = View.VISIBLE
+                binding.shareText.visibility = View.GONE
+                binding.shareOverlay.visibility = View.VISIBLE
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to prepare photo sharing", e)
+                binding.shareText.setText(R.string.share_failed)
+                binding.shareText.visibility = View.VISIBLE
+                binding.shareOverlay.visibility = View.VISIBLE
+            } finally {
+                server?.close()
+                file?.delete()
+            }
+        }
+    }
+
+    fun closeShare(resumeSlideshow: Boolean = true) {
+        if (!shareActive) return
+        shareActive = false
+        shareJob?.cancel()
+        shareJob = null
+        shareExpiry?.let(handler::removeCallbacks)
+        shareExpiry = null
+        shareServer?.close()
+        shareServer = null
+        binding.shareQr.setImageDrawable(null)
+        binding.shareOverlay.visibility = View.GONE
+        if (resumeSlideshow && imageItems.isNotEmpty() && !blankMode) {
+            val prefs = Prefs.get(context)
+            val effect = prefs.getString(Prefs.TRANSITION_EFFECT, "crossfade") ?: "crossfade"
+            scheduleNextSlide(prefs, effect)
+        }
+    }
+
+    private fun clearPendingImageTarget() {
+        val target = pendingImageTarget ?: return
+        pendingImageTarget = null
+        imageTargets.entries.firstOrNull { it.value === target }?.let { imageTargets.remove(it.key) }
+        try {
+            imageRequests.clear(target)
+        } catch (e: Throwable) {
+            reportTransitionFailure("pending image clear", e)
+        }
     }
 
     private fun slideshowSkip(delta: Int) {
@@ -1247,6 +1357,7 @@ class ScreensaverEngine(
                     try {
                         if (requestSequence != transitionSequence) return
                         if (imageTargets[incoming] !== this) return
+                        if (pendingImageTarget === this) pendingImageTarget = null
                         if (imageItems.isEmpty()) {
                             reportTransitionFailure(
                                 "image ready",
@@ -1306,6 +1417,7 @@ class ScreensaverEngine(
                 override fun onLoadCleared(placeholder: Drawable?) {
                     try {
                         if (imageTargets[incoming] !== this) return
+                        if (pendingImageTarget === this) pendingImageTarget = null
                         imageTargets.remove(incoming)
                         cancelKenBurns(incoming)
                         incoming.setImageDrawable(null)
@@ -1317,6 +1429,7 @@ class ScreensaverEngine(
                     try {
                         if (requestSequence != transitionSequence) return
                         if (imageTargets[incoming] !== this) return
+                        if (pendingImageTarget === this) pendingImageTarget = null
                         imageTargets.remove(incoming)
                         if (!glideFailureReported) {
                             reportTransitionFailure(
@@ -1377,6 +1490,7 @@ class ScreensaverEngine(
             ): Boolean = false
         })
         imageTargets[incoming] = target
+        pendingImageTarget = target
         diagnosedRequest.into(target)
     }
 
@@ -1448,6 +1562,7 @@ class ScreensaverEngine(
 
     private fun clearImageTarget(view: ImageView) {
         val target = imageTargets[view] ?: return
+        if (pendingImageTarget === target) pendingImageTarget = null
         try {
             imageRequests.clear(target)
         } catch (e: Throwable) {
@@ -1839,6 +1954,7 @@ class ScreensaverEngine(
         binding.devPerformanceOverlay.bringToFront()
         binding.clockOverlay.bringToFront()
         binding.weatherWidget.bringToFront()
+        binding.shareOverlay.bringToFront()
         binding.statusText.bringToFront()
         binding.playbackNotices.bringToFront()
         if (devTransitionErrorVisible) binding.devErrorOverlay.bringToFront()

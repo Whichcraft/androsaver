@@ -28,6 +28,8 @@ Host address, port, username, password or API key are stored locally; passwords 
 
 Photos are fetched from your configured sources, displayed on screen, and cached locally on the device (up to 200 images / 150 MiB) as an offline fallback. The Static Image browser may copy one selected image into app-private storage so it remains available after a remote URL expires. Bundled default images and device-local MediaStore photos never leave the device. Public cloud and update traffic use HTTPS. Self-hosted sources default to HTTPS with certificate validation; Synology also supports HTTP-only NAS installations and self-signed/expired certificates on the configured endpoint. The app developer never receives copies of your photos. Photos are never uploaded, analysed, or shared.
 
+When **QR Photo Download** is enabled and you press Down during the slideshow, the app starts a temporary HTTP server on the local network that serves only the currently displayed photo to the one-time link encoded in the QR code. The server stops after a completed download, after two minutes, or when the screensaver closes. No photo is sent to the developer or any external server, and the local link is unencrypted, so use it only on a trusted network.
+
 ### 2.4 Microphone / Audio (RECORD_AUDIO Permission)
 
 The music visualizer uses Android's `Visualizer` API to capture a real-time FFT spectrum of the audio currently playing on the device. This data is:

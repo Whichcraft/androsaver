@@ -117,6 +117,7 @@ choose a random provider image.
 - Transition timing is deterministic: the configured image time is always honored, and when **Random** is selected only the effect choice changes
 - **Ken Burns effect** — slow pan and zoom animation; each photo always comes to rest centered
 - **EXIF orientation** — portrait photos from phones are displayed upright regardless of source
+- **QR photo sharing** — optionally press Down during the slideshow to show a QR code for a temporary local-network download link
 
 ### Music Visualizer
 Designed for listening sessions: start playing music in any app, let the screen idle, and AndroSaver takes over with a fullscreen light show that reacts to every beat.
@@ -136,6 +137,7 @@ Designed for listening sessions: start playing music in any app, let the screen 
 - **Remote control** while slideshow is running:
   - **→** — skip to next image immediately
   - **←** — go back to previous image
+  - **↓** — show or hide a QR code to download the current photo, if QR Photo Download is enabled
   - Any other key — dismiss the screensaver
 
 ### General
@@ -384,6 +386,7 @@ All sources can be enabled at the same time — images from all sources are merg
 | **Time per Image** | 5 s, 10 s, 15 s, 30 s, 1 min, 2 min, 5 min, 10 min, 15 min, 20 min, 30 min | 10 s | How long each image is displayed |
 | **Transition Speed** | 1 s, 2 s, 3 s, 4 s, 5 s | 2 s | Duration of the animation between images |
 | **Transition Effect** | Crossfade, Fade to Black, Slide Left, Slide Right, Zoom In, Zoom Out, Random | Crossfade | Animation style used between images |
+| **QR Photo Download** | On / Off | Off | Allow pressing Down to show or hide a QR code for sharing the current photo with a temporary local-network link |
 | **Ken Burns Effect** | On / Off | On | Slow pan and zoom applied to each photo |
 | **Landscape Image Behavior** | Fill/Crop, Fit/Letterbox, Original Size/Center, Stretch | Fit | Rendering for landscape and square photos |
 | **Portrait Image Behavior** | Fill/Crop, Fit/Letterbox, Original Size/Center, Stretch | Fit | Rendering for portrait photos |
@@ -452,9 +455,12 @@ If the visuals feel sluggish or fire on every bass rumble, try switching genre t
 |-----|--------|
 | **→** | Skip to next image |
 | **←** | Go back to previous image |
+| **↓ Down** | Show or hide a QR code when QR Photo Download is enabled; otherwise do nothing |
 | Any other key | Dismiss the screensaver |
 
 Manually skipping resets the auto-advance timer so the new image gets a full display duration.
+
+The optional QR code appears in the bottom-left corner and provides a temporary, unencrypted local-network link to the original photo. The phone must be able to reach the TV on the same network; Wi-Fi client isolation may prevent this. The overlay closes after the photo is sent, after two minutes, or when the screensaver closes. Press Down, OK or Back to close it, or Left or Right to close it and navigate photos. Downloaded filenames contain the photo's EXIF date, the download date and its original filename; photos without an EXIF date use `unknown`. Older offline cache entries may still use their cached filename.
 
 ### Display Overlays
 
