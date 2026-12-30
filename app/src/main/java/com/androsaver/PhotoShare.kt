@@ -1,0 +1,53 @@
+package com.androsaver
+
+import android.graphics.Bitmap
+import com.androsaver.source.ImageItem
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+
+internal object PhotoShare {
+    // Only sharing links (1drv.ms) open in the OneDrive app; this needs Files.ReadWrite.
+    suspend fun createShareLink(item: ImageItem): String = withContext(Dispatchers.IO) {
+        val openUrl = item.openUrl ?: throw IllegalStateException("Photo cannot be opened in OneDrive")
+        val request = Request.Builder().url(openUrl)
+            .post("""{"type":"view"}""".toRequestBody("application/json".toMediaType()))
+            .apply { item.headers.forEach { (key, value) -> header(key, value) } }
+            .build()
+        HttpClients.standard.newCall(request).awaitResponse().use { response ->
+            check(response.isSuccessful) { "Graph returned ${response.code}" }
+            val body = response.body?.stringLimited(256L * 1024) ?: throw IOException("Empty OneDrive link response")
+            org.json.JSONObject(body).getJSONObject("link").getString("webUrl")
+        }
+    }
+
+    /** Fetches a fresh preauthenticated download URL, which Microsoft expires after a short time. */
+    suspend fun resolveDownloadUrl(item: ImageItem): String = withContext(Dispatchers.IO) {
+        val endpoint = item.downloadUrlEndpoint
+            ?: throw IllegalStateException("Photo cannot be downloaded from OneDrive")
+        val request = Request.Builder().url(endpoint)
+            .apply { item.headers.forEach { (key, value) -> header(key, value) } }
+            .build()
+        HttpClients.standard.newCall(request).awaitResponse().use { response ->
+            check(response.isSuccessful) { "Graph returned ${response.code}" }
+            val body = response.body?.stringLimited(256L * 1024) ?: throw IOException("Empty OneDrive download response")
+            val url = org.json.JSONObject(body).optString("@microsoft.graph.downloadUrl")
+            if (url.isEmpty()) throw IOException("OneDrive did not return a download URL")
+            check(url.startsWith("https://")) { "OneDrive returned an unexpected download URL" }
+            url
+        }
+    }
+
+    fun qrBitmap(url: String): Bitmap {
+        val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 600, 600)
+        val pixels = IntArray(matrix.width * matrix.height) { i ->
+            if (matrix[i % matrix.width, i / matrix.width]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+        }
+        return Bitmap.createBitmap(pixels, matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+    }
+}

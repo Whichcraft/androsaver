@@ -40,6 +40,9 @@ object Prefs {
     const val ONEDRIVE_ACCESS_TOKEN  = "onedrive_access_token"
     const val ONEDRIVE_REFRESH_TOKEN = "onedrive_refresh_token"
     const val ONEDRIVE_AUTH_GENERATION = "onedrive_auth_generation"
+    const val ONEDRIVE_APP_LINK_ENABLED  = "onedrive_app_link_enabled"
+    const val ONEDRIVE_DOWNLOAD_QR_ENABLED = "onedrive_download_qr_enabled"
+    const val ONEDRIVE_AUTH_SCOPE = "onedrive_auth_scope"
 
     // Dropbox
     const val ENABLE_DROPBOX        = "source_dropbox"

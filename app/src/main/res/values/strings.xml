@@ -6,6 +6,13 @@
     <!-- Screensaver status -->
     <string name="loading_images">Loading images…</string>
     <string name="no_images_found">No images found in configured sources.</string>
+    <string name="share_qr_description">Photo download QR code</string>
+    <string name="share_failed">Could not share this photo. Check the network and try again.\nPress Down, OK or Back to close.</string>
+    <string name="onedrive_app_link_title">QR Open in OneDrive</string>
+    <string name="onedrive_app_link_summary">Long-press OK to show a QR code that opens the current OneDrive photo in the OneDrive app. Creates a view-only sharing link for each photo</string>
+    <string name="onedrive_download_qr_title">QR Download</string>
+    <string name="onedrive_download_qr_summary">Press Down to show a QR code that downloads the current OneDrive photo directly without signing in. The download link expires after a short time set by Microsoft</string>
+    <string name="onedrive_reauth_required">Re-authorization is required: QR Open in OneDrive changed the OneDrive permission. Tap Authorize with Microsoft to sign in again.</string>
 
     <!-- Activity titles -->
     <string name="google_drive_setup_title">Google Drive Setup</string>
@@ -58,7 +65,7 @@
     <string name="onedrive_authorize">Authorize with Microsoft</string>
     <string name="onedrive_authorized">✓ Authorized</string>
     <string name="onedrive_not_authorized">Not authorized — tap to set up</string>
-    <string name="onedrive_auth_failed">Failed to get device code. Check your Client ID and make sure Files.Read is enabled.</string>
+    <string name="onedrive_auth_failed">Failed to get device code. Check your Client ID and make sure Files.ReadWrite is enabled.</string>
 
     <!-- Dropbox setup -->
     <string name="dropbox_setup_title">Dropbox Setup</string>

@@ -291,6 +291,8 @@ class OneDriveIndexTest {
         assertEquals(listOf("new"), updated.map { it.name })
         assertEquals(IndexedPhotoCount(1, false), source.getCachedImageCount())
         assertTrue(updated.single().url.endsWith("/drives/drive/items/new/content"))
+        assertEquals("$graph/drives/drive/items/new/createLink", updated.single().openUrl)
+        assertEquals("$graph/drives/drive/items/new?\$select=id,@microsoft.graph.downloadUrl", updated.single().downloadUrlEndpoint)
         assertEquals("Bearer test-access", updated.single().headers["Authorization"])
         assertTrue(requests.any { it.contains("restart=1") })
     }

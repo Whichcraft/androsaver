@@ -17,15 +17,17 @@ class OneDriveAuthManager(private val context: Context) {
     private val client = HttpClients.standard
     private val gson = Gson()
     private var deviceAccount: AccountTransactions.Ticket? = null
+    private var deviceScope = READ_SCOPE
 
     suspend fun requestDeviceCode(): DeviceCodeResponse? = withContext(Dispatchers.IO) {
         val prefs = com.androsaver.Prefs.get(context)
         deviceAccount = OAuthAccounts.capture(prefs, "onedrive")
         val clientId = prefs.getString(Prefs.ONEDRIVE_CLIENT_ID, null) ?: return@withContext null
+        deviceScope = scopeFor(prefs.getBoolean(Prefs.ONEDRIVE_APP_LINK_ENABLED, false))
 
         val body = FormBody.Builder()
             .add("client_id", clientId)
-            .add("scope", "Files.Read offline_access")
+            .add("scope", deviceScope)
             .build()
 
         try {
@@ -77,6 +79,7 @@ class OneDriveAuthManager(private val context: Context) {
                             .putString(Prefs.ONEDRIVE_ACCESS_TOKEN, accessToken)
                             .putString(Prefs.ONEDRIVE_REFRESH_TOKEN, refreshToken)
                             .putLong(Prefs.ONEDRIVE_AUTH_GENERATION, prefs.getLong(Prefs.ONEDRIVE_AUTH_GENERATION, 0L) + 1L)
+                            .putString(Prefs.ONEDRIVE_AUTH_SCOPE, deviceScope)
                             .putString(com.androsaver.source.SourceIdentity.key("onedrive"), java.util.UUID.randomUUID().toString())
                             .apply()
                     }) return@withContext AuthResult.Error("Account changed; please sign in again")
@@ -96,17 +99,28 @@ class OneDriveAuthManager(private val context: Context) {
         }
     }
 
-    fun isAuthorized(): Boolean =
-        !com.androsaver.Prefs.get(context)
-            .getString(Prefs.ONEDRIVE_REFRESH_TOKEN, null).isNullOrEmpty()
+    fun isAuthorized(): Boolean {
+        val prefs = com.androsaver.Prefs.get(context)
+        if (prefs.getString(Prefs.ONEDRIVE_REFRESH_TOKEN, null).isNullOrEmpty()) return false
+        val required = scopeFor(prefs.getBoolean(Prefs.ONEDRIVE_APP_LINK_ENABLED, false))
+        val granted = prefs.getString(Prefs.ONEDRIVE_AUTH_SCOPE, null) ?: READ_SCOPE
+        return granted == required
+    }
 
     fun clearAuth() {
         OAuthAccounts.invalidate("onedrive") {
             com.androsaver.Prefs.get(context).edit()
                 .remove(Prefs.ONEDRIVE_ACCESS_TOKEN)
                 .remove(Prefs.ONEDRIVE_REFRESH_TOKEN)
+                .remove(Prefs.ONEDRIVE_AUTH_SCOPE)
                 .remove(com.androsaver.source.SourceIdentity.key("onedrive"))
                 .apply()
         }
+    }
+
+    companion object {
+        const val READ_SCOPE = "Files.Read offline_access"
+        const val WRITE_SCOPE = "Files.ReadWrite offline_access"
+        fun scopeFor(linkEnabled: Boolean): String = if (linkEnabled) WRITE_SCOPE else READ_SCOPE
     }
 }

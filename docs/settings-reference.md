@@ -146,6 +146,9 @@ fallback: a failed secure connection is never retried as a weaker one
 | `ONEDRIVE_FOLDER` | `onedrive_folder` (empty: drive root) |
 | `ONEDRIVE_RECURSIVE` | `onedrive_recursive` (default: `true`) |
 | `ONEDRIVE_AUTH_GENERATION` | `onedrive_auth_generation` (internal) |
+| `ONEDRIVE_APP_LINK_ENABLED` | `onedrive_app_link_enabled` (default: `false`) |
+| `ONEDRIVE_DOWNLOAD_QR_ENABLED` | `onedrive_download_qr_enabled` (default: `false`) |
+| `ONEDRIVE_AUTH_SCOPE` | `onedrive_auth_scope` (internal; re-authorization is required when the requested scope changes) |
 | `ONEDRIVE_ACCESS_TOKEN` | `onedrive_access_token` |
 | `ONEDRIVE_REFRESH_TOKEN` | `onedrive_refresh_token` |
 

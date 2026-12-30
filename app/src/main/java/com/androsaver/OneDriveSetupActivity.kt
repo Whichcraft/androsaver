@@ -41,6 +41,22 @@ class OneDriveSetupActivity : AppCompatActivity() {
             savePreference { it.putBoolean(Prefs.ONEDRIVE_RECURSIVE, checked) }
             updateIndexCount()
         }
+        binding.appLinkSwitch.setOnCheckedChangeListener { _, checked ->
+            try {
+                val prefs = Prefs.get(this)
+                val hadToken = !prefs.getString(Prefs.ONEDRIVE_REFRESH_TOKEN, null).isNullOrEmpty()
+                val granted = prefs.getString(Prefs.ONEDRIVE_AUTH_SCOPE, null) ?: OneDriveAuthManager.READ_SCOPE
+                savePreference { it.putBoolean(Prefs.ONEDRIVE_APP_LINK_ENABLED, checked) }
+                if (hadToken && granted != OneDriveAuthManager.scopeFor(checked)) {
+                    requireReauthentication()
+                }
+            } catch (_: Throwable) {
+                Toast.makeText(this, R.string.credential_storage_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+        binding.downloadQrSwitch.setOnCheckedChangeListener { _, checked ->
+            savePreference { it.putBoolean(Prefs.ONEDRIVE_DOWNLOAD_QR_ENABLED, checked) }
+        }
         binding.authorizeButton.setOnClickListener { saveAndAuthorize() }
         binding.revokeButton.setOnClickListener { revokeAuth() }
         binding.refreshIndexButton.setOnClickListener { refreshIndex() }
@@ -53,6 +69,7 @@ class OneDriveSetupActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        ensureAuthorizationScope()
         updateAuthStatus()
     }
 
@@ -67,6 +84,8 @@ class OneDriveSetupActivity : AppCompatActivity() {
             binding.clientIdEdit.setText(prefs.getString(Prefs.ONEDRIVE_CLIENT_ID, ""))
             binding.folderEdit.setText(prefs.getString(Prefs.ONEDRIVE_FOLDER, ""))
             binding.recursiveSwitch.isChecked = prefs.getBoolean(Prefs.ONEDRIVE_RECURSIVE, true)
+            binding.appLinkSwitch.isChecked = prefs.getBoolean(Prefs.ONEDRIVE_APP_LINK_ENABLED, false)
+            binding.downloadQrSwitch.isChecked = prefs.getBoolean(Prefs.ONEDRIVE_DOWNLOAD_QR_ENABLED, false)
         } catch (_: Throwable) {
             Toast.makeText(this, R.string.credential_storage_failed, Toast.LENGTH_LONG).show()
             binding.authorizeButton.isEnabled = false
@@ -117,6 +136,29 @@ class OneDriveSetupActivity : AppCompatActivity() {
         } catch (_: Throwable) {
             // Secure preferences report their own failure state.
         }
+    }
+
+    private fun ensureAuthorizationScope() {
+        try {
+            val prefs = Prefs.get(this)
+            if (prefs.getString(Prefs.ONEDRIVE_REFRESH_TOKEN, null).isNullOrEmpty()) return
+            val required = OneDriveAuthManager.scopeFor(prefs.getBoolean(Prefs.ONEDRIVE_APP_LINK_ENABLED, false))
+            val granted = prefs.getString(Prefs.ONEDRIVE_AUTH_SCOPE, null) ?: OneDriveAuthManager.READ_SCOPE
+            if (granted != required) requireReauthentication()
+        } catch (_: Throwable) {
+            // Secure preferences report their own failure state.
+        }
+    }
+
+    private fun requireReauthentication() {
+        try {
+            authManager.clearAuth()
+        } catch (_: Throwable) {
+            Toast.makeText(this, R.string.credential_storage_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        updateAuthStatus()
+        Toast.makeText(this, R.string.onedrive_reauth_required, Toast.LENGTH_LONG).show()
     }
 
     private fun revokeAuth() {
@@ -173,6 +215,8 @@ class OneDriveSetupActivity : AppCompatActivity() {
         binding.clientIdEdit.isEnabled = false
         binding.folderEdit.isEnabled = false
         binding.recursiveSwitch.isEnabled = false
+        binding.appLinkSwitch.isEnabled = false
+        binding.downloadQrSwitch.isEnabled = false
         binding.authorizeButton.isEnabled = false
         updateAuthStatus()
         binding.indexUpdateText.setText(R.string.onedrive_index_updating)
@@ -193,6 +237,8 @@ class OneDriveSetupActivity : AppCompatActivity() {
                 binding.clientIdEdit.isEnabled = true
                 binding.folderEdit.isEnabled = true
                 binding.recursiveSwitch.isEnabled = true
+                binding.appLinkSwitch.isEnabled = true
+                binding.downloadQrSwitch.isEnabled = true
                 binding.authorizeButton.isEnabled = true
                 updateAuthStatus()
                 updateIndexCount()

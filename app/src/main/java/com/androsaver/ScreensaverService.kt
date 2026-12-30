@@ -40,6 +40,7 @@ class ScreensaverService : DreamService() {
     }
 
     override fun onDreamingStopped() {
+        engine.closeShare()
         engine.pauseVisualizer()
         super.onDreamingStopped()
     }
