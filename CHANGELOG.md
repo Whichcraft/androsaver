@@ -68,6 +68,7 @@
 
 ### Changed
 
+- 2026-12-30: Increased dev publication identity to 2.25.0 (410).
 - 2026-12-30: Documentation pass: a Continuous integration section in
   `docs/architecture.md`, the format rule for all sources, the latest
   verified dev build and the CI note in `AGENTS.md`.
