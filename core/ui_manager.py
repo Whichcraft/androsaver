@@ -20,9 +20,11 @@ class HUDState:
     auto_gain: bool
     device_name: str
     preset_name: str | None
+    # Intensity level 1..10 of the current effect; None shows the raw gain.
+    intensity: int | None = None
 
 
-# Settings pane rows: effect_gain, bg_alpha, transition, overlay switch.
+# Settings pane rows: intensity, bg_alpha, transition, overlay switch.
 PANE_ITEMS = 4
 PANE_OVERLAY = 3
 
@@ -93,7 +95,7 @@ class UIManager:
             color = (255, 255, 100) if is_selected else (140, 140, 140)
             target.blit(self.font.render(label, True, color), (40, y))
 
-    def draw_pane(self, target: pygame.Surface, effect_gain: float, bg_alpha: int, cf_frames: float,
+    def draw_pane(self, target: pygame.Surface, intensity: float, bg_alpha: int, cf_frames: float,
                   show_overlay: bool | None = None) -> None:
         self._check_resize(target)
         panel_w, panel_h = 240, 30 + PANE_ITEMS * 42
@@ -107,7 +109,9 @@ class UIManager:
         title = self.font_s.render("Settings  (Tab: close)", True, (120, 120, 120))
         target.blit(title, (px + 8, py + 6))
         items = [
-            ("effect_gain", effect_gain, 2.0, f"{effect_gain:.1f}"),
+            # Whole numbers are intensity levels (1..10); a float is a raw gain.
+            ("intensity", intensity, 10, f"{intensity}/10") if isinstance(intensity, int)
+            else ("effect_gain", intensity, 2.0, f"{intensity:.1f}"),
             ("bg_alpha", bg_alpha, 255, f"{bg_alpha}"),
             ("transition", cf_frames, 90, f"{int(cf_frames)} fr"),
         ]
@@ -180,7 +184,8 @@ class UIManager:
         lines = []
         lines.append(self.font.render(title, True, (220, 220, 220)))
 
-        mode_text = f"Mode {data.mode_idx+1}: {data.name} ({data.gain:.1f})"
+        shown = f"{data.gain:.1f}" if data.intensity is None else f"{data.intensity}/10"
+        mode_text = f"Mode {data.mode_idx+1}: {data.name} ({shown})"
         if data.bg_name is not None:
             mode_text += f" + BG: {data.bg_name}"
         lines.append(self.font.render(mode_text, True, (200, 200, 100)))

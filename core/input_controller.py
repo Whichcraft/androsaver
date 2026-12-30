@@ -8,6 +8,7 @@ import settings as sett
 from core.postprocess import PostProcessChain
 from core.ui_manager import PANE_ITEMS
 from effects import MODES
+from effects.intensity import step_gain
 
 
 def handle_events(app, events, entry_script, background_modes=9):
@@ -122,14 +123,14 @@ def handle_events(app, events, entry_script, background_modes=9):
                 elif app.name == "FlowField" and hasattr(app.vis, "adjust_particles"):
                     app.vis.adjust_particles(2000)
                 else:
-                    app.effect_gain = min(2.0, round(app.effect_gain + 0.1, 1))
+                    app.effect_gain = step_gain(app.name, app.effect_gain, 1)
             elif event.key == pygame.K_DOWN:
                 if app.ui.pane_open:
                     app.ui.pane_sel = (app.ui.pane_sel + 1) % PANE_ITEMS
                 elif app.name == "FlowField" and hasattr(app.vis, "adjust_particles"):
                     app.vis.adjust_particles(-2000)
                 else:
-                    app.effect_gain = max(0.0, round(app.effect_gain - 0.1, 1))
+                    app.effect_gain = step_gain(app.name, app.effect_gain, -1)
             elif pygame.K_1 <= event.key <= pygame.K_9:
                 app._switch_mode(event.key - pygame.K_1)
 

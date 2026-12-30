@@ -5,16 +5,26 @@ from .utils import hsl
 from .base import Effect
 
 class Cube(Effect):
-    """Dual rotating wireframe cubes — each axis driven by a different band.
+    """Dual rotating wireframe cubes with orbiting satellite cubes.
 
-    Ported from the early (v1.4.2) behaviour: beats kick the rotation and a
-    spring on the scale makes the cubes bump with the music. Satellites are
-    drawn straight onto the frame (no persistent trail layer), so they never
-    leave grey residue behind.
+    The look of the first version: the cubes tumble with a lively spin, every
+    beat kicks the rotation and bumps the size, and everything leaves long
+    trailing lines. The main cubes trail through the frame's slow fade. The
+    satellites' longer trails are redrawn every frame from their recent
+    positions (corner ribbons plus a few echo cubes), so they are exact lines
+    that end cleanly; no separate trail layer exists that could keep grey
+    residue behind.
     """
 
     TIME_BASED = True
     TRAIL_ALPHA = 18
+    # Satellite trail: positions kept, and every ECHO_STEP-th one is also
+    # redrawn as a dim wireframe cube.
+    SAT_TRAIL = 44
+    ECHO_STEP = 6
+    # Rotation speed caps per axis (radians per 60 Hz frame) and size cap.
+    SPIN_CAP = (0.075, 0.085, 0.05)
+    SCALE_CAP = 1.35
 
     VERTS = np.array([
         [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
@@ -35,6 +45,8 @@ class Cube(Effect):
         self.orb_angle  = 0.0
         self.sat_rx = 0.0
         self.sat_ry = 0.0
+        self._sat_trail = []      # oldest first; each entry is (2, 8, 2) points
+        self._trail_size = None
 
     def _target_size(self):
         return getattr(self, "_canvas_size", (self.frame.width, self.frame.height))
@@ -86,58 +98,85 @@ class Cube(Effect):
 
         self.fade_hue += 0.0018 * step
 
-        # Rotation: a slow steady spin plus per-band drive. Only the rise of a
-        # beat kicks it (the live beat decays over many frames, so kicking on
-        # its level pinned the spin at the cap); damping and low caps make the
-        # kick a short bump that settles back to the calm spin.
+        # Rotation: a lively steady tumble plus per-band drive. Only the rise
+        # of a beat kicks it: the live beat decays over many frames, so
+        # kicking on its level would hold the spin at the cap. Each kick is a
+        # visible swing that the damping brings back to the steady tumble.
         motion_scale = self._profile_response()[0]
         rise = max(0.0, beat - self._prev_beat)
+        self._prev_beat = beat
         damp = 0.94 ** step
-        self.rvx = float(np.clip((self.rvx + (0.00035 + mid * 0.0008) * step + rise * 0.020) * damp, -0.03, 0.03))
-        self.rvy = float(np.clip((self.rvy + (0.00045 + bass * 0.0010) * step + rise * 0.025) * damp, -0.03, 0.03))
-        self.rvz = float(np.clip((self.rvz + (0.00015 + high * 0.0005) * step + rise * 0.010) * damp, -0.02, 0.02))
+        cap_x, cap_y, cap_z = self.SPIN_CAP
+        self.rvx = float(np.clip((self.rvx + (0.00105 + mid * 0.0030) * step + rise * 0.045) * damp, -cap_x, cap_x))
+        self.rvy = float(np.clip((self.rvy + (0.00150 + bass * 0.0036) * step + rise * 0.055) * damp, -cap_y, cap_y))
+        self.rvz = float(np.clip((self.rvz + (0.00055 + high * 0.0020) * step + rise * 0.025) * damp, -cap_z, cap_z))
         self.rx += self.rvx * step * motion_scale
         self.ry += self.rvy * step * motion_scale
         self.rz += self.rvz * step * motion_scale
 
-        # Scale spring: beats kick outward, the spring pulls back to a rest
-        # size that bass lifts slightly; the cap stops it growing too large.
-        # The live beat decays over many frames, so only its rise kicks the
-        # spring; otherwise the scale would sit at the cap.
-        self._prev_beat = beat
+        # Scale spring: a beat's rise kicks outward, the spring pulls back to
+        # a rest size that bass lifts slightly.
         rest = 1.0 + bass * 0.08
-        self.svel += rise * 0.12 + (rest - self.scale) * 0.18 * step
+        self.svel += rise * 0.16 + (rest - self.scale) * 0.18 * step
         self.svel *= 0.68 ** step
-        self.scale = max(0.5, min(1.25, self.scale + self.svel * step))
+        self.scale = max(0.5, min(self.SCALE_CAP, self.scale + self.svel * step))
         pulse = min(max(self.svel, 0.0), 1.0)
 
         R = self._Rx(self.rx) @ self._Ry(self.ry) @ self._Rz(self.rz)
+        size = surf.get_size()
 
         for base_scale, hue_off in ((self.scale, 0.0), (self.scale * 0.45, 0.5)):
             verts = (R @ (self.VERTS * base_scale).T).T
-            proj = self._fit_viewport([self._project(v) for v in verts], *surf.get_size()).astype(int).tolist()
+            proj = self._fit_viewport([self._project(v) for v in verts], *size).astype(int).tolist()
             lw = max(1, int(2 + self.svel * 4)) if base_scale > 0.4 else 1
             for ei, (a, b) in enumerate(self.EDGES):
                 h = (self.fade_hue + hue_off + ei / len(self.EDGES) * 0.4) % 1.0
                 color = hsl(h, l=0.40 + pulse * 0.25)
                 pygame.draw.line(surf, color, proj[a], proj[b], lw)
 
-        # Satellites: two cubes 180 degrees apart with their own rotation,
-        # drawn directly onto the frame above the main cubes.
+        # Satellites: two cubes 180 degrees apart with their own rotation.
         sat_scale = min(self.scale * 0.28, 0.55)
         ORB_R = 2.6
-        self.orb_angle += (0.005 + beat * 0.006) * step * motion_scale
-        self.sat_rx += 0.008 * step * motion_scale
-        self.sat_ry += 0.011 * step * motion_scale
+        self.orb_angle += (0.010 + beat * 0.012) * step * motion_scale
+        self.sat_rx += 0.014 * step * motion_scale
+        self.sat_ry += 0.020 * step * motion_scale
         Rs = self._Rx(self.sat_rx) @ self._Ry(self.sat_ry)
 
+        current = []
         for si in range(2):
             theta = self.orb_angle + si * math.pi
             ox, oy = ORB_R * math.cos(theta), ORB_R * math.sin(theta)
             verts = (Rs @ (self.VERTS * sat_scale).T).T
-            proj = self._fit_viewport(self._project_sat(verts, ox, oy, sat_scale), *surf.get_size()).astype(int).tolist()
-            h_off = si * 0.5
+            current.append(self._fit_viewport(self._project_sat(verts, ox, oy, sat_scale), *size).astype(int))
+        if self._trail_size != size:
+            # Old positions belong to another canvas size.
+            self._sat_trail = []
+            self._trail_size = size
+        self._sat_trail.append(np.array(current))
+        del self._sat_trail[:-self.SAT_TRAIL]
+
+        # Trailing lines, oldest and dimmest first so newer ones stay on top:
+        # a ribbon along each corner's path and a few echo cubes.
+        trail = self._sat_trail
+        count = len(trail)
+        for k in range(count - 1):
+            age = (count - 1 - k) / self.SAT_TRAIL       # 0 = newest
+            fade = (1.0 - age) ** 1.6
+            for si in range(2):
+                h = (self.fade_hue + si * 0.5 + age * 0.35) % 1.0
+                color = hsl(h, l=(0.05 + 0.30 * fade) * (0.8 + pulse * 0.4))
+                start, end = trail[k][si].tolist(), trail[k + 1][si].tolist()
+                for v in range(8):
+                    pygame.draw.line(surf, color, start[v], end[v], 1)
+                if (count - 1 - k) % self.ECHO_STEP == 0:
+                    echo = hsl((h + 0.08) % 1.0, l=0.04 + 0.16 * fade)
+                    for a, b in self.EDGES:
+                        pygame.draw.line(surf, echo, start[a], start[b], 1)
+
+        # The live satellites, drawn last, above their trails.
+        for si in range(2):
+            proj = current[si].tolist()
             for ei, (a, b) in enumerate(self.EDGES):
-                h = (self.fade_hue + h_off + ei / len(self.EDGES) * 0.4) % 1.0
-                color = hsl(h, l=0.38 + pulse * 0.20)
-                pygame.draw.line(surf, color, proj[a], proj[b], 1)
+                h = (self.fade_hue + si * 0.5 + ei / len(self.EDGES) * 0.4) % 1.0
+                color = hsl(h, l=0.42 + pulse * 0.22)
+                pygame.draw.line(surf, color, proj[a], proj[b], 2 if min(size) >= 1400 else 1)

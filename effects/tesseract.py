@@ -6,7 +6,7 @@ import numpy as np
 import pygame
 
 from .base import Effect
-from .utils import hsl
+from .utils import hsl, _hsl_batch
 
 
 class Tesseract(Effect):
@@ -18,9 +18,10 @@ class Tesseract(Effect):
     MAX_VERTICES = 140
     PROJECTION_DISTANCE = 4.2
     # Bounded geometry trail: frames kept, and the spacing of the echoes
-    # replayed from them (every TRAIL_STRIDE-th frame).
-    TRAIL_FRAMES = 6
-    TRAIL_STRIDE = 2
+    # replayed from them (every TRAIL_STRIDE-th frame): eight echoes that
+    # reach back about 0.4 s, plus a ribbon along the path of every vertex.
+    TRAIL_FRAMES = 24
+    TRAIL_STRIDE = 3
     # Share of half the shorter screen side the shape fills at rest.
     TARGET_EXTENT = 0.78
 
@@ -159,17 +160,36 @@ class Tesseract(Effect):
         accent = high * 0.06 + bass * 0.10
         hues = (self._hue + (near - 0.5) * 0.28) % 1.0
 
-        # Sparse echo trail: a few dim, thin, colour-shifted copies spaced
-        # apart in time, drawn first so the live wireframe stays on top.
+        # Echo trail: dim, thin, colour-shifted copies spaced apart in time,
+        # oldest first so newer lines and the live wireframe stay on top.
         self._trail_frames.append(points.copy())
         if len(self._trail_frames) > self.TRAIL_FRAMES + 1:
             self._trail_frames.pop(0)
         echoes = self._trail_frames[-1 - self.TRAIL_STRIDE::-self.TRAIL_STRIDE]
-        for age, frame in enumerate(echoes, start=1):
-            fade = 0.30 / age
-            for (start, end), hue, depth in zip(edges.tolist(), hues, near):
-                color = hsl((hue + age * 0.05) % 1.0, l=(0.30 + depth * 0.25) * fade)
-                pygame.draw.line(surf, color, frame[start], frame[end], 1)
+        count = self.TRAIL_FRAMES // self.TRAIL_STRIDE
+        edge_list = edges.tolist()
+        line = pygame.draw.line
+        for age in range(len(echoes), 0, -1):
+            frame = echoes[age - 1].tolist()
+            fade = 0.50 * (1.0 - (age - 1) / count) ** 1.5
+            colours = _hsl_batch((hues + age * 0.035) % 1.0, l=(0.26 + near * 0.26) * fade).tolist()
+            for (start, end), colour in zip(edge_list, colours):
+                line(surf, colour, frame[start], frame[end], 1)
+
+        # Vertex ribbons: the path each corner travelled, fading with age.
+        history = self._trail_frames
+        steps = len(history) - 1
+        if steps > 0:
+            w_vertex = np.clip((self._rotated[:, 3] / w_max + 1.0) * 0.5, 0.0, 1.0)
+            vertex_hues = (self._hue + 0.5 + (w_vertex - 0.5) * 0.28) % 1.0
+            previous = history[0].tolist()
+            for k in range(1, steps + 1):
+                current = history[k].tolist()
+                fade = (k / steps) ** 2
+                colours = _hsl_batch(vertex_hues, l=(0.10 + w_vertex * 0.30) * fade).tolist()
+                for a, b, colour in zip(previous, current, colours):
+                    line(surf, colour, a, b, 1)
+                previous = current
 
         thick = 2 if self._preset else 3
         for (start, end), hue, depth in zip(edges.tolist(), hues, near):

@@ -438,7 +438,16 @@ class EffectRenderRegressionTests(unittest.TestCase):
         oldest = effect._anchors[0]
         for tick in range(450):
             effect.draw(self.surface, self.waveform, self.fft, 0.0, tick)
-        self.assertGreater(effect.n_nodes, initial)
+        # Silence turns nodes over and lets the graph settle near its quiet size.
+        from effects.synapse import _QUIET_NODES, _SHRINK_MARGIN
+        # Its own signal traffic counts as a little activity, so the graph
+        # stays near, not exactly at, the quiet size and never runs away.
+        sizes = []
+        for tick in range(450, 3000):
+            effect.draw(self.surface, self.waveform, self.fft, 0.0, tick)
+            sizes.append(effect.n_nodes)
+        self.assertGreaterEqual(min(sizes), _QUIET_NODES - 1)
+        self.assertLessEqual(max(sizes), _QUIET_NODES + 25)
         self.assertFalse(any(anchor is oldest for anchor in effect._anchors))
         for ei, *_ in effect._signals:
             self.assertLess(ei, len(effect._edges))
@@ -453,13 +462,14 @@ class EffectRenderRegressionTests(unittest.TestCase):
             self.assertLessEqual(len(effect._rings), _MAX_RINGS)
             self.assertLessEqual(len(effect._sparks), _MAX_SPARKS)
         grown = effect.n_nodes
-        self.assertGreater(grown, _QUIET_NODES + 10)
+        self.assertGreater(grown, _QUIET_NODES + 40)
         self.assertLessEqual(grown, _MAX_NODES)
         self.assertTrue(effect._rings and len(effect._sparks))
         self.host.mid, self.host.treble = 0.0, 0.0
         for tick in range(60 * 40):
             effect.draw(self.surface, self.waveform, self.fft, 0.0, tick)
-        self.assertLess(effect.n_nodes, grown - 10)
+        # Quiet shrinks the network clearly, not by a few nodes.
+        self.assertLess(effect.n_nodes, grown - 30)
         self.assertGreaterEqual(effect.n_nodes, _QUIET_NODES)
         self.assertLess(effect._split, 0.01)
         self.assertEqual(len(effect._glow), effect.n_nodes)

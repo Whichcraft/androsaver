@@ -25,7 +25,7 @@ Controls:
 
 from __future__ import annotations
 
-__version__ = "3.27.0"
+__version__ = "3.28.0"
 
 import atexit
 import os
@@ -50,6 +50,7 @@ from core.audio_engine import AudioEngine
 from core.display_manager import DisplayManager
 from core.ui_manager import UIManager, HUDState, PANE_OVERLAY
 from effects import MODES, resolve_mode
+from effects.intensity import band_scale, gain_level, step_gain
 from effects.palette import ColorPalette
 from core.quality import QualityGovernor
 from core.postprocess import PostProcessChain
@@ -485,7 +486,7 @@ class VisualizerApp:
 
     def _pane_adjust(self, delta: int):
         if self.ui.pane_sel == 0:
-            self.effect_gain = min(2.0, max(0.0, round(self.effect_gain + delta * 0.1, 1)))
+            self.effect_gain = step_gain(self.name, self.effect_gain, delta)
         elif self.ui.pane_sel == 1:
             self.bg_alpha = min(255, max(0, self.bg_alpha + delta * 5))
         elif self.ui.pane_sel == 2:
@@ -543,10 +544,13 @@ class VisualizerApp:
             previous_bpm=self.frame.bpm, gain=self.effect_gain, auto_gain=self.auto_gain)
         self.beat, self.draw_beat = values.beat, values.draw_beat
         self.bpm, self.using_tap, self.is_silent = values.bpm, values.using_tap, values.is_silent
+        bands = band_scale(getattr(self, "name", ""), self.effect_gain)
         self.frame = replace(
             self.frame, width=self.display.screen.get_width(), height=self.display.screen.get_height(),
             waveform=self.waveform, fft=self.fft, beat=self.draw_beat, gain=self.effect_gain,
-            mid=values.mid, treble=values.treble, envelopes=values.envelopes,
+            # Intensity also scales the mid and treble levels, more gently
+            # than the beat (factor 1 at the effect's default level).
+            mid=values.mid * bands, treble=values.treble * bands, envelopes=values.envelopes,
             bpm=values.bpm, phase=values.phase, is_silent=values.is_silent,
             tick=self.tick, profile=self.visual_profile, fps=self.fps)
         self.palette.update(self.beat, values.mid, values.treble, self.tick)
@@ -628,7 +632,7 @@ class VisualizerApp:
             self._render_hud(ui_target)
             
         if self.ui.pane_open:
-            self.ui.draw_pane(ui_target, self.effect_gain, self.bg_alpha, self.cf_frames,
+            self.ui.draw_pane(ui_target, gain_level(getattr(self, "name", ""), self.effect_gain), self.bg_alpha, self.cf_frames,
                               getattr(self, "show_overlay", False))
             
         if self.ui.picking:
@@ -657,6 +661,7 @@ class VisualizerApp:
             using_tap=self.using_tap, auto_gain=self.auto_gain, device_name=dev_name,
             preset_name=(self.presets[self.active_preset]["name"]
                          if self.active_preset >= 0 and self.presets else None),
+            intensity=gain_level(self.name, self.effect_gain),
         ))
 
 if __name__ == "__main__":

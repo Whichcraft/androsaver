@@ -8,7 +8,8 @@ frame are re-emitted as well, so the particle count stays fixed.  The
 background stays black: only the two bodies and the particle streams glow.
 
   Bass   → emission speed and orbit speed (smoothed, moderate)
-  Treble → slight particle lightness lift
+  Beat   → both magnetars pulsate: they swell and flare, then settle
+  Treble → slight particle lightness lift, a fine shimmer on the bodies
 """
 import math
 
@@ -34,12 +35,17 @@ class Magnetar(Effect):
     _RESEED  = 0.0015  # share of particles re-emitted per frame regardless
     _SOFT    = 0.004   # field softening, in half-heights squared
     _BODY_R  = 0.16    # body sprite radius, in half-heights of the output
+    _PULSE_GROW = 0.55  # extra body size at a full pulse (share of the rest size)
+    _PULSE_MAX  = 1.0   # the pulse is clipped here, so bodies stay bounded
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self._rng = self.rng
         self._rot  = 0.0
         self._bass = 0.0
+        self._pulse = 0.0        # fast body pulse, follows the beat
+        self._pulse_prev = 0.0   # beat level of the previous frame
+        self._shimmer = 0.0      # treble flicker on the bodies
         self._trail = pygame.Surface((1, 1))
         self._scaled = pygame.Surface((1, 1))
         self._fade = pygame.Surface((1, 1), pygame.SRCALPHA)
@@ -98,17 +104,35 @@ class Magnetar(Effect):
         cx, cy = width / 2.0, height / 2.0
         return (cx - ox, cy - oy), (cx + ox, cy + oy)
 
+    def _body_scale(self, sink=False):
+        """Current size of a body relative to its rest size.
+
+        The sink answers half a beat-pulse later and a little weaker, so the
+        pair reads as one pulse travelling from the source to the sink.
+        """
+        pulse = self._pulse_prev if sink else self._pulse
+        return 1.0 + self._PULSE_GROW * pulse * (0.8 if sink else 1.0) + 0.05 * self._shimmer
+
     def _draw_contours(self, surf, mx, my, bass, high):
         """Draw the two magnetar bodies onto an otherwise untouched surface."""
         size = surf.get_size()
         if self._sprite_size != size:
             self._build_sprites(size)
-        (sx, sy), (kx, ky) = self._poles(size[0], size[1], mx, my)
-        r = self._src_sprite.get_width() // 2
-        surf.blit(self._src_sprite, (int(sx) - r, int(sy) - r),
-                  special_flags=pygame.BLEND_RGB_ADD)
-        surf.blit(self._sink_sprite, (int(kx) - r, int(ky) - r),
-                  special_flags=pygame.BLEND_RGB_ADD)
+        poles = self._poles(size[0], size[1], mx, my)
+        for sprite, (x, y), sink in ((self._src_sprite, poles[0], False),
+                                     (self._sink_sprite, poles[1], True)):
+            scale = self._body_scale(sink)
+            side = max(3, int(round(sprite.get_width() * scale)))
+            body = pygame.transform.smoothscale(sprite, (side, side)) if side != sprite.get_width() else sprite
+            pos = (int(x) - side // 2, int(y) - side // 2)
+            surf.blit(body, pos, special_flags=pygame.BLEND_RGB_ADD)
+            # A pulse also flares: a second, additive pass brightens the body.
+            flare = min(1.0, (scale - 1.0) / self._PULSE_GROW)
+            if flare > 0.04:
+                body = body.copy()
+                level = int(200 * flare)
+                body.fill((level, level, level), special_flags=pygame.BLEND_RGB_MULT)
+                surf.blit(body, pos, special_flags=pygame.BLEND_RGB_ADD)
 
     # ── Frame ────────────────────────────────────────────────────────────────
 
@@ -127,6 +151,15 @@ class Magnetar(Effect):
         level = min(1.0, max(0.0, float(beat))) if math.isfinite(beat) else 0.0
         self._bass += (level - self._bass) * 0.06
         bass = self._bass
+        # Body pulse: jumps up with the beat and falls back within a few
+        # frames, so the two dots visibly throb with the music.
+        step = self._frame_step()
+        self._pulse_prev += (self._pulse - self._pulse_prev) * (1.0 - 0.70 ** step)
+        target = min(self._PULSE_MAX, level)
+        rate = 0.55 if target > self._pulse else 0.14
+        self._pulse += (target - self._pulse) * (1.0 - (1.0 - rate) ** step)
+        treble = min(1.0, max(0.0, float(high))) if math.isfinite(high) else 0.0
+        self._shimmer += (treble * (0.5 + 0.5 * math.sin(tick * 0.9)) - self._shimmer) * 0.3
         self._rot = (self._rot + 0.0035 + bass * 0.004) % math.tau
         mx, my = math.cos(self._rot), math.sin(self._rot)
 
@@ -177,7 +210,9 @@ class Magnetar(Effect):
         prog = ds / (ds + dk)
         h_arr = (0.07 - prog * 0.47) % 1.0
         light = (0.08 + 0.42 * np.exp(-np.minimum(ds, dk) * 2.5)
-                 + 0.05 * bass + 0.03 * high)
+                 + 0.05 * bass + 0.03 * high
+                 # The stream leaving the source flares with the body pulse.
+                 + 0.16 * self._pulse * np.exp(-ds * 5.0))
         rgb = _hsl_batch(h_arr, l=light)
         colors = (rgb[:, 0].astype(np.uint32) << 16
                   | rgb[:, 1].astype(np.uint32) << 8

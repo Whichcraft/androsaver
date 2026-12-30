@@ -11,7 +11,7 @@ from effects import MODES
 # Wide tolerances account for platform rasterization while still catching
 # black frames and major geometry/palette regressions.
 BASELINE = {
-    "Yantra": (5381, 190386), "Cube": (2297, 70866),
+    "Yantra": (5381, 190386), "Cube": (2047, 75283),
     "TriFlux": (18771, 1143359), "Lissajous": (446, 37219),
     "Tunnel": (15859, 320990), "Corridor": (18938, 296785),
     "Nova": (3266, 116423), "Spiral": (13340, 189763),
@@ -19,18 +19,21 @@ BASELINE = {
     "Branches": (4578, 123481), "Butterflies": (17292, 625300),
     "FlowField": (19200, 892884), "Fireworks": (1017, 68958),
     "Aurora": (14009, 124197), "Lattice": (17787, 406107),
-    "Magnetar": (18720, 205784),
+    "Magnetar": (18057, 322668),
     "SlimeMold": (16606, 732669), "Mobius": (6025, 168840),
     "Chromatic": (3308, 108091), "Persistence": (9335, 126875),
     "Synapse": (2070, 50689), "Heartbeat": (11644, 153948),
     "Hyperbolic": (19200, 127052),
     "LiquidLight": (19200, 172183), "Cymatica": (10988, 229039),
-    "Phason": (17096, 449507), "Tesseract": (921, 43391),
+    "Phason": (17096, 449507), "Tesseract": (2654, 156805),
     "Ferrofluid": (19200, 110168),
     "ChromaWeave": (19200, 428073),
     "Horizon": (19200, 269235),
     "Caustics": (19200, 589797), "Lanterns": (19155, 184059),
     "MandalaLoom": (19200, 416576), "PrismTide": (19200, 332753),
+    "SpiralWeave": (19200, 387869), "NovaWeave": (19200, 289669),
+    "HexLoom": (19200, 352986), "MoireWeave": (19192, 207275),
+    "LotusBloom": (19200, 198174),
     "Spectrum": (3299, 210051), "Waterfall": (2592, 57384),
 }
 
