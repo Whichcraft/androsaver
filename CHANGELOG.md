@@ -68,6 +68,7 @@
 
 ### Changed
 
+- 2026-12-30: Increased dev publication identity to 2.24.0 (407).
 - 2026-12-30: New app icon, "spiral bloom": three arms of coloured dots
   growing out of a pale core, after the SpiralWeave effect, on a dark blue
   ground. It replaces the TV with a night landscape in the launcher icon, the
