@@ -1,7 +1,7 @@
 <!-- Frame/options inputs replace ambient config; effect formulas are unchanged. -->
-# psysuals — Effects Reference (3.28.0)
+# psysuals — Effects Reference (3.29.0)
 
-There are 42 registered modes. Mandelbox and Morphogenesis are removed in 3.20.0; Mycelium is removed in 3.24.0.
+There are 42 registered modes. Mandelbox and Morphogenesis are removed in 3.20.0; Mycelium is removed in 3.24.0. Spiral is replaced by SpiralWeave in 3.29.0.
 
 All effects consume the same shared audio signals. They differ only in how they interpret those signals visually.
 
@@ -60,10 +60,10 @@ and the selection persists. Profiles control motion, light accents and Lattice
 density separately from internal render resolution. Auto guesses from output
 width; explicit Laptop/TV overrides work at any resolution.
 
-Twenty-six effects (Cube, TriFlux, Lissajous, Tunnel, Corridor, Plasma, Lattice, Mobius,
+Twenty-seven effects (Cube, TriFlux, Lissajous, Tunnel, Corridor, Plasma, Lattice, Mobius,
 Chromatic, Persistence, Synapse, Hyperbolic, Cymatica, Phason, Ferrofluid,
 ChromaWeave, Horizon, Caustics, Lanterns, MandalaLoom, PrismTide, SpiralWeave,
-NovaWeave, HexLoom, MoireWeave and LotusBloom) use `frame.dt` (seconds, default 1/60) for motion,
+NovaWeave, HexLoom, MoireWeave, LotusBloom and BranchesWeave) use `frame.dt` (seconds, default 1/60) for motion,
 exponential audio smoothing and trail decay. Brightness follows faster audio
 accents while cameras and geometry follow a slower envelope. Frames longer than
 0.1 seconds are capped to avoid jumps after a pause. Other effects retain their
@@ -86,36 +86,36 @@ for Waterfall); the number keys directly select only modes 1–9.
 | 5 | `5` | Tunnel | First-person ride through a curving neon tube |
 | 6 | `6` | Corridor | Solid neon corridor ride with ribs, light bars and beat pulses |
 | 7 | `7` | Nova | Waveform kaleidoscope with layered symmetry |
-| 8 | `8` | Spiral | Multi-arm helix vortex with cross-ring links |
-| 9 | `9` | Bubbles | Rising translucent bubbles with global pulse swells |
-| 10 | `←` / `→` | Plasma | Full-screen sine-interference plasma |
-| 11 | `←` / `→` | Branches | Fractal lightning tree with audio-jittered angles |
-| 12 | `←` / `→` | Butterflies | Emergent butterflies that form audio-reactive dancing pairs |
-| 13 | `←` / `→` | FlowField | About 25 000 particles (half in low-spec) surfing a shifting vector field |
-| 14 | `←` / `→` | Fireworks | Feedback zooming tunnel with fireworks |
-| 15 | `←` / `→` | Aurora | Parallel Northern Lights ribbons with additive glow |
-| 16 | `←` / `→` | Lattice | Crystal grid with zoom feedback and peak-normalization |
-| 17 | `←` / `→` | Magnetar | Magnetic-dipole particle field with equatorial shockwaves |
-| 18 | `←` / `→` | SlimeMold | Physarum trail simulation with self-organising veins |
-| 19 | `←` / `→` | Mobius | Solid shaded Möbius ribbon standing upright, spinning in the screen plane |
-| 20 | `←` / `→` | Chromatic | Raindrop ripples with clean spectral rims |
-| 21 | `←` / `→` | Persistence | Long-trail polygon moiré mandala |
-| 22 | `←` / `→` | Synapse | Neural graph that grows with the music, with rings, sparks and beat fringes |
-| 23 | `←` / `→` | Heartbeat | Centre-out shockwave rings morphing circle to polygon |
-| 24 | `←` / `→` | Hyperbolic | Stereographic tiling on a rotating 3-D sphere |
-| 25 | `←` / `→` | LiquidLight | Audio-injected fluorescent fluid |
-| 26 | `←` / `→` | Cymatica | Chladni-like nodal plates with glowing sand |
-| 27 | `←` / `→` | Phason | Quasiperiodic interference bloom with 5–11 waves |
-| 28 | `←` / `→` | Tesseract | Rotating 4-D crystal projections |
-| 29 | `←` / `→` | Ferrofluid | Metallic magnetic droplets |
-| 30 | `←` / `→` | ChromaWeave | Iridescent eightfold ribbons and breathing neon petals |
-| 31 | `←` / `→` | Horizon | Spectrum landscape of solid ridges rolling toward a sun |
-| 32 | `←` / `→` | Caustics | Light net on a pool floor, cast through moving water |
-| 33 | `←` / `→` | Lanterns | Paper lanterns rising over a dark lake |
-| 34 | `←` / `→` | MandalaLoom | Tunnel of woven rings travelling towards the viewer |
-| 35 | `←` / `→` | PrismTide | Caustic light on a slow sea, split into red, green and blue seams |
-| 36 | `←` / `→` | SpiralWeave | Woven vortex of rainbow spiral arms flying towards the viewer |
-| 37 | `←` / `→` | NovaWeave | Sevenfold kaleidoscope of woven, music-shaped rings and stars |
+| 8 | `8` | NovaWeave | Sevenfold kaleidoscope of woven, music-shaped rings and stars |
+| 9 | `9` | SpiralWeave | Woven vortex of rainbow spiral arms flying towards the viewer |
+| 10 | `←` / `→` | Bubbles | Rising translucent bubbles with global pulse swells |
+| 11 | `←` / `→` | Plasma | Full-screen sine-interference plasma |
+| 12 | `←` / `→` | Branches | Fractal lightning tree with audio-jittered angles |
+| 13 | `←` / `→` | BranchesWeave | Woven fractal tree: seven trunks forking six times into a lattice of arches |
+| 14 | `←` / `→` | Butterflies | Emergent butterflies that form audio-reactive dancing pairs |
+| 15 | `←` / `→` | FlowField | About 25 000 particles (half in low-spec) surfing a shifting vector field |
+| 16 | `←` / `→` | Fireworks | Feedback zooming tunnel with fireworks |
+| 17 | `←` / `→` | Aurora | Parallel Northern Lights ribbons with additive glow |
+| 18 | `←` / `→` | Lattice | Crystal grid with zoom feedback and peak-normalization |
+| 19 | `←` / `→` | Magnetar | Magnetic-dipole particle field with equatorial shockwaves |
+| 20 | `←` / `→` | SlimeMold | Physarum trail simulation with self-organising veins |
+| 21 | `←` / `→` | Mobius | Solid shaded Möbius ribbon standing upright, spinning in the screen plane |
+| 22 | `←` / `→` | Chromatic | Raindrop ripples with clean spectral rims |
+| 23 | `←` / `→` | Persistence | Long-trail polygon moiré mandala |
+| 24 | `←` / `→` | Synapse | Neural graph that grows with the music, with rings, sparks and beat fringes |
+| 25 | `←` / `→` | Heartbeat | Centre-out shockwave rings morphing circle to polygon |
+| 26 | `←` / `→` | Hyperbolic | Stereographic tiling on a rotating 3-D sphere |
+| 27 | `←` / `→` | LiquidLight | Audio-injected fluorescent fluid |
+| 28 | `←` / `→` | Cymatica | Chladni-like nodal plates with glowing sand |
+| 29 | `←` / `→` | Phason | Quasiperiodic interference bloom with 5–11 waves |
+| 30 | `←` / `→` | Tesseract | Rotating 4-D crystal projections |
+| 31 | `←` / `→` | Ferrofluid | Metallic magnetic droplets |
+| 32 | `←` / `→` | ChromaWeave | Iridescent eightfold ribbons and breathing neon petals |
+| 33 | `←` / `→` | Horizon | Spectrum landscape of solid ridges rolling toward a sun |
+| 34 | `←` / `→` | Caustics | Light net on a pool floor, cast through moving water |
+| 35 | `←` / `→` | Lanterns | Paper lanterns rising over a dark lake |
+| 36 | `←` / `→` | MandalaLoom | Tunnel of woven rings travelling towards the viewer |
+| 37 | `←` / `→` | PrismTide | Caustic light on a slow sea, split into red, green and blue seams |
 | 38 | `←` / `→` | HexLoom | Endless honeycomb of woven rosettes |
 | 39 | `←` / `→` | MoireWeave | Two ring systems interlacing into moire fringes |
 | 40 | `←` / `→` | LotusBloom | Mandala of layered glass petals that opens with the music |
@@ -137,7 +137,7 @@ Concentric polygon rings rotate in alternating directions around a bright centra
 
 Two nested wireframe cubes rotate in 3-D while a pair of small satellite cubes orbit around them.
 
-- Audio: the cubes tumble at a lively steady pace; each beat's rise kicks the rotation into a visible swing and springs the cubes outward (scale capped at 1.35) before they settle back; bass slightly raises the resting size, mids and treble drive the X and Z spin, and the bump brightens and thickens the edges. Beats also speed up the satellite orbit. All projected geometry fits inside the viewport.
+- Audio: the cubes tumble at a calm steady pace (3.29: about a quarter slower than 3.28, with beat kicks about a third softer); each beat's rise kicks the rotation into a visible swing (spin capped at 0.055/0.06/0.035 per frame) and springs the cubes outward (scale capped at 1.25) before they settle back; bass slightly raises the resting size, mids and treble drive the X and Z spin, and the bump brightens and thickens the edges. Beats also speed up the satellite orbit. All projected geometry fits inside the viewport.
 - Trails: as in the first version, everything leaves long trailing lines. The main cubes trail through the frame's slow fade. Each satellite additionally draws a ribbon along the path of every corner and a few dim echo cubes, reaching back 44 frames. These are redrawn every frame from stored positions, so they are exact lines that end cleanly: there is no separate trail layer that could keep grey residue.
 - Visual notes: the main app uses the CPU implementation.
 
@@ -145,7 +145,7 @@ Two nested wireframe cubes rotate in 3-D while a pair of small satellite cubes o
 
 An equilateral triangle wall fills the screen with rainbow wireframe tiles. Selected tiles rise into the foreground, spin inside a screen margin, and spring back into place.
 
-- Audio: rising beats activate one foreground tile with a minimum interval; MID_ENERGY scales background sweep speeds and adds to active-tile scale/brightness; TREBLE_ENERGY accelerates active-tile spin rates and shimmers outline widths.
+- Audio: rising beats activate one foreground tile with a minimum interval; MID_ENERGY scales background sweep speeds and adds to active-tile scale/brightness; TREBLE_ENERGY shimmers outline widths. The large active tiles turn with the music (3.29): 0.005 per frame when it is quiet, up to 0.042 with bass, mids and treble, and every beat rise adds a kick (capped at 0.06).
 - Visual notes: triangle outlines are antialiased at all widths; motion/lifetimes use elapsed time, active tiles survive resizing, and two independent sweep bands cross the wall.
 
 ## 4. Lissajous
@@ -177,35 +177,85 @@ Waveform data is mirrored into a sevenfold kaleidoscope across four independentl
 - Audio: layers are driven by beat, MID_ENERGY, and TREBLE_ENERGY; MID_ENERGY scales layer rotation velocities and outer/inner shapes; TREBLE_ENERGY drives outer-ring radial triangle jitters and waveform line thicknesses.
 - Visual notes: this mode is more waveform-shaped than FFT-shaped, so it shows snare and melodic contours clearly.
 
-## 8. Spiral
+## 8. NovaWeave
 
-Six luminous arms sweep toward the viewer as a helix, with cross-ring links tying the structure together into a rotating neon vortex.
+Nova rebuilt on the ChromaWeave field engine: a sevenfold kaleidoscope. Four
+concentric rings spin in alternating directions, each mirrored seven times
+around the centre, bent into a waveform and wrapped in fine woven filaments.
+Two seven-pointed star outlines turn against each other between the rings,
+and a dim woven web in the same symmetry fills the rest of the frame.
 
-- Audio: low FFT energy and beat impulses drive helix travel speed; FFT bins sampled along the depth of each arm shape its radius; beat impulses drive spring expansion and the nearest-point flare. Spiral does not apply separate MID_ENERGY or TREBLE_ENERGY geometry layers.
-- Visual notes: colour drift is more aggressive than most modes, which keeps long sessions from feeling static. Trails fade faster than the default so the arms stay crisp, and the periodic cross-ring points are drawn as larger bubbles.
+- Audio: every ring's waveform height follows its own band (bass, mids,
+  treble, and their mean for the outer ring); each beat rise throws all rings
+  outward on springs that snap back, the inner ring first and the outer ones
+  a moment later; mids speed up the spin; treble brightens the stars and
+  sparkles on the rings.
+- Silence: the rings keep turning with low waveforms.
+- Rendering: shared field engine with the 1280x720 GL budget on large
+  screens. The rings are shaped by synthetic waves, not by the audio
+  waveform itself: the field engine passes only numbers to the shader.
+- Selection: `--mode 7`, or `←` / `→`. The original Nova stays at mode 6.
 
-## 9. Bubbles
+## 9. SpiralWeave
+
+Spiral rebuilt on the ChromaWeave field engine: a woven vortex flying towards
+the viewer. The frame is read in log-polar coordinates, so the arms are true
+logarithmic spirals that keep their shape while they stream outward. Three
+layers of arms (six, six and three) wind in opposite directions and cross
+over each other. Every arm carries threads and cross rings at regular depths,
+has its own colour of the rainbow, and is separated from its neighbours by a
+thin dark gap.
+
+- Audio: bass speeds up the travel; each beat rise throws the whole vortex
+  outward on a spring (bounded at 1.3 times its size) and launches a bright
+  ring from the centre; mids wind the arms tighter; treble adds white-cyan
+  sparkle on the threads.
+- Silence: the arms keep streaming at the base speed.
+- Rendering: shared field engine, as MandalaLoom, with the same 1280x720 GL
+  budget on large screens; the travel phase wraps seamlessly.
+- Selection: `--mode 8`, or `←` / `→`. It replaces the original Spiral, which was removed in 3.29.0.
+
+## 10. Bubbles
 
 Hundreds of glowing translucent bubbles drift upward with layered halos, reflective highlights, and beat-synchronised global swelling.
 
 - Audio: beat (bass) drives basic bubble scale pulsing, sizes, and mega-bubbles; MID_ENERGY speeds up ascent rates; TREBLE_ENERGY triggers additional bubble spawns and adds horizontal coordinate jitter (wobbles).
 - Visual notes: strong beats can trigger exaggerated bloom and larger bubble events, making kicks feel like pressure waves.
 
-## 10. Plasma
+## 11. Plasma
 
 Seven sine-wave fields interfere into a full-screen psychedelic texture. When running with `--gl`, this effect uses a GLSL fragment shader for per-pixel hardware acceleration.
 
 - Audio: smoothed audio changes slow phase travel, restrained density/warp and colour; brighter beat accents do not abruptly deform the field. CPU and GL use the same restrained time progression.
 - Visual notes: the field combines a bounded domain warp with seven-wave quasiperiodic interference. This is the primary effect that takes advantage of the ModernGL path; a reduced-resolution CPU fallback is automatically used if GL is not available.
 
-## 11. Branches
+## 12. Branches
 
 A recursive lightning tree radiates from the screen centre with multiple branching levels and short trunk stubs, so the structure explodes outward immediately.
 
 - Audio: beat (bass) drives trunk scale and extra arm counts; MID_ENERGY subtly drives branch sway angles and spreads; TREBLE_ENERGY adds modest high-frequency lightning jitter and small branch length decay ratios.
 - Visual notes: the tree rotates slowly as a whole. Mid and treble reactivity is deliberately moderate so the structure stays readable even at high energy levels.
 
-## 12. Butterflies
+## 13. BranchesWeave
+
+Branches rebuilt on the ChromaWeave field engine: a woven fractal tree that
+grows from the centre. Seven trunks leave the centre and each forks six
+times. The shader folds the plane at every fork instead of drawing segments,
+so one pass through six levels shades the whole tree. Every branch is a pair
+of threads twisted around each other, one passing over the other, and where
+neighbouring forks meet they close into arches, so the tree reads as one
+woven lattice.
+
+- Audio: bass lengthens the trunks, so the whole tree breathes outward; each
+  beat rise flashes the threads and sends a bright pulse from the centre to
+  the tips; mids open the forks wider and speed up the twist; treble makes
+  the fork nodes sparkle.
+- Silence: the tree keeps turning slowly and the twist keeps travelling.
+- Rendering: shared field engine, as MandalaLoom, with the same 1280x720 GL
+  budget on large screens; the twist phase wraps seamlessly.
+- Selection: `--mode 12`, or `←` / `→`. The original Branches stays at mode 11.
+
+## 14. Butterflies
 
 Butterflies emerge from cocoon motes within the visible screen area. The bounded
 flock forms nearby, compatible pairs; partners orbit and mirror one another's
@@ -216,14 +266,14 @@ for repeatable runs.
 - Audio: emergence is age-based; bass accelerates free flight, mids affect flight speed and paired orbit motion, treble controls wing shimmer and breakup probability, and beat pulses affect flight and wing cadence.
 - Visual notes: new cocoons start inside a screen margin and emerge after 19 updates. Body size follows the internal canvas, and paired orbits remain within its bounds. Trails are managed on a persistent reduced-resolution internal surface and scaled into the destination each frame. Pair matching uses a bounded nearest-neighbour search; resize-safe surfaces and idempotent cleanup preserve the normal CPU/Pygame effect contract.
 
-## 13. FlowField
+## 15. FlowField
 
 About 25 000 particles surf a continuously changing multi-layer vector field and paint the path they take directly into a persistent trail surface. The trail is rendered at about 640x360 on every display (lower if the quality governor steps in) and the particle count follows that internal size, so laptops, 1440p screens and 4K TVs get the same look and roughly the 1080p cost; `↑` / `↓` adjust the count between 8 000 (4 000 in low-spec) and 40 000.
 
 - Audio: beat (bass) drives particle speeds and field angle scales; MID_ENERGY accelerates field evolution; TREBLE_ENERGY triggers a vectorized center-outward push on particle positions during transients.
 - Visual notes: particles wrap cleanly across the full viewport, so the flow reaches the screen edges without a dark border.
 
-## 14. Fireworks
+## 16. Fireworks
 
 The previous frame is zoomed and darkened into a tunnel while fireworks launch upward and explode into glowing embers. A small semi-Lagrangian velocity field advects the feedback trail into smoke-like curls without changing the rocket or ember population caps.
 
@@ -231,14 +281,14 @@ The previous frame is zoomed and darkened into a tunnel while fireworks launch u
 - Visual notes: auto-launch timing is also tied to `frame.gain`, so quieter gain settings create more background rockets between beats. Beat bursts trigger on rising edges, while rocket and ember populations remain explicitly capped.
 - Performance: trail advection is one fixed, clamped step on the existing reduced-resolution surface, keeping the CPU path within the normal frame budget without per-particle field allocations. Feedback remains on the CPU, avoiding GPU readback stalls during GL composition; rocket/ember coordinates and the feedback trail survive resizing.
 
-## 15. Aurora
+## 17. Aurora
 
 Five translucent ribbon curtains sweep across the screen as thick parallel bands with additive overlap, bright edge lines, and a cyan-to-violet bias.
 
 - Audio: beat (bass) controls ribbon amplitude and flash triggers; MID_ENERGY drives ribbon thickness and hue shifts; TREBLE_ENERGY drives curtain shimmer phase velocities.
 - Visual notes: the effect uses harmonic ribbon stacks rather than particles, so it feels broad and atmospheric.
 
-## 16. Lattice
+## 18. Lattice
 
 A crystal grid of nodes and beams maps columns across FFT bins and normalizes
 column peaks for balanced activity. Columns are assigned centre-out, so the low
@@ -251,14 +301,14 @@ bounded shockwave reveal the grid without changing its Euclidean spacing.
 - Audio: column activity is peak-normalized; beat drives shockwave expansion and subtle whole-grid scaling; MID_ENERGY drives feedback zoom, hue speed, column brightness, and shockwave speed; TREBLE_ENERGY shimmers node size, core brightness, beam width, and grid scale.
 - Visual notes: nodes retain Euclidean grid spacing at all energy levels. Node hue has a radial offset, keeping the centre cooler while corners drift more violet. Lattice no longer exposes the Hyperbolic effect's warp parameter, so switches between those modes clear the previous image.
 
-## 17. Magnetar
+## 19. Magnetar
 
 Two compact magnetars orbit the centre on a black sky. The warm one is a source that spews particles; they ride the field lines of the pair and are swallowed by the cool, ringed sink, then re-emitted, so the particle count stays fixed.
 
 - Audio: smoothed bass speeds up the emission and the orbit. Both magnetars pulsate with the beat: they swell by up to about half their size and flare, the source first and the sink a moment later and a little weaker, then settle within a few frames; the particle stream next to the source flares with them. Treble lifts the particle lightness slightly and adds a fine shimmer to the bodies.
 - Visual notes: particles are rendered at reduced resolution for performance, the bodies at output resolution. The background stays black; only the two bodies and the particle streams glow. Particle density scales higher on large displays so the streams do not thin out on TVs.
 
-## 18. SlimeMold
+## 20. SlimeMold
 
 A Physarum-inspired multi-agent simulation: thousands of agents deposit chemical trail, sense three directions, and steer toward the strongest signal. The self-organising vein network pulses and reforms in real time.
 
@@ -267,28 +317,28 @@ A Physarum-inspired multi-agent simulation: thousands of agents deposit chemical
 
 - TV detail: at least 85% of native width and height is retained under lower quality tiers. Resizing resamples the floating-point chemical trail and rescales agents without resetting the network.
 
-## 19. Mobius
+## 21. Mobius
 
 A solid, shaded Möbius ribbon with perspective projection. The surface is drawn as depth-sorted filled bands with a bright rim along its single edge, so the near side hides the far side and no lines cross.
 
 - Audio: bass, mid and treble raise the spin speed; bass also speeds the wobble and widens the twist; mid drives the hue drift and the rocking fourth-coordinate rotation; beat triggers the shiver, a flare of the ribbon and rim.
 - Visual notes: the strip stands upright in the plane of the screen and spins in that plane with a small wobble, so it never turns edge-on. The colour field is continuous across the seam of the strip, and the whole strip is fitted inside the frame margin.
 
-## 20. Chromatic
+## 22. Chromatic
 
 Raindrop ripples whose rims split into a clean spectral band. Every ripple is one gently wobbling outline drawn as six contiguous strokes from red to violet that share the same shape, followed by a fainter ripple inside it.
 
 - Audio: bass controls expansion speed and drop strength; mid drifts the hue and feeds the automatic idle drops; treble widens the spectral band; beat rising edges spawn new drops.
 - Visual notes: at most five drops coexist. Each new drop lands as far as possible from the live ripples, so rims only cross once they have grown. The wake behind a rim is short and fades fully to black.
 
-## 21. Persistence
+## 23. Persistence
 
 Multiple nested polygons rotate in 3D space on non-coplanar X, Y, and Z axes at different speeds. The geometric figures target roughly 80% of the render height. Projected through a perspective camera with depth-based thickness and brightness shading, their counter-rotating ghost images accumulate under long persistence to form 3D holographic moiré mandalas.
 
 - Audio: slow audio envelopes gently adjust rigid X/Y/Z rotation; five shapes stay present at fixed relative sizes; quick bass and treble accents brighten their edges. Beats can reverse one rotation axis at most every two seconds, easing through the direction change; audio also drives bounded speed and colour offsets.
 - Visual notes: lines closer to the camera are drawn thicker and brighter, creating realistic 3D depth cueing as the polygons spin in perspective. Rigid 3-D rotation preserves each solid without fourth-coordinate deformation.
 
-## 22. Synapse
+## 24. Synapse
 
 An evolving neural graph fades its oldest point over one second and grows a new point near an active parent roughly every three seconds while its nodes wander around loose anchors. The network breathes with the music: its size aims at a target that follows the energy of the track, from 48 points in silence to 150 in busy passages. Below the target it sprouts new dots from recently fired nodes, the faster the more are missing (up to six per second); each arrives with a flash, a small ring at its parent and a bright tendril reaching out from it. Above the target the oldest dots fade and retire about twice per second until the network fits the music again. Each point is rewired to nearby neighbours as the topology changes. Signals travel visibly along edges as glowing pulses; arriving signals fire destination nodes which cascade further. Beat triggers multi-node cascades.
 
@@ -296,49 +346,49 @@ An evolving neural graph fades its oldest point over one second and grows a new 
 - Overlays: firing nodes send out rings, arriving signals burst into sparks, and signals shift colour as they travel. Rings and sparks are capped.
 - Visual notes: the live signal pool is capped, node fan-out is sampled, and topology changes preserve signals on surviving edges and discard stale edge references, keeping the effect stable while the graph remains alive.
 
-## 23. Heartbeat
+## 25. Heartbeat
 
 Rhythmic pressure waves expand from the screen centre. Each beat spawns concentric rings whose outline morphs between a circle (gentle bass) and a polygon (heavy bass). Multiple overlapping rings create moiré interference patterns.
 
 - Audio: bass drives wave speed and polygon morphing (low bass = circle, high bass = triangle); mid modulates propagation speed and hue drift; treble adds shimmer; beat spawns new ring(s).
 - Visual notes: strong beats produce polygonal shockwaves; gentle beats produce soft circular ripples. Heartbeat draws only its rings and their glow, leaving the background to composition. Standing-wave patterns belong to Cymatica.
 
-## 24. Hyperbolic
+## 26. Hyperbolic
 
 Connected pentagon and hexagon tiles form the dual of a subdivided icosahedron. The sphere rotates in true 3-D before perspective projection, over a faint shaded body. Each segment independently rises, tilts around an edge and sinks into the surface; shaded side walls and moving neon colour waves reveal the depth.
 
 - Audio: smoothed mids accelerate rotation and travelling displacement waves. Bass hits quickly lift and hinge selected segments and brighten their faces; sustained bass keeps a slower swell beneath the pulse. Treble adds stronger edge accents. Segment heights remain bounded and ease back after hits; the assembled mesh fits the viewport even under sustained loud input.
 - Visual notes: topology is cached and adjacent cells share their edges. Back faces are hidden and polygons crossing the perspective horizon are clipped before drawing.
 
-## 25. LiquidLight
+## 27. LiquidLight
 
 Three fluorescent dye channels are advected through a bounded low-resolution velocity field, producing coherent liquid-light curls and fine tendrils. The field is smoothly scaled into the destination surface.
 
 - Audio: bass injects paired counter-rotating vortices; MID_ENERGY steers the main injection orbit and adds warm dye; TREBLE_ENERGY adds restrained high-frequency wisps; silence retains gentle circulation.
 - Visual notes: semi-Lagrangian advection uses fixed substeps and reusable scratch arrays, with explicit velocity and density caps. Dye density is tone-mapped with a soft curve that peaks at 70 % brightness, so dense regions glow instead of clipping to full colour.
 
-## 26. Cymatica
+## 28. Cymatica
 
 Analytic Chladni-like mode pairs create glowing nodal lines on a morphing virtual plate. A bounded sand layer drifts toward quiet regions, making the geometry appear to crystallize directly from the audio.
 
 - Audio: six FFT regions contribute slowly smoothed mode weights, while smoothed treble adjusts line contrast and colour. Sand descends the actual plate amplitude gradient independently of display resolution.
 - Visual notes: the mode set is curated and evaluated on a cached low-resolution grid, with no runtime eigensolver and safe handling for empty FFT input.
 
-## 27. Phason
+## 29. Phason
 
 Seven slowly animated plane waves interfere into a quasiperiodic star field. Slow phase shifts rearrange bright constellations without simply translating the image, producing a crystalline bloom.
 
 - Audio: slow envelopes control bounded phase speed, a small pulse and gentle colour shifts. Wave count remains fixed to prevent abrupt geometry switches.
 - Visual notes: coordinate and phase arrays are cached, wave count stays at seven, and the field is rendered at reduced resolution before scaling.
 
-## 28. Tesseract
+## 30. Tesseract
 
 A curated tesseract, 24-cell, and deliberately thinned 600-cell-like vertex cloud rotate in two four-dimensional planes before stereographic projection into the display. Bounded edge echoes make the structure turn inside out.
 
 - Audio: bass pulses fourth-coordinate perspective and advances presets on rising edges; bass, MID_ENERGY, and TREBLE_ENERGY independently accelerate rotation in the XW and YZ planes; treble also colors vertices by fourth-coordinate depth.
 - Visual notes: vertex and edge sets are explicit and capped, near-projection singularities are clipped, and no general polytope generator is used. Every shape is zoomed to fill about 80–90 % of half the shorter screen side, with beat pulses on top and a viewport fit for peaks. Edges are depth-cued by their fourth coordinate: far edges are dim, thin and blue-shifted, near edges bright and thick, drawn back to front. The frame is cleared every frame; the trail is redrawn from stored positions instead of a smear: eight dim, colour-shifted echoes of the wireframe reaching back 24 frames, and a ribbon along the path each vertex travelled. A preset change starts a fresh trail.
 
-## 29. Ferrofluid
+## 31. Ferrofluid
 
 A connected magnetic liquid surface supports a triangular lattice of sharp peaks. Analytic surface normals, soft lighting and specular reflections reveal metallic crowns around slowly moving poles.
 
@@ -346,7 +396,7 @@ A connected magnetic liquid surface supports a triangular lattice of sharp peaks
 - Visual notes: CPU and optional fullscreen GL paths use the same Gaussian liquid envelope, magnetic peak lattice and lighting model, with no beat inversion.
 
 
-## 30. ChromaWeave
+## 32. ChromaWeave
 
 An eightfold kaleidoscope of woven iridescent ribbons and nested petals. Three
 warped interference layers slide through one another around a dark central
@@ -364,9 +414,9 @@ bodies meet cyan, green and gold seams; small sparkles accent crossings.
   reduce this further. The GL shader draws at most 1920x1080 pixels (less
   when the quality governor steps down) and is upscaled with linear
   filtering on larger screens. TV strengthens light accents.
-- Selection: `--mode 29`, or `←` / `→`.
+- Selection: `--mode 31`, or `←` / `→`.
 
-## 31. Horizon
+## 33. Horizon
 
 A landscape built from the music. Rows of solid mountain ridges scroll toward
 the camera, painted far to near so each ridge hides the ones behind it. A flat
@@ -383,9 +433,9 @@ a sky of stars.
 - Rendering: CPU effect; every frame is fully repainted, so there are no
   trails. 27 ridge rows are drawn from a fixed buffer of 28 rows with 46
   points each.
-- Selection: `--mode 30`, or `←` / `→`.
+- Selection: `--mode 32`, or `←` / `→`.
 
-## 32. Caustics
+## 34. Caustics
 
 Light on the floor of a pool. A water surface of travelling waves focuses
 sunlight onto pale sand as a shifting net of bright lines; the brightness
@@ -398,9 +448,9 @@ follows how strongly the surface focuses the light at each point.
 - Silence: the waves keep travelling slowly.
 - Rendering: CPU effect on a grid at most 256 cells wide, smoothly scaled to
   the output; every frame is fully repainted.
-- Selection: `--mode 31`, or `←` / `→`.
+- Selection: `--mode 33`, or `←` / `→`.
 
-## 33. Lanterns
+## 35. Lanterns
 
 Paper lanterns rise from a dark lake into a starry night. Each glows, sways
 in the wind and is mirrored in the water as a shimmering column of light;
@@ -413,9 +463,9 @@ near lanterns are large and bright, far ones small points near the horizon.
 - Silence: a gentle stream of lanterns keeps rising.
 - Rendering: CPU effect; at most 42 lanterns and 160 sparks, glow sprites
   cached per size; every frame is fully repainted.
-- Selection: `--mode 32`, or `←` / `→`.
+- Selection: `--mode 34`, or `←` / `→`.
 
-## 34. MandalaLoom
+## 36. MandalaLoom
 
 A slow tunnel of woven rings. ChromaWeave's weave is mapped onto log-polar
 depth, so it becomes concentric bands with sixfold symmetry that travel
@@ -431,9 +481,9 @@ separates them. Colour runs from deep indigo at the core to gold at the rim.
   ChromaWeave: a full-frame GL shader, or a parallel row-tiled NumPy fallback
   of at most 512x288 samples smoothly scaled to the output. The GL shader is
   capped at 1920x1080 pixels and upscaled, as ChromaWeave.
-- Selection: `--mode 33`, or `←` / `→`.
+- Selection: `--mode 35`, or `←` / `→`.
 
-## 35. PrismTide
+## 37. PrismTide
 
 Caustic light on a slow sea. Three domain-warped wave fields, one per colour
 channel and slightly offset, drift sideways across the frame, so the thin
@@ -447,45 +497,7 @@ to ChromaWeave's mandala.
   meet.
 - Silence: the sea keeps drifting at the base speed with a narrow split.
 - Rendering: shared field engine, as MandalaLoom; the drift wraps seamlessly.
-- Selection: `--mode 34`, or `←` / `→`.
-
-## 36. SpiralWeave
-
-Spiral rebuilt on the ChromaWeave field engine: a woven vortex flying towards
-the viewer. The frame is read in log-polar coordinates, so the arms are true
-logarithmic spirals that keep their shape while they stream outward. Three
-layers of arms (six, six and three) wind in opposite directions and cross
-over each other. Every arm carries threads and cross rings at regular depths,
-has its own colour of the rainbow, and is separated from its neighbours by a
-thin dark gap.
-
-- Audio: bass speeds up the travel; each beat rise throws the whole vortex
-  outward on a spring (bounded at 1.3 times its size) and launches a bright
-  ring from the centre; mids wind the arms tighter; treble adds white-cyan
-  sparkle on the threads.
-- Silence: the arms keep streaming at the base speed.
-- Rendering: shared field engine, as MandalaLoom, with the same 1280x720 GL
-  budget on large screens; the travel phase wraps seamlessly.
-- Selection: `--mode 35`, or `←` / `→`. The original Spiral stays at mode 8.
-
-## 37. NovaWeave
-
-Nova rebuilt on the ChromaWeave field engine: a sevenfold kaleidoscope. Four
-concentric rings spin in alternating directions, each mirrored seven times
-around the centre, bent into a waveform and wrapped in fine woven filaments.
-Two seven-pointed star outlines turn against each other between the rings,
-and a dim woven web in the same symmetry fills the rest of the frame.
-
-- Audio: every ring's waveform height follows its own band (bass, mids,
-  treble, and their mean for the outer ring); each beat rise throws all rings
-  outward on springs that snap back, the inner ring first and the outer ones
-  a moment later; mids speed up the spin; treble brightens the stars and
-  sparkles on the rings.
-- Silence: the rings keep turning with low waveforms.
-- Rendering: shared field engine with the 1280x720 GL budget on large
-  screens. The rings are shaped by synthetic waves, not by the audio
-  waveform itself: the field engine passes only numbers to the shader.
-- Selection: `--mode 36`, or `←` / `→`. The original Nova stays at mode 7.
+- Selection: `--mode 36`, or `←` / `→`.
 
 ## 38. HexLoom
 
@@ -515,8 +527,9 @@ ellipses that travel outward and hyperbolas that swing as the poles move.
   frame; each beat flashes the lattice; mids speed up the ring travel; treble
   lights the knots where threads of both systems cross.
 - Silence: the poles keep orbiting and breathing, the rings keep travelling.
-- Rendering: shared field engine. The rings are fine, so this effect keeps
-  the full 1920x1080 GL budget; shading it lower would add a moire of its own.
+- Rendering: shared field engine with the 1920x1080 GL budget, and 1280x720
+  on screens above 1080p like the other weave fields (3.29): at the full
+  1080p budget a TV box reached under 12 FPS.
 - Selection: `--mode 38`, or `←` / `→`.
 
 ## 40. LotusBloom

@@ -21,7 +21,6 @@ from effects.slimemold import SlimeMold
 from effects.chromatic import Chromatic
 from effects.cube import Cube
 from effects.ferrofluid import Ferrofluid
-from effects.spiral import Spiral
 from effects.nova import Nova
 from effects.gl_field import FullscreenField
 from effects.hyperbolic import Hyperbolic
@@ -354,14 +353,6 @@ class VisualResponseTests(unittest.TestCase):
             self.assertAlmostEqual(app.effect_gain,.6)
             app._switch_mode(2)
             self.assertAlmostEqual(app.effect_gain,.7)
-
-    def test_spiral_points_move_less_than_a_spacing_per_frame(self):
-        effect=self.host.create(Spiral)
-        spacing=(Spiral.Z_FAR-Spiral.Z_NEAR)/Spiral.N_PTS
-        for tick in range(60):
-            before=effect.time
-            self.draw(effect,1.5,tick)
-            self.assertLess(effect.time-before,spacing)
 
     def test_phason_geometry_is_slow_and_wave_count_does_not_jump(self):
         effect=self.host.create(Phason)

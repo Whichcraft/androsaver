@@ -7,7 +7,7 @@ from .base import Effect
 class Cube(Effect):
     """Dual rotating wireframe cubes with orbiting satellite cubes.
 
-    The look of the first version: the cubes tumble with a lively spin, every
+    The look of the first version at a calm pace: the cubes tumble steadily, every
     beat kicks the rotation and bumps the size, and everything leaves long
     trailing lines. The main cubes trail through the frame's slow fade. The
     satellites' longer trails are redrawn every frame from their recent
@@ -23,8 +23,8 @@ class Cube(Effect):
     SAT_TRAIL = 44
     ECHO_STEP = 6
     # Rotation speed caps per axis (radians per 60 Hz frame) and size cap.
-    SPIN_CAP = (0.075, 0.085, 0.05)
-    SCALE_CAP = 1.35
+    SPIN_CAP = (0.055, 0.06, 0.035)
+    SCALE_CAP = 1.25
 
     VERTS = np.array([
         [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
@@ -98,7 +98,7 @@ class Cube(Effect):
 
         self.fade_hue += 0.0018 * step
 
-        # Rotation: a lively steady tumble plus per-band drive. Only the rise
+        # Rotation: a steady tumble plus per-band drive (calmer since 3.29). Only the rise
         # of a beat kicks it: the live beat decays over many frames, so
         # kicking on its level would hold the spin at the cap. Each kick is a
         # visible swing that the damping brings back to the steady tumble.
@@ -107,9 +107,9 @@ class Cube(Effect):
         self._prev_beat = beat
         damp = 0.94 ** step
         cap_x, cap_y, cap_z = self.SPIN_CAP
-        self.rvx = float(np.clip((self.rvx + (0.00105 + mid * 0.0030) * step + rise * 0.045) * damp, -cap_x, cap_x))
-        self.rvy = float(np.clip((self.rvy + (0.00150 + bass * 0.0036) * step + rise * 0.055) * damp, -cap_y, cap_y))
-        self.rvz = float(np.clip((self.rvz + (0.00055 + high * 0.0020) * step + rise * 0.025) * damp, -cap_z, cap_z))
+        self.rvx = float(np.clip((self.rvx + (0.00080 + mid * 0.0018) * step + rise * 0.028) * damp, -cap_x, cap_x))
+        self.rvy = float(np.clip((self.rvy + (0.00115 + bass * 0.0021) * step + rise * 0.034) * damp, -cap_y, cap_y))
+        self.rvz = float(np.clip((self.rvz + (0.00042 + high * 0.0012) * step + rise * 0.016) * damp, -cap_z, cap_z))
         self.rx += self.rvx * step * motion_scale
         self.ry += self.rvy * step * motion_scale
         self.rz += self.rvz * step * motion_scale
@@ -117,7 +117,7 @@ class Cube(Effect):
         # Scale spring: a beat's rise kicks outward, the spring pulls back to
         # a rest size that bass lifts slightly.
         rest = 1.0 + bass * 0.08
-        self.svel += rise * 0.16 + (rest - self.scale) * 0.18 * step
+        self.svel += rise * 0.11 + (rest - self.scale) * 0.18 * step
         self.svel *= 0.68 ** step
         self.scale = max(0.5, min(self.SCALE_CAP, self.scale + self.svel * step))
         pulse = min(max(self.svel, 0.0), 1.0)

@@ -97,8 +97,9 @@ def _moire_rgb(x, y, uniforms):
 class MoireWeave(AnalyticField):
     FRAGMENT_SHADER = _FRAGMENT_SHADER
     CPU_FIELD = staticmethod(_moire_rgb)
-    # The rings are fine; shading them well below the screen size would add
-    # a moire of its own, so this effect keeps the full 1080p budget.
+    # Two arctangents per pixel: at the full 1080p budget a TV box reached
+    # under 12 FPS, so large screens shade 1280x720 like the other weaves.
+    LARGE_SCREEN_GL_PIXELS = 1280 * 720
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

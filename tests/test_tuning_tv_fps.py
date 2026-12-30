@@ -15,8 +15,10 @@ from effects.novaweave import NovaWeave
 from effects.hexloom import HexLoom
 from effects.moireweave import MoireWeave
 from effects.lotusbloom import LotusBloom
+from effects.branchesweave import BranchesWeave
 
-HEAVY = (ChromaWeave, MandalaLoom, SpiralWeave, NovaWeave, HexLoom, LotusBloom)
+HEAVY = (ChromaWeave, MandalaLoom, SpiralWeave, NovaWeave, HexLoom, LotusBloom, MoireWeave,
+         BranchesWeave)
 
 TV = (3840, 2160)
 TV_BUDGET = 1280 * 720
@@ -66,7 +68,7 @@ class TvFpsBudgetTests(unittest.TestCase):
                 self.assertEqual((width, height), (1280, 720))
 
     def test_quality_governor_still_lowers_the_capped_tv_draw(self):
-        for cls in HEAVY + (PrismTide, MoireWeave):
+        for cls in HEAVY + (PrismTide,):
             with self.subTest(cls.__name__):
                 full = self.gl_draw_size(cls, TV, 1.)
                 reduced = self.gl_draw_size(cls, TV, .6)
@@ -77,9 +79,8 @@ class TvFpsBudgetTests(unittest.TestCase):
             with self.subTest(cls.__name__):
                 self.assertEqual(self.gl_draw_size(cls, (1920, 1080)), (1920, 1080))
                 self.assertEqual(self.gl_draw_size(cls, (1920, 1080), .6), (1152, 648))
-        for cls in (PrismTide, MoireWeave):
-            self.assertEqual(cls.gl_pixel_budget(TV), 1920*1080)
-            self.assertEqual(self.gl_draw_size(cls, TV), (1920, 1080))
+        self.assertEqual(PrismTide.gl_pixel_budget(TV), 1920*1080)
+        self.assertEqual(self.gl_draw_size(PrismTide, TV), (1920, 1080))
 
     def test_cpu_fallback_scales_straight_into_an_opaque_target(self):
         for cls in (ChromaWeave, MandalaLoom):

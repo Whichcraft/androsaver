@@ -21,6 +21,56 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [3.29.0] — 2026-12-30
+
+### Added
+
+- 2026-12-30: Branches Weave (`effects/branchesweave.py`, `--mode 12`, right
+  after Branches): Branches rebuilt on the field engine as a woven fractal
+  tree. Seven trunks fork six times; the shader folds the plane at every fork,
+  every branch is a twisted pair of threads, and neighbouring forks close
+  into arches. Bass lengthens the trunks, a beat sends a pulse from the centre
+  to the tips, mids open the forks and treble lights the fork nodes.
+
+### Changed
+
+- 2026-12-30: Nova Weave moves right after Nova (key `8`, `--mode 7`) and
+  Spiral Weave takes Spiral's place (key `9`, `--mode 8`). The other effects
+  keep their order, so most `--mode` numbers change; Spectrum and Waterfall
+  stay at `--mode 40` and `41`. Saved settings and presets store names and
+  are not affected.
+- 2026-12-30: Cube is calmer. The steady tumble is about a quarter slower,
+  beat kicks on spin and size are about a third softer, the spin caps drop
+  from 0.075/0.085/0.05 to 0.055/0.06/0.035 and the size cap from 1.35 to
+  1.25.
+- 2026-12-30: The large TriFlux triangles turn with the music. Their speed
+  now runs from 0.005 per frame in silence up to 0.042 with bass, mids and
+  treble (it was 0.010 to 0.019), follows the music faster, and every beat
+  rise adds a kick of up to 0.033, capped at 0.06.
+- 2026-12-30: Checked the documentation against the code: EFFECTS.md
+  describes the calmer Cube, the TriFlux spin and Moire Weave's large-screen
+  budget; ARCHITECTURE.md covers replaced effects in `resolve_mode` and the
+  large-screen budget; README lists `gl_field.py`, `intensity.py` and
+  NEWEFFECTS.md and marks the older AndroSaver verification notes as dated.
+
+### Deprecated
+
+### Removed
+
+- 2026-12-30: The original Spiral (`effects/spiral.py`). Spiral Weave
+  replaces it; saved selections of Spiral, by name or by pre-3.23 index,
+  resolve to Spiral Weave.
+
+### Fixed
+
+- 2026-12-30: Moire Weave reached under 12 FPS on a TV box at its full
+  1080p budget. It now shades 1280x720 on screens larger than 1080p, like
+  the other weave fields.
+
+### Security
+
+---
+
 ## [3.28.0] — 2026-12-30
 
 ### Added

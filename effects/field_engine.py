@@ -4,8 +4,8 @@ An effect built on this engine is one fragment shader plus a NumPy function
 that evaluates the same field on the CPU. With a GL renderer the shader draws
 the screen, or a pixel-budgeted framebuffer upscaled to it; without one, the field is sampled on a bounded grid in
 parallel row tiles and smoothly scaled to the output. ChromaWeave, Mandala
-Loom, Prism Tide, Spiral Weave, Nova Weave, Hex Loom, Moire Weave and Lotus
-Bloom use it.
+Loom, Prism Tide, Spiral Weave, Nova Weave, Hex Loom, Moire Weave, Lotus
+Bloom and Branches Weave use it.
 
 Subclasses set FRAGMENT_SHADER and CPU_FIELD (a staticmethod taking x, y and
 the uniforms and returning uint8 RGB rows) and implement _advance(beat),

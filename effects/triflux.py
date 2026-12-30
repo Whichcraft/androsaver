@@ -27,6 +27,16 @@ class Attractor(Effect):
     ACTIVE_LIFE_MIN = 150  # ~2.5 s — guaranteed minimum time big and in foreground
     ACTIVE_LIFE_MAX = 360  # 6 s — maximum random lifetime
     MIN_LIFE        = 150  # minimum remaining life when extended by a beat
+    # Rotation of a large triangle per 60 Hz frame: slow when quiet, faster
+    # with the music, plus a kick on every beat rise.
+    SPIN_QUIET = 0.005
+    SPIN_KICK  = 0.022
+    SPIN_MAX   = 0.06
+
+    @classmethod
+    def spin_target(cls, bass, mid, high):
+        """Rotation speed the large triangles settle at for these band levels."""
+        return max(0., min(cls.SPIN_MAX*.7, cls.SPIN_QUIET+bass*.016+mid*.006+high*.007))
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -186,7 +196,7 @@ class Attractor(Effect):
             tile["home_cx"],tile["home_cy"] = tile["cx"],tile["cy"]
             self.active_ids.append(idx)
 
-    def _advance(self, bass, mid, high, step):
+    def _advance(self, bass, mid, high, step, kick=0.):
         self.hue += .003 * step
         self._swap_cd -= step
         self._auto_cd -= step
@@ -215,14 +225,17 @@ class Attractor(Effect):
             if active:
                 tile["life"] = max(0.,tile["life"]-step)
             alive = active and tile["life"] > 0
+            if alive and kick > 0:
+                kicked = tile["rot_vel"]+math.copysign(kick, tile["rot_vel"] or 1)
+                tile["rot_vel"] = max(-self.SPIN_MAX, min(self.SPIN_MAX, kicked))
             target = 4.5 + bass*1.2 + mid*.4 if alive else 1.
             for _ in range(substeps):
                 tile["svel"] += (target-tile["scale"])*.14*dt
                 tile["svel"] *= .74**dt
                 tile["scale"] += tile["svel"]*dt
                 if alive:
-                    target_speed = math.copysign(.010+bass*.006+high*.003,tile["rot_vel"] or 1)
-                    tile["rot_vel"] += (target_speed-tile["rot_vel"])*(1-.96**dt)
+                    target_speed = math.copysign(self.spin_target(bass,mid,high),tile["rot_vel"] or 1)
+                    tile["rot_vel"] += (target_speed-tile["rot_vel"])*(1-.93**dt)
                 else:
                     tile["rot_vel"] += -tile["rot"]*.05*dt
                     tile["rot_vel"] *= .85**dt
@@ -243,8 +256,9 @@ class Attractor(Effect):
         if beat > .25 and self._beat_prev <= .25 and self._beat_cd <= 0:
             self._activate(bass)
             self._beat_cd = 20
+        kick = min(max(0., beat-self._beat_prev), 1.5)*self.SPIN_KICK
         self._beat_prev = beat
-        self._advance(bass,mid,high,step)
+        self._advance(bass,mid,high,step,kick)
         for i,tile in enumerate(self.tiles):
             if i in self.active_ids:
                 continue
