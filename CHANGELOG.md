@@ -4,6 +4,13 @@
 
 ### Added
 
+- 2026-12-30: OneDrive photos in subfolders (pull request #6 by Marvin,
+  issue #4). The app keeps a local index of the drive and updates it in
+  steps through Microsoft Graph delta queries, so large drives fill in over
+  several refreshes. OneDrive Setup gains an Include subfolders switch (on by
+  default), the number of indexed photos and a Find more photos button.
+  Changing the folder no longer needs a new authorization, and photo
+  requests refresh an expired sign-in token once.
 - 2026-12-30: BranchesWeave, a new effect right after Branches: a woven
   fractal tree of seven trunks that fork six times into a lattice of arches.
   Bass makes it breathe, beats send a pulse from the centre to the tips, mids
@@ -56,6 +63,10 @@
 
 ### Changed
 
+- 2026-12-30: Increased dev publication identity to 2.23.0 (406).
+- 2026-12-30: The OneDrive index is closed with its own helper instead of
+  the standard `use`, which needs Android 10 for this class and would fail on
+  older devices.
 - 2026-12-30: Increased dev publication identity to 2.22.0 (405).
 - 2026-12-30: Updated the vendored psysuals reference to upstream main
   `56ee5b3` (v3.29.0), imported into

@@ -29,6 +29,13 @@ internal class OneDriveIndex(context: Context) :
         db.execSQL("ALTER TABLE items ADD COLUMN version TEXT")
     }
 
+    /**
+     * Runs [block] and closes the index. SQLiteOpenHelper is AutoCloseable only
+     * from API 29, so the standard `use` must not be applied to it on minSdk 21;
+     * this member takes precedence over that extension.
+     */
+    inline fun <T> use(block: (OneDriveIndex) -> T): T = try { block(this) } finally { close() }
+
     fun state(key: String): String? =
         readableDatabase.rawQuery("SELECT value FROM state WHERE key = ?", arrayOf(key)).use {
             if (it.moveToFirst()) it.getString(0) else null
