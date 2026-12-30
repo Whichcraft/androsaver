@@ -34,6 +34,8 @@ When **QR Open in OneDrive** is enabled and you long-press OK on a OneDrive phot
 
 When **QR Download** is enabled and you press Down on a OneDrive photo, the app obtains a short-lived preauthenticated download URL for that photo from Microsoft and encodes it in a QR code. Anyone who scans the code can download the photo until Microsoft expires the URL; no URL or photo is sent to the app developer.
 
+Photo dates and GPS coordinates are read locally from EXIF metadata when the clock overlay is enabled. Location names are resolved fully offline using bundled GeoNames city data (CC BY 4.0) and Natural Earth country boundaries; no location lookup leaves the device. The datasets are vendored under `app/geodata`, and the build verifies their checksums. On Android 10 and later, reading GPS metadata from device photos requires the `ACCESS_MEDIA_LOCATION` permission requested from Settings.
+
 ### 2.4 Microphone / Audio (RECORD_AUDIO Permission)
 
 The music visualizer uses Android's `Visualizer` API to capture a real-time FFT spectrum of the audio currently playing on the device. This data is:

@@ -177,6 +177,15 @@ class SettingsActivity : AppCompatActivity() {
             ).show()
         }
 
+        private val photoLocationPermissionLauncher = registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            updatePhotoLocationPermission()
+            if (!granted) android.widget.Toast.makeText(
+                requireContext(), R.string.photo_location_permission_denied, android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             try {
                 preferenceManager.preferenceDataStore = SecurePreferenceDataStore(requireContext())
@@ -246,6 +255,7 @@ class SettingsActivity : AppCompatActivity() {
                         true
                     }
                 updateWeatherSummary()
+                updatePhotoLocationPermission()
                 if (BuildConfig.PLAY_STORE) findPreference<Preference>("about_app")?.isVisible = false
                 // The performance box exists only in dev builds.
                 findPreference<Preference>(Prefs.SHOW_PERFORMANCE_OVERLAY)?.isVisible = BuildConfig.DEBUG_LOGGING
@@ -270,6 +280,7 @@ class SettingsActivity : AppCompatActivity() {
                 updateWeatherSummary()
                 updateAboutVersion()
                 updateAudioPermissionSummary()
+                updatePhotoLocationPermission()
                 checkForUpdates()
             } catch (e: Throwable) {
                 if (BuildConfig.DEBUG_LOGGING) android.util.Log.e("SettingsActivity", "Settings fragment resume failed", e)
@@ -278,6 +289,12 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onPreferenceTreeClick(preference: Preference): Boolean {
             return when (preference.key) {
+                "photo_location_permission" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        photoLocationPermissionLauncher.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
+                    }
+                    true
+                }
                 "preview_screensaver" -> {
                     startActivity(Intent(requireContext(), PreviewActivity::class.java))
                     true
@@ -618,6 +635,19 @@ class SettingsActivity : AppCompatActivity() {
             findPreference<Preference>("visualizer_audio_access")?.apply {
                 setTitle(if (hasAudioPermission()) R.string.audio_access_granted else R.string.audio_access_enable)
                 setSummary(if (hasAudioPermission()) R.string.audio_access_granted_summary else R.string.audio_access_enable_summary)
+            }
+        }
+
+        private fun updatePhotoLocationPermission() {
+            findPreference<Preference>("photo_location_permission")?.apply {
+                isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val granted = ContextCompat.checkSelfPermission(
+                        requireContext(), Manifest.permission.ACCESS_MEDIA_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
+                    isEnabled = !granted
+                    setSummary(if (granted) R.string.photo_location_permission_granted else R.string.photo_location_permission_summary)
+                }
             }
         }
 

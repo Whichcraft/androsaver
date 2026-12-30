@@ -31,6 +31,7 @@ AndroSaver does not collect, transmit, or store personal data on developer-contr
 - Up to 200 images / 150 MiB may be cached locally for offline fallback, and a selected static image is copied into app-private storage.
 - If QR Open in OneDrive is enabled, long-pressing OK on a OneDrive photo creates a view-only sharing link for that photo in your own OneDrive so the QR code can open it in the OneDrive app. Anyone who has the link can open the photo, and it stays until you remove it in OneDrive (select the photo, then Manage access); nothing is sent to the developer.
 - If QR Download is enabled, pressing Down on a OneDrive photo shows a QR code for a short-lived Microsoft-provided download link; anyone scanning it can download the photo until the link expires, and nothing is sent to the developer.
+- Photo dates and GPS coordinates are read locally from EXIF metadata when the clock overlay is enabled; location lookup uses bundled offline GeoNames and Natural Earth data.
 - Photos are never uploaded to the developer or shared by AndroSaver.
 
 ### Visualizer audio

@@ -78,6 +78,7 @@ choose a random provider image.
 - Transition timing is deterministic: the configured image time is always honored, and when **Random** is selected only the effect choice changes
 - **Ken Burns effect** — slow pan and zoom animation; each photo always comes to rest centered
 - **EXIF orientation** — portrait photos from phones are displayed upright regardless of source
+- **Photo details with clock** — the photo's EXIF date and approximate offline location appear with the clock when Show Clock is enabled
 - **Open in OneDrive** — long-press OK on a OneDrive photo, when enabled, shows a QR code that opens the current photo in the OneDrive app
 - **QR Download** — press Down on a OneDrive photo, when enabled, shows a QR code that downloads the current photo directly without signing in; the link expires after a short time set by Microsoft
 - **Remote control** while the slideshow is running:
@@ -455,11 +456,14 @@ These settings apply in **Static Image, Slideshow, and Visualizer modes**.
 
 | Setting | Options | Default | Description |
 |---------|---------|---------|-------------|
-| **Show Clock** | On / Off | Off | Display time and date in the corner |
+| **Show Clock** | On / Off | Off | Display the time, date, and photo details in the corner |
+| **Allow Device Photo Locations** | Android 10+ | — | Allow reading GPS metadata from device photos |
 | **Show Weather** | On / Off | Off | Show current weather in the corner |
 | **City** | text | — | City name passed to OpenWeatherMap |
 | **OpenWeatherMap API Key** | text | — | Free API key from openweathermap.org |
 | **Show Performance Overlay** | On / Off | Off | Dev builds only: a box over the visualizer with the effect, resolution, intensity level and gain, frame time and FPS |
+
+When **Show Clock** is enabled, the photo's EXIF date and time appear with the clock in the bottom-right corner, or show as unavailable if the photo has no readable EXIF date. If GPS coordinates are present, the nearest city within 20 km and country are shown; otherwise only the country is shown when known. Location lookup is offline and approximate. On Android 10 and later, use **Allow Device Photo Locations** to permit reading GPS metadata from device photos. City data is from [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); country boundaries are from [Natural Earth](https://www.naturalearthdata.com/). The generated datasets are vendored under `app/geodata`, documented in `app/geodata/README.md`, and checksum-verified by the build.
 
 ### General Settings
 

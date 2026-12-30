@@ -87,6 +87,8 @@ go to the music player. See `RemoteInputPolicy`.
 | `WEATHER_API_KEY` | `weather_api_key` | EditTextPreference | — | Free key from openweathermap.org/api; Return key confirms |
 | `SHOW_PERFORMANCE_OVERLAY` | `show_performance_overlay` | SwitchPreference | `false` | Dev builds only (hidden otherwise): box over the visualizer with effect, resolution, intensity level and gain, frame time, FPS, vertices, bloom and vertex staging |
 
+When `SHOW_CLOCK` is enabled, the displayed photo's EXIF date and approximate offline location are shown below the clock. On Android 10 and later, the **Allow Device Photo Locations** preference requests `ACCESS_MEDIA_LOCATION` so GPS metadata can be read from device photos. Location lookup uses vendored GeoNames city data (CC BY 4.0) and Natural Earth country boundaries; generation checksums and provenance are documented in `app/geodata/README.md`.
+
 ---
 
 ## Schedule (Active Hours)

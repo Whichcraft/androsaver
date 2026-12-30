@@ -30,7 +30,7 @@ the repository root.
 | `StaticImageStore.kt` | Copies a selected local/content/remote image into app-private storage. | Uses a temporary file and previous-copy backup; validates decodability before replacing the current image; max 50 MiB. |
 | `ImageBackground.kt` | Paints manual or sampled-gradient unused-space backgrounds. | Auto mode samples three image points and darkens them; manual mode uses the configured color. |
 | `ImageBehavior.kt` | Normalizes crop/fit/center/stretch and resolves portrait vs landscape settings. | Fit is the default for both orientations and both image modes. |
-| `PhotoShare.kt` | Builds QR codes, creates OneDrive view-only sharing links and resolves fresh OneDrive download URLs for the displayed photo. | Sharing links use the Files.ReadWrite scope; QR Download fetches `@microsoft.graph.downloadUrl` with the existing Files.Read permission. Each link is created only when its matching option is enabled and the key is used. |
+| `PhotoShare.kt` | Builds QR codes, creates OneDrive view-only sharing links, resolves fresh OneDrive download URLs, copies the displayed photo locally and reads EXIF date and GPS metadata. | Sharing links use the Files.ReadWrite scope; QR Download fetches `@microsoft.graph.downloadUrl` with the existing Files.Read permission. Each link is created only when its matching option is enabled and the key is used. Photo details use `ACCESS_MEDIA_LOCATION` to request original device-photo metadata on Android 10+. |
 | `AndroSaverGlideModule.kt` | Connects Glide to the shared OkHttp image transport. | Per-request endpoint metadata can select the explicitly authorized self-hosted insecure client; OneDrive photo requests refresh expired tokens through `OneDrivePhotoAuthenticator`. |
 | `HttpClients.kt` | Shared standard and opt-in trust-all OkHttp clients. | Standard TLS validates normally; trust-all is selected only when the exact configured scheme/host/port matches. |
 | `HttpCallExtensions.kt` | Coroutine-friendly OkHttp response awaiting. | Callers own response-body closing and cancellation behavior. |
@@ -46,6 +46,7 @@ the repository root.
 | `SecurePreferenceDataStore.kt` | Bridges AndroidX Preference UI reads/writes to the secure facade. | Keeps settings XML decoupled from storage implementation. |
 | `SourceSetupValidation.kt` | Validates self-hosted host syntax and required fields. | Rejects whitespace, slashes, and embedded schemes in host fields; port validation belongs to setup activities. |
 | `WeatherFetcher.kt` | Fetches current OpenWeatherMap conditions and parses temperature/description. | HTTPS only, 10-second connect / 15-second read timeout, one-city 30-minute local cache; no GPS. |
+| `OfflineGeocoder.kt` | Resolves coordinates to the nearest city within 20 km or country name. | Uses vendored, checksum-verified GeoNames cities and Natural Earth country polygons; lookup is entirely offline. |
 | `UpdateChecker.kt` | Reads the build-selected GitHub `version.json` manifest. | Requires HTTPS, GitHub host, exact channel APK path, valid SHA-256 and size, and a higher version code. |
 | `UpdateInstaller.kt` | Downloads, hashes, validates, and hands an APK to Android Package Installer. | HTTPS, 100 MiB maximum, declared-size and SHA-256 checks, package/version/signature checks, non-exported FileProvider. |
 
