@@ -26,8 +26,16 @@ object ImageSourceRegistry {
         add("nextcloud", prefs.getBoolean(Prefs.ENABLE_NEXTCLOUD, false)) { NextcloudSource(appContext) }
         add("synology", prefs.getBoolean(Prefs.ENABLE_SYNOLOGY, false)) { SynologySource(appContext) }
         add(null, prefs.getBoolean(Prefs.ENABLE_LOCAL_STORAGE, false)) { LocalStorageSource(appContext) }
-        return if (sources.isEmpty() && includeBundledFallback) listOf(DefaultImagesSource(appContext)) else sources
+        if (!includeBundledFallback) return sources
+        val ready = sources.count { source -> try { source.isConfigured() } catch (_: Exception) { false } }
+        return if (showsBundled(ready)) sources + DefaultImagesSource(appContext) else sources
     }
+
+    /**
+     * The bundled example photos are shown until a source is set up: on a new
+     * install, and while sources are switched on but not configured.
+     */
+    internal fun showsBundled(readySources: Int): Boolean = readySources == 0
     fun eligibleScopes(context: Context): Set<String> = configured(context).mapNotNull { source ->
         try { source.cacheScope?.takeIf { source.isConfigured() } } catch (_: Exception) { null }
     }.toSet()

@@ -31,7 +31,7 @@ class PlaybackTransitionsTest {
         } finally { prefs.edit().putString(Prefs.SCREENSAVER_MODE, mode).putBoolean(Prefs.SCHEDULE_ENABLED, schedule).commit() }
     }
 
-    @Test fun successfulEmptyRefreshClearsTheVisiblePhotoAndPendingRequestsWithoutReportingACrash() {
+    @Test fun successfulEmptyRefreshReplacesTheVisiblePhotoWithExamplePhotosWithoutReportingACrash() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val prefs = Prefs.get(context)
@@ -81,12 +81,25 @@ class PlaybackTransitionsTest {
                         empty = true
                         engine!!.refreshSourcesNow()
                     }
-                    Thread.sleep(300)
+                    // The fixture photos are gone at once; the bundled example photos take over.
+                    val exampleDeadline = System.nanoTime() + 20_000_000_000L
+                    var exampleShown = false
+                    while (!exampleShown && System.nanoTime() < exampleDeadline) {
+                        scenario.onActivity {
+                            val shown = listOf(binding!!.imageView1.drawable, binding!!.imageView2.drawable)
+                                .filterNotNull().maxOfOrNull { it.intrinsicWidth } ?: 0
+                            // The fixture photos are 16 px wide, the bundled ones far larger.
+                            exampleShown = shown > 16
+                        }
+                        if (!exampleShown) Thread.sleep(50)
+                    }
+                    assertTrue("No bundled example photo displayed", exampleShown)
                     scenario.onActivity {
-                        assertNull(binding!!.imageView1.drawable)
-                        assertNull(binding!!.imageView2.drawable)
                         assertEquals(View.GONE, binding!!.devErrorOverlay.visibility)
-                        assertEquals(context.getString(R.string.no_images_found), binding!!.statusText.text.toString())
+                        assertEquals(View.GONE, binding!!.statusText.visibility)
+                        assertEquals(View.VISIBLE, binding!!.sourceHealth.visibility)
+                        assertTrue(binding!!.sourceHealth.text.toString()
+                            .startsWith(context.getString(R.string.source_health_examples)))
                     }
                 } finally { scenario.onActivity { engine?.stop() }; scope.cancel() }
             }

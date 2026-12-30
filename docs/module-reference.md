@@ -77,7 +77,7 @@ source does not delete its credentials or cache entries.
 | `SynologySource.kt` | DSM FileStation login/list/download. | SID lives only in memory; re-authentication is bounded and endpoint transport is explicit. |
 | `LocalStorageSource.kt` | Android MediaStore images. | Requires the API-appropriate read permission and returns up to 500 recent images. |
 | `DisplayableImages.kt` | Decides by MIME type, or by file name when none is known, whether Android can decode a listed file. | Used by Device Photos, Google Drive, OneDrive and Nextcloud; keeps TIFF, SVG, Photoshop and raw files out of the slideshow. Dropbox and Synology use their own extension lists, and Immich serves rendered previews. |
-| `DefaultImagesSource.kt` | APK assets under `app/src/main/assets/default_images/`: five bundled 2560×1440 example photos. | No credentials; slideshow fallback only when no provider is enabled. |
+| `DefaultImagesSource.kt` | APK assets under `app/src/main/assets/default_images/`: five bundled 2560×1440 example photos. | No credentials; shown until a provider is set up, and as the engine's last resort when providers list no photos and the cache is empty. |
 
 All providers produce stable, non-secret cache identities. Temporary URLs,
 headers, bearer tokens, and session IDs remain in memory and are not written
@@ -184,7 +184,7 @@ mode-level behavior and upstream deltas are documented in
 | `SessionJournalTest.kt`, `ProcessExitDiagnosticsTest.kt`, `ScreensaverPostmortemTest.kt`, `ScreensaverSessionTest.kt`, `CleanupActionsTest.kt` | Interruption detection, recorded state, normal stops, exit-reason names, saved reports and cleanup. |
 | `ImageCacheTest.kt`, `ImageCachePolicyTest.kt`, `CachePlanTest.kt`, `StaticImageFilesTest.kt`, `SlideshowPlaybackTest.kt` | Cache integrity and capacity, static-image files and slideshow order. |
 | `SourceSnapshotsTest.kt`, `SourceRefreshCoordinatorTest.kt`, `SourceFailureTest.kt`, `SourceScopeTest.kt`, `SourceSetupValidationTest.kt`, `ProgressiveSourcesTest.kt`, `RecoveryPoliciesTest.kt` | Source state, failures, scopes, setup validation and retry policies. |
-| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `GraphPagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
+| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `GraphPagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt`, `BundledPhotosTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
 | `TransportPolicyTest.kt`, `SameOriginRedirectInterceptorTest.kt`, `AuthenticatedRedirectTest.kt`, `HttpCallExtensionsTest.kt` | Transport downgrade rules, same-origin redirects and bounded HTTP bodies. |
 | `DeviceAuthorizationTest.kt`, `DeviceAuthResponsesTest.kt`, `AccountTransactionsTest.kt`, `CredentialMigrationTest.kt` | Device-code sessions, response validation, account replacement and credential migration. |
 | `UpdatePolicyTest.kt`, `UpdateDownloadFilesTest.kt`, `UpdateRetentionPolicyTest.kt`, `StartupErrorFragmentTest.kt` | Update checks, staging and retention; the Settings startup-error screen. |

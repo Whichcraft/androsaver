@@ -18,6 +18,7 @@ import android.view.animation.LinearInterpolator
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import com.androsaver.databinding.DreamLayoutBinding
+import com.androsaver.source.DefaultImagesSource
 import com.androsaver.source.ImageItem
 import com.androsaver.source.ImageSource
 import com.androsaver.source.ImageSourceResult
@@ -56,6 +57,7 @@ class ScreensaverEngine(
 ) {
     companion object {
         private const val TAG = "ScreensaverEngine"
+        private const val BUNDLED_EXAMPLES_NAME = "Example photos (sources have no photos)"
         // Refresh image URLs 5 minutes before the Synology DSM session expires (~30 min).
         private const val IMAGE_REFRESH_INTERVAL_MS = 25 * 60 * 1000L
         private const val MAX_SLIDE_DURATION_MS = 30 * 60 * 1000L
@@ -126,6 +128,8 @@ class ScreensaverEngine(
     }
     private val sourceSnapshots: SourceSnapshots get() = sourceRefresh.snapshots
     private var usingCachedImages = false
+    /** The bundled example photos stand in because the set-up sources have no photos to show. */
+    private var usingBundledExamples = false
     private var cacheSnapshot: ImageCache.Snapshot? = null
     private var displayedIndex = -1
     private var pendingManualSkipIndex: Int? = null
@@ -864,6 +868,7 @@ class ScreensaverEngine(
         }.toMutableList()
         previousSessionNotice?.let { lines.add(0, context.getString(R.string.session_interrupted_notice, it)) }
         if (usingCachedImages) lines.add(0, context.getString(R.string.source_health_cache))
+        if (usingBundledExamples) lines.add(0, context.getString(R.string.source_health_examples))
         binding.sourceHealth.text = lines.joinToString("\n")
         binding.sourceHealth.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
     }
@@ -902,8 +907,9 @@ class ScreensaverEngine(
                     fetch = { source -> sourceRefresh.fetch(source) },
                     onItems = merge@ { source, items ->
                         if (session != slideshowSession) return@merge
-                        if (usingCachedImages) {
-                            // Prefer newly working URLs over paths that cache refresh may retire.
+                        if (usingCachedImages || usingBundledExamples) {
+                            // Prefer newly working URLs over paths that cache refresh may retire,
+                            // and real photos over the bundled examples.
                             applySourceSnapshots()
                             return@merge
                         }
@@ -974,7 +980,7 @@ class ScreensaverEngine(
                 imageSourceNames.clear()
                 cached.forEach { imageSourceNames[imageKey(it)] = "fallback image cache" }
                 startSlideshow(com.androsaver.Prefs.get(context), session)
-            } else if (!devTransitionErrorVisible) {
+            } else if (!showBundledExamples(session) && !devTransitionErrorVisible) {
                 binding.statusText.text = context.getString(R.string.no_images_found)
             }
         } catch (t: Throwable) {
@@ -983,6 +989,29 @@ class ScreensaverEngine(
             playback.fallbackFinished(used = true)
             reportTransitionFailure("fallback image cache", t, sourceName = "fallback image cache")
         }
+    }
+
+    /**
+     * Last resort when the set-up sources and the offline cache have nothing to
+     * show: the bundled example photos, until a source delivers photos again.
+     */
+    private suspend fun showBundledExamples(session: Long): Boolean {
+        val examples = try {
+            DefaultImagesSource(context).getImageUrls()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (session != slideshowSession || examples.isEmpty() || imageItems.isNotEmpty()) return false
+        usingBundledExamples = true
+        imageItems.addAll(examples.shuffled())
+        imageSourceNames.clear()
+        examples.forEach { imageSourceNames[imageKey(it)] = BUNDLED_EXAMPLES_NAME }
+        renderSourceHealth()
+        if (!devTransitionErrorVisible) binding.statusText.visibility = View.GONE
+        startSlideshow(Prefs.get(context), session)
+        return true
     }
 
     private fun eligibleCacheScopes(): Set<String> =
@@ -1023,6 +1052,7 @@ class ScreensaverEngine(
         playback.reset()
         sourceSnapshots.clear()
         usingCachedImages = false
+        usingBundledExamples = false
         binding.sourceHealth.visibility = View.GONE
         slideshowRunnable?.let { handler.removeCallbacks(it) }
         slideshowRunnable = null
@@ -1148,14 +1178,16 @@ class ScreensaverEngine(
             }
         }
         val fresh = sourceSnapshots.items()
-        // A temporary outage must not replace an already active offline fallback.
-        if (fresh.isEmpty() && usingCachedImages) return
+        // A temporary outage must not replace an already active offline fallback,
+        // and sources that are still empty must not restart the bundled examples.
+        if (fresh.isEmpty() && (usingCachedImages || usingBundledExamples)) return
         val current = displayedItem
         imageItems.clear()
         imageItems.addAll(fresh.shuffled())
         imageSourceNames.clear()
         imageSourceNames.putAll(sourceSnapshots.sourceNames())
         usingCachedImages = false
+        usingBundledExamples = false
         renderSourceHealth()
         pendingManualSkipIndex = null
         displayedIndex = current?.let { old -> imageItems.indexOfFirst { it.stableId == old.stableId } } ?: -1
@@ -1163,6 +1195,12 @@ class ScreensaverEngine(
         currentIndex = if (displayedIndex >= 0 && imageItems.isNotEmpty()) (displayedIndex + 1) % imageItems.size else 0
         if (fresh.isEmpty()) {
             enterEmptySlideshow()
+            val session = slideshowSession
+            workScope.launch {
+                try { showBundledExamples(session) }
+                catch (e: CancellationException) { throw e }
+                catch (t: Throwable) { reportTransitionFailure("bundled example photos", t) }
+            }
         } else {
             if (!devTransitionErrorVisible) binding.statusText.visibility = View.GONE
             if (current != null && displayedIndex < 0) {
@@ -1185,6 +1223,7 @@ class ScreensaverEngine(
         cacheSnapshot?.close()
         cacheSnapshot = null
         usingCachedImages = false
+        usingBundledExamples = false
         displayedItem = null
         displayedIndex = -1
         pendingManualSkipIndex = null

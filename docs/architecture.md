@@ -71,7 +71,7 @@ Setup activities: `GoogleDriveSetupActivity`, `GoogleAuthActivity`, `OneDriveSet
 | `NextcloudSource.kt` | WebDAV PROPFIND | Basic auth (app password) |
 | `SynologySource.kt` | Synology DSM FileStation REST | POST login; in-memory session SID |
 | `LocalStorageSource.kt` | Android MediaStore | `READ_MEDIA_IMAGES` permission |
-| `DefaultImagesSource.kt` | Bundled assets (`assets/default_images/`) — auto-used when no source is enabled | None |
+| `DefaultImagesSource.kt` | Bundled assets (`assets/default_images/`) — used until a source is set up, and as a last resort when the sources list no photos | None |
 
 See `docs/image-sources.md` for detailed auth patterns.
 

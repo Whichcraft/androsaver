@@ -31,7 +31,8 @@ These changes are in the dev builds and not yet in a stable release.
   drives fill in over several refreshes. OneDrive Setup has an **Include
   subfolders** switch, a photo count and **Find more photos**.
 - **Example photos:** five bundled underwater photos are shown until an image
-  source is set up.
+  source is set up, including while a source is switched on but not yet
+  configured, and whenever the set-up sources have no photos to show.
 - **New app icon:** the "spiral bloom" mark replaces the TV with a night
   landscape in the launcher, the Android TV banner and the store graphics.
 - **Only displayable photos:** no source lists TIFF, SVG, Photoshop or camera
@@ -324,7 +325,7 @@ Enable the **Device Photos** toggle in Settings. No additional setup is required
 
 ### Default Images
 
-When **no image source is enabled**, AndroSaver shows the photos bundled in `app/src/main/assets/default_images/`. As soon as any source (Drive, Dropbox, Device Photos, etc.) is enabled, the bundled photos are ignored.
+AndroSaver shows the photos bundled in `app/src/main/assets/default_images/` while no image source is set up (a new install, or sources that are switched on but not configured). Once a source is set up, its photos replace the bundled ones. The bundled photos come back as a last resort when the set-up sources list no photos and nothing is in the offline cache, and they give way again as soon as a source delivers photos. While they stand in, a notice at the bottom left reads "No images found, showing example photos".
 
 The app ships with five underwater photos by the author: whale shark, manta, green turtle, squid and frogfish. Each is 2560×1440 (16:9), JPEG, 160–590 KB, with metadata removed and the author's watermark in the lower right corner; together they add about 1.7 MB to the APK. They are © Tom Stocker and, like the rest of this repository, all rights reserved.
 

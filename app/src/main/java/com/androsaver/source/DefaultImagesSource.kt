@@ -6,7 +6,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Serves images bundled in `app/src/main/assets/default_images/`.
- * Activated automatically when no other image source is enabled.
+ * Used until another image source is set up; see [ImageSourceRegistry.showsBundled].
  * Supports JPEG, PNG, WebP, GIF, BMP.
  */
 class DefaultImagesSource(private val context: Context) : ImageSource {

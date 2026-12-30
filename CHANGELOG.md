@@ -68,6 +68,15 @@
 
 ### Changed
 
+- 2026-12-30: The bundled example photos are shown until a source is set up.
+  That now includes sources that are switched on but not configured, which
+  used to leave the slideshow empty. They also return as a last resort when
+  the set-up sources list no photos and the offline cache is empty, instead
+  of "No images found", and give way as soon as a source delivers photos;
+  meanwhile the notice box at the bottom left reads "No images found,
+  showing example photos".
+  The Image Sources summary reads "Example photos (no source set up)"
+  instead of "No sources active".
 - 2026-12-30: Increased dev publication identity to 2.25.0 (410).
 - 2026-12-30: Documentation pass: a Continuous integration section in
   `docs/architecture.md`, the format rule for all sources, the latest
