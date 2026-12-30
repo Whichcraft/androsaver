@@ -1,7 +1,7 @@
 <!-- Frame/options inputs replace ambient config; effect formulas are unchanged. -->
-# psysuals — Effects Reference (3.27.0)
+# psysuals — Effects Reference (3.28.0)
 
-There are 37 registered modes. Mandelbox and Morphogenesis are removed in 3.20.0; Mycelium is removed in 3.24.0.
+There are 42 registered modes. Mandelbox and Morphogenesis are removed in 3.20.0; Mycelium is removed in 3.24.0.
 
 All effects consume the same shared audio signals. They differ only in how they interpret those signals visually.
 
@@ -19,14 +19,17 @@ constants for responsive transients and smooth sustained decay.
 | `waveform` | Latest raw mono PCM block (`1024` samples) | `sounddevice` callback |
 | `fft` | Smoothed, log-scaled spectrum (`512` bins) | Blackman-windowed FFT + EMA |
 | `beat` | Normalised raw beat impulse (`0.0 .. 3.0`); active effects receive this multiplied by the selected gain (up to `6.0`) | Spectral flux, optional tracker refinement, main-loop decay |
-| `frame.mid` | Normalised mid-band energy | Smoothed relative mid-band slice |
-| `frame.treble` | Normalised treble energy | Smoothed relative treble-band slice |
+| `frame.mid` | Normalised mid-band energy, scaled by the intensity level | Smoothed relative mid-band slice |
+| `frame.treble` | Normalised treble energy, scaled by the intensity level | Smoothed relative treble-band slice |
 | `frame.bpm` | Live BPM estimate or tap-tempo override | Callback onset timing + optional `librosa` refinement |
 | `frame.is_silent` | True while silence gate is active | RMS + FFT hysteresis in main loop |
 
 `effect_gain` scales the beat response passed to the active foreground effect
-and, when enabled, the background effect. Its current default is `0.7`, and
-changing modes resets it back to that default.
+and, when enabled, the background effect. It is chosen through ten intensity
+levels per effect (see "Intensity levels" below); level 5 is the default
+(`0.7` for most effects), and changing modes resets to it. The same setting
+scales `frame.mid` and `frame.treble` by a gentler factor that is 1 at
+level 5.
 
 ## Hardware Acceleration (ModernGL)
 
@@ -57,9 +60,10 @@ and the selection persists. Profiles control motion, light accents and Lattice
 density separately from internal render resolution. Auto guesses from output
 width; explicit Laptop/TV overrides work at any resolution.
 
-Twenty-one effects (Cube, TriFlux, Lissajous, Tunnel, Corridor, Plasma, Lattice, Mobius,
+Twenty-six effects (Cube, TriFlux, Lissajous, Tunnel, Corridor, Plasma, Lattice, Mobius,
 Chromatic, Persistence, Synapse, Hyperbolic, Cymatica, Phason, Ferrofluid,
-ChromaWeave, Horizon, Caustics, Lanterns, MandalaLoom and PrismTide) use `frame.dt` (seconds, default 1/60) for motion,
+ChromaWeave, Horizon, Caustics, Lanterns, MandalaLoom, PrismTide, SpiralWeave,
+NovaWeave, HexLoom, MoireWeave and LotusBloom) use `frame.dt` (seconds, default 1/60) for motion,
 exponential audio smoothing and trail decay. Brightness follows faster audio
 accents while cameras and geometry follow a slower envelope. Frames longer than
 0.1 seconds are capped to avoid jumps after a pause. Other effects retain their
@@ -70,7 +74,7 @@ framebuffer size, including HiDPI outputs.
 ## Mode list
 
 The `#` column is the human-readable ordinal. The `--mode` command-line
-option uses the zero-based registry index instead (`0` for Yantra through `36`
+option uses the zero-based registry index instead (`0` for Yantra through `41`
 for Waterfall); the number keys directly select only modes 1–9.
 
 | # | Key | Mode | Summary |
@@ -110,8 +114,13 @@ for Waterfall); the number keys directly select only modes 1–9.
 | 33 | `←` / `→` | Lanterns | Paper lanterns rising over a dark lake |
 | 34 | `←` / `→` | MandalaLoom | Tunnel of woven rings travelling towards the viewer |
 | 35 | `←` / `→` | PrismTide | Caustic light on a slow sea, split into red, green and blue seams |
-| 36 | `←` / `→` | Spectrum | Log-spaced analyser bars with waveform overlay |
-| 37 | `←` / `→` | Waterfall | Scrolling time-frequency spectrogram |
+| 36 | `←` / `→` | SpiralWeave | Woven vortex of rainbow spiral arms flying towards the viewer |
+| 37 | `←` / `→` | NovaWeave | Sevenfold kaleidoscope of woven, music-shaped rings and stars |
+| 38 | `←` / `→` | HexLoom | Endless honeycomb of woven rosettes |
+| 39 | `←` / `→` | MoireWeave | Two ring systems interlacing into moire fringes |
+| 40 | `←` / `→` | LotusBloom | Mandala of layered glass petals that opens with the music |
+| 41 | `←` / `→` | Spectrum | Log-spaced analyser bars with waveform overlay |
+| 42 | `←` / `→` | Waterfall | Scrolling time-frequency spectrogram |
 
 `Spectrum` and `Waterfall` are intentionally the final two registry entries.
 
@@ -128,8 +137,9 @@ Concentric polygon rings rotate in alternating directions around a bright centra
 
 Two nested wireframe cubes rotate in 3-D while a pair of small satellite cubes orbit around them.
 
-- Audio: each beat kicks the rotation and springs the cubes outward (scale capped at 1.25) before they settle back; bass slightly raises the resting size, mids and treble drive the X and Z spin, and the bump brightens and thickens the edges. Beats also speed up the satellite orbit. All projected geometry fits inside the viewport.
-- Visual notes: the main app uses the CPU implementation; satellites are drawn directly onto the frame, so they leave no trail layer or grey residue.
+- Audio: the cubes tumble at a lively steady pace; each beat's rise kicks the rotation into a visible swing and springs the cubes outward (scale capped at 1.35) before they settle back; bass slightly raises the resting size, mids and treble drive the X and Z spin, and the bump brightens and thickens the edges. Beats also speed up the satellite orbit. All projected geometry fits inside the viewport.
+- Trails: as in the first version, everything leaves long trailing lines. The main cubes trail through the frame's slow fade. Each satellite additionally draws a ribbon along the path of every corner and a few dim echo cubes, reaching back 44 frames. These are redrawn every frame from stored positions, so they are exact lines that end cleanly: there is no separate trail layer that could keep grey residue.
+- Visual notes: the main app uses the CPU implementation.
 
 ## 3. TriFlux
 
@@ -243,10 +253,10 @@ bounded shockwave reveal the grid without changing its Euclidean spacing.
 
 ## 17. Magnetar
 
-Thousands of particles ride the field lines of an analytically computed rotating magnetic dipole. Particles accumulate near the poles and trace luminous flux lines. Beat fires a shockwave that scatters particles outward from the magnetic equator.
+Two compact magnetars orbit the centre on a black sky. The warm one is a source that spews particles; they ride the field lines of the pair and are swallowed by the cool, ringed sink, then re-emitted, so the particle count stays fixed.
 
-- Audio: bass drives field rotation speed and particle velocity; mid shifts the dipole tilt angle; treble shifts particle colour saturation; beat triggers the equatorial shockwave.
-- Visual notes: rendered at reduced resolution for performance, with a bounded glossy magnetic-potential contour layer behind the particles. That contour layer drifts slowly and answers bass only slightly, so it stays a shimmering backdrop rather than a pulsing foreground. Particle density still scales higher on large displays so the field does not thin out on TVs.
+- Audio: smoothed bass speeds up the emission and the orbit. Both magnetars pulsate with the beat: they swell by up to about half their size and flare, the source first and the sink a moment later and a little weaker, then settle within a few frames; the particle stream next to the source flares with them. Treble lifts the particle lightness slightly and adds a fine shimmer to the bodies.
+- Visual notes: particles are rendered at reduced resolution for performance, the bodies at output resolution. The background stays black; only the two bodies and the particle streams glow. Particle density scales higher on large displays so the streams do not thin out on TVs.
 
 ## 18. SlimeMold
 
@@ -280,7 +290,7 @@ Multiple nested polygons rotate in 3D space on non-coplanar X, Y, and Z axes at 
 
 ## 22. Synapse
 
-An evolving neural graph fades its oldest point over one second and grows new points near active parents roughly every three seconds while its nodes wander around loose anchors. Music grows it further: busy passages sprout branches from recently fired nodes, each drawn as a bright tendril reaching out from its parent, up to 150 points; quiet passages prune it back to 70. Each point is rewired to nearby neighbours as the topology changes. Signals travel visibly along edges as glowing pulses; arriving signals fire destination nodes which cascade further. Beat triggers multi-node cascades.
+An evolving neural graph fades its oldest point over one second and grows a new point near an active parent roughly every three seconds while its nodes wander around loose anchors. The network breathes with the music: its size aims at a target that follows the energy of the track, from 48 points in silence to 150 in busy passages. Below the target it sprouts new dots from recently fired nodes, the faster the more are missing (up to six per second); each arrives with a flash, a small ring at its parent and a bright tendril reaching out from it. Above the target the oldest dots fade and retire about twice per second until the network fits the music again. Each point is rewired to nearby neighbours as the topology changes. Signals travel visibly along edges as glowing pulses; arriving signals fire destination nodes which cascade further. Beat triggers multi-node cascades.
 
 - Audio: bass drives signal propagation speed, node glow intensity and growth; mid controls the baseline auto-fire rate and growth; treble increases signal color saturation; beat fires bounded multi-node cascades with expanding rings and a short red/blue RGB split.
 - Overlays: firing nodes send out rings, arriving signals burst into sparks, and signals shift colour as they travel. Rings and sparks are capped.
@@ -326,7 +336,7 @@ Seven slowly animated plane waves interfere into a quasiperiodic star field. Slo
 A curated tesseract, 24-cell, and deliberately thinned 600-cell-like vertex cloud rotate in two four-dimensional planes before stereographic projection into the display. Bounded edge echoes make the structure turn inside out.
 
 - Audio: bass pulses fourth-coordinate perspective and advances presets on rising edges; bass, MID_ENERGY, and TREBLE_ENERGY independently accelerate rotation in the XW and YZ planes; treble also colors vertices by fourth-coordinate depth.
-- Visual notes: vertex and edge sets are explicit and capped, near-projection singularities are clipped, and no general polytope generator is used. Every shape is zoomed to fill about 80–90 % of half the shorter screen side, with beat pulses on top and a viewport fit for peaks. Edges are depth-cued by their fourth coordinate: far edges are dim, thin and blue-shifted, near edges bright and thick, drawn back to front. The frame is cleared every frame; the trail is three sparse, dim echoes of the recent wireframe instead of a smear.
+- Visual notes: vertex and edge sets are explicit and capped, near-projection singularities are clipped, and no general polytope generator is used. Every shape is zoomed to fill about 80–90 % of half the shorter screen side, with beat pulses on top and a viewport fit for peaks. Edges are depth-cued by their fourth coordinate: far edges are dim, thin and blue-shifted, near edges bright and thick, drawn back to front. The frame is cleared every frame; the trail is redrawn from stored positions instead of a smear: eight dim, colour-shifted echoes of the wireframe reaching back 24 frames, and a ribbon along the path each vertex travelled. A preset change starts a fresh trail.
 
 ## 29. Ferrofluid
 
@@ -437,18 +447,105 @@ to ChromaWeave's mandala.
   meet.
 - Silence: the sea keeps drifting at the base speed with a narrow split.
 - Rendering: shared field engine, as MandalaLoom; the drift wraps seamlessly.
-- Selection: `--mode 34`, or `←` / `→`. Spectrum and Waterfall are at
-  zero-based indices 35/36; saved settings and presets follow every mode by
+- Selection: `--mode 34`, or `←` / `→`.
+
+## 36. SpiralWeave
+
+Spiral rebuilt on the ChromaWeave field engine: a woven vortex flying towards
+the viewer. The frame is read in log-polar coordinates, so the arms are true
+logarithmic spirals that keep their shape while they stream outward. Three
+layers of arms (six, six and three) wind in opposite directions and cross
+over each other. Every arm carries threads and cross rings at regular depths,
+has its own colour of the rainbow, and is separated from its neighbours by a
+thin dark gap.
+
+- Audio: bass speeds up the travel; each beat rise throws the whole vortex
+  outward on a spring (bounded at 1.3 times its size) and launches a bright
+  ring from the centre; mids wind the arms tighter; treble adds white-cyan
+  sparkle on the threads.
+- Silence: the arms keep streaming at the base speed.
+- Rendering: shared field engine, as MandalaLoom, with the same 1280x720 GL
+  budget on large screens; the travel phase wraps seamlessly.
+- Selection: `--mode 35`, or `←` / `→`. The original Spiral stays at mode 8.
+
+## 37. NovaWeave
+
+Nova rebuilt on the ChromaWeave field engine: a sevenfold kaleidoscope. Four
+concentric rings spin in alternating directions, each mirrored seven times
+around the centre, bent into a waveform and wrapped in fine woven filaments.
+Two seven-pointed star outlines turn against each other between the rings,
+and a dim woven web in the same symmetry fills the rest of the frame.
+
+- Audio: every ring's waveform height follows its own band (bass, mids,
+  treble, and their mean for the outer ring); each beat rise throws all rings
+  outward on springs that snap back, the inner ring first and the outer ones
+  a moment later; mids speed up the spin; treble brightens the stars and
+  sparkles on the rings.
+- Silence: the rings keep turning with low waveforms.
+- Rendering: shared field engine with the 1280x720 GL budget on large
+  screens. The rings are shaped by synthetic waves, not by the audio
+  waveform itself: the field engine passes only numbers to the shader.
+- Selection: `--mode 36`, or `←` / `→`. The original Nova stays at mode 7.
+
+## 38. HexLoom
+
+An endless honeycomb of woven rosettes. The plane is cut into hexagonal
+cells and every cell is folded twelve times around its own centre, so
+ChromaWeave's weave repeats as a seamless tessellated kaleidoscope instead of
+one central mandala. Two layers of threads and a petal ring fill each cell,
+with a thin bright seam along the cell edges; the lattice turns and drifts
+slowly.
+
+- Audio: smoothed bass makes the cells swell; each beat rise sends a wave of
+  light outward across the cells from the centre of the screen; mids speed
+  up the weave; treble sparkles on the threads and brightens the seams.
+- Silence: the lattice keeps turning, drifting and weaving.
+- Rendering: shared field engine with the 1280x720 GL budget on large
+  screens; drift and weave phase wrap seamlessly.
+- Selection: `--mode 37`, or `←` / `→`.
+
+## 39. MoireWeave
+
+Two poles orbit the centre and each sends out fine, slightly wobbling rings.
+Where the two ring families cross they form a woven lattice of circles with
+bright knots, and their beat pattern appears as wide glowing fringes:
+ellipses that travel outward and hyperbolas that swing as the poles move.
+
+- Audio: bass pushes the poles apart, which sweeps the fringes across the
+  frame; each beat flashes the lattice; mids speed up the ring travel; treble
+  lights the knots where threads of both systems cross.
+- Silence: the poles keep orbiting and breathing, the rings keep travelling.
+- Rendering: shared field engine. The rings are fine, so this effect keeps
+  the full 1920x1080 GL budget; shading it lower would add a moire of its own.
+- Selection: `--mode 38`, or `←` / `→`.
+
+## 40. LotusBloom
+
+A mandala of layered glass petals. Four rings of pointed petals (8, 8, 16
+and 16) lie around a twelve-rayed jewel, each ring offset by half a petal
+from the next and turning slowly against its neighbours. Every petal has a
+bright outline, a soft glow towards its tip and woven veins inside; the rings
+overlap like coloured glass.
+
+- Audio: smoothed bass opens the flower (all petals grow longer); each beat
+  rise sends a bloom of light from the heart out through the rings; mids move
+  the veins and speed up the turning; treble sparkles along the outlines and
+  brightens the jewel.
+- Silence: the flower keeps turning and breathes slowly by itself.
+- Rendering: shared field engine with the 1280x720 GL budget on large
+  screens; all turning phases wrap seamlessly.
+- Selection: `--mode 39`, or `←` / `→`. Spectrum and Waterfall are at
+  zero-based indices 40/41; saved settings and presets follow every mode by
   name.
 
-## 36. Spectrum
+## 41. Spectrum
 
 Classic analyser bars are spaced logarithmically, with peak markers and a waveform line layered over the centre of the screen.
 
 - Audio: log-spaced FFT bands control bar height; beat drives bar smoothing decay; MID_ENERGY shifts base hue; TREBLE_ENERGY modulates waveform overlay line thickness and vertical amplitude.
 - Visual notes: this is the plainest diagnostic mode and is useful for checking input levels quickly.
 
-## 37. Waterfall
+## 42. Waterfall
 
 A scrolling spectrogram stores recent history as rows, with hue encoding frequency and brightness encoding energy.
 
@@ -462,9 +559,9 @@ A scrolling spectrogram stores recent history as rows, with hue encoding frequen
 | Key | Action |
 |-----|--------|
 | `1` – `9` | Jump directly to modes 1–9 |
-| `←` / `→` | Previous / next mode across all 37 modes |
+| `←` / `→` | Previous / next mode across all 42 modes |
 | `Space` or mouse click | Next mode |
-| `↑` / `↓` | Adjust intensity for the current mode (`0.0 .. 2.0`), or adjust FlowField particles by 2,000 |
+| `↑` / `↓` | Adjust intensity for the current mode in ten levels (`1 .. 10`), or adjust FlowField particles by 2,000 |
 | `Tab` | Open the settings pane: intensity, background alpha, transition length and the status-overlay switch (`↑` / `↓` select, `←` / `→` change; on the overlay row `→` is on, `←` off) |
 | `P` / `Shift+P` | Save / load presets |
 | `D` | Open the device picker, or cycle the shared secondary-display mode while span mode is active |
@@ -472,4 +569,27 @@ A scrolling spectrogram stores recent history as rows, with hue encoding frequen
 | `H` / `Shift+H` | Toggle HUD (audio bars, plus the status overlay when it is on) / change HUD detail |
 | `Q` / `Esc` | Quit |
 
-Mode changes reset intensity to the default `0.7`. Loading a preset can restore a saved custom intensity on purpose.
+Mode changes reset intensity to level 5, the effect's tuned default. Loading a preset can restore a saved custom intensity on purpose.
+
+### Intensity levels
+
+Every effect has ten intensity levels. Intensity is a gain on the beat
+signal, and one gain value does not mean the same on every effect, so each
+effect has its own gain range (`effects/intensity.py`):
+
+- level 1 is the calmest setting that still follows the music,
+- level 5 is the effect's tuned default (gain `0.7`, or `0.6` for Nova),
+- level 10 is the strongest setting at which the effect still gains something.
+
+The levels are spaced geometrically, so every step changes the response by a
+similar factor. The mid and treble levels handed to the effect are scaled by
+the square root of the gain relative to the default (between 0.5 and 1.5), so
+effects that hardly use the beat still respond; at level 5 this factor is 1
+and the effect looks as it was tuned. The HUD and the settings pane show the
+level (`5/10`). Settings and presets still store the gain itself; a gain saved
+by an older version is shown as its nearest level, and the next key press
+moves to the neighbouring level.
+
+The ranges were measured with `tests/diagnostics/intensity_survey.py`, which
+renders every effect with the same synthetic track at nine gains and records
+motion and glare. They are a measured starting point, not a judgement by eye.

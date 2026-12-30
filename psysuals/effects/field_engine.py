@@ -4,7 +4,8 @@ An effect built on this engine is one fragment shader plus a NumPy function
 that evaluates the same field on the CPU. With a GL renderer the shader draws
 the screen, or a pixel-budgeted framebuffer upscaled to it; without one, the field is sampled on a bounded grid in
 parallel row tiles and smoothly scaled to the output. ChromaWeave, Mandala
-Loom and Prism Tide use it.
+Loom, Prism Tide, Spiral Weave, Nova Weave, Hex Loom, Moire Weave and Lotus
+Bloom use it.
 
 Subclasses set FRAGMENT_SHADER and CPU_FIELD (a staticmethod taking x, y and
 the uniforms and returning uint8 RGB rows) and implement _advance(beat),
@@ -32,6 +33,46 @@ def _pool():
     if _POOL is None:
         _POOL = ThreadPoolExecutor(max_workers=_WORKERS, thread_name_prefix="field")
     return _POOL
+
+
+def smoothstep(low, high, value):
+    """NumPy twin of GLSL smoothstep()."""
+    t = np.clip((value-low)/(high-low), 0., 1.)
+    return t*t*(3.-2.*t)
+
+
+def add_hue(colour, hue, light):
+    """Add ``light`` in the engine's cosine palette colour ``hue`` (in place)."""
+    for channel, offset in enumerate((0., .3333, .6667)):
+        colour[..., channel] += (.5+.5*np.cos(math.tau*(hue+offset)))*light
+
+
+def tonemap(colour, exposure=2.):
+    """Soft exposure curve shared by the fields; returns uint8 RGB."""
+    return np.clip((1.-np.exp(-colour*exposure))*255., 0., 255.).astype(np.uint8)
+
+
+class BeatRing:
+    """A ring launched on each clear beat rise that travels and fades.
+
+    ``update`` returns the ring position and its brightness. The position
+    runs from ``start`` to ``end`` in whatever unit the effect draws it in.
+    """
+
+    def __init__(self, start, end, speed, threshold=.08):
+        self.start, self.end, self.speed, self.threshold = start, end, speed, threshold
+        self.position, self.amp, self._previous = end, 0., 0.
+
+    def update(self, pulse, dt):
+        rise = pulse-self._previous
+        self._previous = pulse
+        if rise > self.threshold:
+            self.position = self.start
+            self.amp = min(1.2, self.amp*.5+rise*2.)
+        if self.position < self.end:
+            self.position += dt*self.speed
+        self.amp *= .25**dt
+        return self.position, self.amp
 
 
 class AnalyticField(Effect):

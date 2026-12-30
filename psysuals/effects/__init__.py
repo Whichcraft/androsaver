@@ -33,6 +33,11 @@ from .caustics import Caustics
 from .lanterns import Lanterns
 from .mandalaloom import MandalaLoom
 from .prismtide import PrismTide
+from .spiralweave import SpiralWeave
+from .novaweave import NovaWeave
+from .hexloom import HexLoom
+from .moireweave import MoireWeave
+from .lotusbloom import LotusBloom
 from .spectrum           import Bars
 from .waterfall   import GlowSquares
 
@@ -72,6 +77,11 @@ MODES = [
     ("Lanterns",     Lanterns),       # ←/→ only
     ("MandalaLoom",  MandalaLoom),    # ←/→ only
     ("PrismTide",    PrismTide),      # ←/→ only
+    ("SpiralWeave",  SpiralWeave),    # ←/→ only
+    ("NovaWeave",    NovaWeave),      # ←/→ only
+    ("HexLoom",      HexLoom),        # ←/→ only
+    ("MoireWeave",   MoireWeave),     # ←/→ only
+    ("LotusBloom",   LotusBloom),     # ←/→ only
     # ── Spectrum and Waterfall must always be the final two entries ──
     ("Spectrum",    Bars),        # ←/→ only — always second-to-last
     ("Waterfall",   GlowSquares), # ←/→ only — always last

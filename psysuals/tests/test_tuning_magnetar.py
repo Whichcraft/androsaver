@@ -86,6 +86,41 @@ class MagnetarTuningTests(unittest.TestCase):
         dist = np.hypot(effect._px - sx, effect._py - sy)
         self.assertLess(float(dist.max()), 0.15 * half)
 
+    def _body_light(self, effect, beat, tick):
+        """Summed brightness of the body sprites alone, on a black frame."""
+        effect.draw(self.surface, self.waveform, self.fft, beat, tick)
+        body = pygame.Surface((320, 240))
+        mx, my = math.cos(effect._rot), math.sin(effect._rot)
+        effect._draw_contours(body, mx, my, effect._bass, 0.0)
+        return float(pygame.surfarray.array3d(body).sum())
+
+    def test_both_magnetars_pulsate_with_the_beat_and_settle(self):
+        effect = self.host.create(Magnetar)
+        self.host.treble = 0.0
+        for tick in range(30):
+            rest = self._body_light(effect, 0.0, tick)
+        self.assertAlmostEqual(effect._body_scale(), 1.0, delta=0.01)
+        peak_light, peak_source, peak_sink = rest, 1.0, 1.0
+        beat = 1.2
+        for tick in range(30, 50):
+            peak_light = max(peak_light, self._body_light(effect, beat, tick))
+            peak_source = max(peak_source, effect._body_scale())
+            peak_sink = max(peak_sink, effect._body_scale(sink=True))
+            beat *= 0.9
+        # Both dots swell clearly and get brighter on the beat ...
+        self.assertGreater(peak_source, 1.3)
+        self.assertGreater(peak_sink, 1.2)
+        self.assertGreater(peak_light, rest * 1.8)
+        # ... stay bounded under any input ...
+        for tick in range(50, 80):
+            self._body_light(effect, 50.0, tick)
+            self.assertLessEqual(effect._body_scale(), 1.0 + Magnetar._PULSE_GROW + 0.06)
+        # ... and return to their rest size in silence.
+        for tick in range(80, 200):
+            light = self._body_light(effect, 0.0, tick)
+        self.assertAlmostEqual(effect._body_scale(), 1.0, delta=0.01)
+        self.assertAlmostEqual(light, rest, delta=rest * 0.05)
+
     def test_particle_count_stays_fixed_under_loud_music(self):
         effect = self.host.create(Magnetar)
         n = effect._n

@@ -4,8 +4,10 @@
     around loose anchors. Nodes are wired to their nearest neighbours. When a
     node fires it sends visible signal pulses down outgoing edges.
 
-    Music grows the network: busy passages sprout new branches from recently
-    fired nodes (up to 150 points), and quiet passages prune it back. Firing
+    The network breathes with the music. Its size follows the energy of the
+    track: busy passages sprout new dots from recently fired nodes (up to 150
+    points), each arriving with a flash and a small ring, and calmer passages
+    shrink it again, down to a sparse 48 points in silence. Firing
     nodes send out rings, arriving signals burst into sparks, signals shift
     colour as they travel, and strong beats split the image into red and
     blue fringes.
@@ -28,12 +30,15 @@ _EDGES_PER_NODE = 3
 _MAX_SIGNALS    = 240
 _MIN_NODES     = 28
 _MAX_NODES     = 150
-# Without music the retire-one/grow-two cycle stops adding nodes here; only
-# musical activity grows the network beyond it, and quiet prunes back to it.
-_QUIET_NODES   = 70
+# Network size without music; musical activity grows it beyond this and
+# quiet shrinks it back.
+_QUIET_NODES   = 48
 # Growth drive below this (motion units, 0..1.5) counts as quiet.
 _GROWTH_FLOOR  = 0.12
-_GROWTH_RATE   = 2.4        # sprouts per second per unit of drive above the floor
+# Drive above the floor at which the network aims for its full size.
+_GROWTH_SPAN   = 0.55
+_GROWTH_RATE   = 0.11       # sprouts per second per missing node (0.6..6 per second)
+_SHRINK_MARGIN = 3          # nodes above the target before the network shrinks
 _MAX_RINGS     = 60
 _MAX_SPARKS    = 400
 _SPARKS_PER_ARRIVAL = 4
@@ -142,8 +147,12 @@ class Synapse(Effect):
             self._wander_phase = np.append(self._wander_phase, self._rng.uniform(0, math.tau))
             self._wander_speed = np.append(self._wander_speed, self._rng.uniform(0.006, 0.018))
             self._wander_amp = np.append(self._wander_amp, self._rng.uniform(0.012, 0.045) * min(W, H))
-            self._glow.append(0.0)
+            # A new dot arrives with a flash and a small ring at its parent.
+            self._glow.append(1.0)
             self.n_nodes += 1
+            self._glow[parent] = 1.0
+            if self._init_w:
+                self._ring(parent, 0.035, (self._hue + parent / self.n_nodes * 0.4) % 1.0)
         elif not add and self.n_nodes > low:
             idx = 0  # Oldest node retires first.
             # Preserve signals on surviving edges when node indices shift.
@@ -252,25 +261,29 @@ class Synapse(Effect):
         motion_scale, accent = self._profile_response()
         self._hue = (self._hue + (0.003 + mid * 0.002) * step) % 1.0
 
-        # Fade the oldest node out before retiring it; grow two visible branches.
+        # The network size aims at a target that follows the music.
+        _, quiet_nodes, node_cap = self._node_limits()
+        drive = max(0.0, self._energy - _GROWTH_FLOOR) / _GROWTH_SPAN
+        target = quiet_nodes + (node_cap - quiet_nodes) * min(1.0, drive)
+        shrinking = self.n_nodes > target + _SHRINK_MARGIN
+
+        # Fade the oldest node out before retiring it. While the network is
+        # larger than the music calls for, nodes fade and retire quickly.
+        retire_time = 22.0 if shrinking else 60.0
         for i in range(self.n_nodes):
-            delta = -step / 60.0 if i == 0 and self._retiring else step / 75.0
+            delta = -step / retire_time if i == 0 and self._retiring else step / 75.0
             self._visibility[i] = max(0.0, min(1.0, self._visibility[i] + delta))
-        _, quiet_nodes, high = self._node_limits()
-        quiet = self._energy < _GROWTH_FLOOR
         if self._retiring and self._visibility[0] <= 1e-8:
             self._mutate_topology(W, H, add=False)
             self._retiring = False
-            # Below the quiet size the turnover still grows the graph by one;
-            # above it, quiet passages only prune.
-            if self.n_nodes < quiet_nodes or not quiet:
+            # Ordinary turnover replaces the retired node; a shrinking
+            # network does not.
+            if not shrinking:
                 self._mutate_topology(W, H, add=True)
-                if self.n_nodes < quiet_nodes:
-                    self._mutate_topology(W, H, add=True)
         self._topology_cd -= step
         if self._topology_cd <= 0 and not self._retiring:
             self._retiring = True
-            self._topology_cd += 45 if quiet and self.n_nodes > quiet_nodes else 180
+            self._topology_cd = 8 if shrinking else 180
 
         # Wander around stable anchors so links breathe without losing the
         # recognizable graph structure.
@@ -325,12 +338,13 @@ class Synapse(Effect):
             ring = 0.05 if self._rng.random() < 0.08 else 0.0
             self._fire(idx, fanout=1 + int(mid * 2), ring=ring)
 
-        # Music grows the graph: sprouts appear on recently fired nodes at a
-        # rate that follows the bass/mid drive and the signal traffic.
+        # Music grows the graph: sprouts appear on recently fired nodes, the
+        # faster the further the network is below its target size.
         drive = min(1.5, 0.5 * (bass + mid) + len(fired_nodes) * 0.015)
         self._energy += (drive - self._energy) * (1.0 - 0.97 ** step)
-        if self._energy > _GROWTH_FLOOR and self.n_nodes < high:
-            self._growth += (self._energy - _GROWTH_FLOOR) * _GROWTH_RATE * step / 60.0
+        missing = target - self.n_nodes
+        if missing >= 1.0 and self.n_nodes < node_cap:
+            self._growth += min(6.0, max(0.6, missing * _GROWTH_RATE)) * step / 60.0
             if self._growth >= 1.0:
                 self._growth -= 1.0
                 self._mutate_topology(W, H, add=True)

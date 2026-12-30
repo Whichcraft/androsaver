@@ -1,4 +1,4 @@
-# psysuals — Architecture (3.27.0)
+# psysuals — Architecture (3.28.0)
 
 ## Ownership
 
@@ -22,7 +22,8 @@ configuration belongs to an instance; config.py has been removed.
 | settings.py | JSON settings/presets under ~/.config/psysuals/, including show_overlay (top-left status text, default off) |
 | gl_renderer.py | Programs, uploads and renderer-owned offscreen targets |
 | effects/ | Registered implementations and instance simulation state |
-| effects/field_engine.py | AnalyticField base for fullscreen shader fields with a parallel NumPy fallback (ChromaWeave, MandalaLoom, PrismTide) |
+| effects/field_engine.py | AnalyticField base for fullscreen shader fields with a parallel NumPy fallback (ChromaWeave, MandalaLoom, PrismTide, SpiralWeave, NovaWeave, HexLoom, MoireWeave, LotusBloom) |
+| effects/intensity.py | Ten intensity levels per effect: per-effect gain ranges, level/gain conversion and the mid/treble scale |
 
 Each VisualizerApp owns its audio configuration, UI selections, target FPS,
 palette, quality governor, audio response and latest immutable frame.
@@ -127,7 +128,7 @@ Reduced-resolution images scale to the full output. SlimeMold retains its TV
 detail floor. CPU post-processing precedes UI; direct-GL post-processing follows
 UI upload, preserving the existing order.
 
-Mode switches clear presentation/GPU buffers and reset gain to .7. MODES has 37
+Mode switches clear presentation/GPU buffers and reset gain to the effect's level 5 (its DEFAULT_GAIN). MODES has 42
 entries with Spectrum and Waterfall last. Settings and presets store the mode
 name; resolve_mode() restores by name, maps nameless saves through the 3.22
 order, and sends removed effects (Mycelium) to mode 0.

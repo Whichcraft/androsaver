@@ -2,10 +2,30 @@
 
 **Welcome to the super-duper greatest music visualizer ever made.** psysuals delivers uncompromising visual intensity and rock-solid performance. Whether you're blasting psytrance in a dark room or driving a multi-monitor stage setup, it is built to melt your mind with precision and style.
 
-![Version](https://img.shields.io/badge/version-3.27.0-orange)
+![Version](https://img.shields.io/badge/version-3.28.0-orange)
  ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
+
+## Version 3.28.0: ten intensity levels, five new weave effects, Cube trails
+
+**Intensity** now has ten levels per effect (`↑` / `↓`, shown as `5/10`).
+Each effect has its own measured gain range, so level 1 is calm and level 10
+is strong on every effect; level 5 is the tuned default.
+
+Five new effects use ChromaWeave's field engine. **Spiral Weave**
+(`--mode 35`) and **Nova Weave** (`--mode 36`) are Spiral and Nova rebuilt on
+it; the originals stay. **Hex Loom** (`--mode 37`) is an endless honeycomb of
+woven rosettes, **Moire Weave** (`--mode 38`) interlaces two ring systems
+into moire fringes, and **Lotus Bloom** (`--mode 39`) is a mandala of glass
+petals that opens with the bass. Spectrum and Waterfall move to `--mode 40`
+and `41`.
+
+**Cube** has its first look back: a lively tumble and long trailing lines,
+with satellite trails that end cleanly instead of leaving grey residue. Both
+**Magnetar** bodies pulsate with the beat. **Synapse** grows and shrinks with
+the music, from 48 to 150 dots, and new dots arrive with a flash.
+**Tesseract** leaves more trailing lines.
 
 ## Version 3.27.0: Synapse grows with the music, Chromatic spreads out
 
@@ -224,10 +244,11 @@ pixels), so choose a profile explicitly for a 4K laptop or 1080p TV.
 
 Laptop keeps camera motion gentle and uses a 22×14 Lattice grid. TV uses a 14×9
 grid and stronger light accents. Both retain slow geometry transitions. Cube is
-the exception: it bumps on every beat in both profiles. Twenty-one effects
+the exception: it bumps on every beat in both profiles. Twenty-six effects
 (Cube, TriFlux, Lissajous, Tunnel, Corridor, Plasma, Lattice, Mobius,
 Chromatic, Persistence, Synapse, Hyperbolic, Cymatica, Phason, Ferrofluid,
-ChromaWeave, Horizon, Caustics, Lanterns, MandalaLoom and PrismTide)
+ChromaWeave, Horizon, Caustics, Lanterns, MandalaLoom, PrismTide, SpiralWeave,
+NovaWeave, HexLoom, MoireWeave and LotusBloom)
 use elapsed time for motion rather than render-frame counts. External hosts supply FrameContext.dt in seconds per frame; its default is
 1/60 and consumed motion steps remain capped at 0.1 seconds.
 
@@ -250,7 +271,7 @@ gradually rather than immediately dropping to half size.
 - **🏗️ Modular Object-Oriented Architecture** — Re-written from a monolithic script into a sleek, professional engine. Specialized `AudioEngine`, `DisplayManager`, and `UIManager` classes ensure a clean, maintainable, and high-performance foundation.
 - **🖥️ Ultimate Multi-Monitor "Span Mode"** — Gone are the days of fixed dual-screen limits. The app scales dynamically, spawning child processes for every monitor you own, with synchronized mode switching across the entire span.
 - **🔊 Resilient Audio Pipeline** — Tolerant audio capture with a no-input fallback, silence-aware idle motion, live device switching, and spectral-flux beat detection.
-- **⚖️ Built-in Benchmarking & Regression Checks** — Measure speed with `benchmarks.py`; the smoke test validates registry order and instantiates all 37 registered effects, with focused tests for audio timing, display lifecycle, and effect safety bounds.
+- **⚖️ Built-in Benchmarking & Regression Checks** — Measure speed with `benchmarks.py`; the smoke test validates registry order and instantiates all 42 registered effects, with focused tests for audio timing, display lifecycle, and effect safety bounds.
 
 ---
 
@@ -358,16 +379,16 @@ Run on low-spec/low-power systems (caps framerate to 30 FPS and scales down simu
 
 The app restores the last saved display index on startup. Use `--display N` to
 override that for a single launch. Use `--mode N` to select the starting effect
-by its zero-based index from the 37-effect registry (`0`–`36`).
+by its zero-based index from the 42-effect registry (`0`–`41`).
 
 ### Controls
 
 | Key / Action | Effect |
 |---|---|
 | `←` / `→` or `Space` or click | Cycle to previous / next mode (or adjust pane slider when pane is open) |
-| `↑` / `↓` | Increase / decrease effect intensity (or adjust FlowField particles by 2,000, or navigate pane sliders when pane is open) |
+| `↑` / `↓` | Increase / decrease effect intensity by one of ten levels (or adjust FlowField particles by 2,000, or navigate pane sliders when pane is open) |
 | `1` – `9` | Jump to modes 1–9 |
-| `Tab` | Toggle real-time settings pane (effect gain, bg alpha, parameter-transition length, status-overlay on/off; the overlay is off by default) |
+| `Tab` | Toggle real-time settings pane (intensity level, bg alpha, parameter-transition length, status-overlay on/off; the overlay is off by default) |
 | `P` | Save current state as a preset |
 | `Shift+P` | Morph to the next saved preset over eight beats (or a short time fallback) |
 | `A` | Toggle auto-gain (auto-scales beat to current volume) · in span mode: cycle the shared secondary-display effect backward |
@@ -382,7 +403,7 @@ by its zero-based index from the 37-effect registry (`0`–`36`).
 | `Shift+H` | Cycle HUD detail: full → minimal → off |
 | `Q` / `Esc` | Quit |
 
-Changing modes with `←` / `→`, `Space`, number keys, or mouse click resets intensity to the mode's default: `0.7`, or `0.6` for Nova, which is busy enough already. Saved presets can still restore a custom intensity deliberately.
+Changing modes with `←` / `→`, `Space`, number keys, or mouse click resets intensity to level 5, the mode's tuned default. Every effect has ten levels spread over its own measured gain range, so level 1 is calm and level 10 is strong on each of them; see "Intensity levels" in [EFFECTS.md](EFFECTS.md). Saved presets can still restore a custom intensity deliberately.
 
 ## Selecting an audio input device
 
@@ -507,7 +528,7 @@ psysuals/
 │   ├── utils.py              # Shared colour helpers
 │   ├── palette.py            # Shared colour palette
 │   ├── field_engine.py       # Shared shader-field engine (GL + parallel CPU fallback)
-│   └── *.py                   # 37 registered visual implementations and helpers
+│   └── *.py                   # 42 registered visual implementations and helpers
 ├── ARCHITECTURE.md           # Code structure and extension guide
 ├── EFFECTS.md                # Full parameter reference for all effects
 ├── tests/                    # Automated settings, audio, graphics, and cleanup tests
@@ -602,7 +623,7 @@ RGBA frames matched the pre-change source. Resolution, populations and visual
 baseline tolerances were retained. The temporary pre-change reference is not a
 versioned benchmark artifact; this table records a one-off paired experiment.
 
-Run the reproducible current-state survey, including all 37 registered effects:
+Run the reproducible current-state survey, including all 42 registered effects:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/diagnostics/fps_survey.py --backend egl --json-output /tmp/psysuals-fps.json

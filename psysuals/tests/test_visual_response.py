@@ -208,11 +208,21 @@ class VisualResponseTests(unittest.TestCase):
         self.draw(effect)
         self.assertGreater(effect._visibility[0], 0.)
         self.assertLess(effect._visibility[0], 1.)
+        # Hold the network at its target size, so this is ordinary turnover:
+        # the retired node is replaced by one new sprout.
+        from effects.synapse import _GROWTH_FLOOR, _GROWTH_SPAN, _MAX_NODES, _QUIET_NODES
+        hold = _GROWTH_FLOOR + _GROWTH_SPAN * (initial - _QUIET_NODES) / (_MAX_NODES - _QUIET_NODES)
         for tick in range(65):
+            effect._energy = hold
             self.draw(effect, tick=tick)
-        self.assertEqual(effect.n_nodes, initial + 1)
+        self.assertEqual(effect.n_nodes, initial)
         self.assertFalse(any(anchor is oldest for anchor in effect._anchors))
-        self.assertTrue(all(0 < v < 1 for v in effect._visibility[-2:]))
+        self.assertTrue(0 < effect._visibility[-1] < 1)
+        # The sprout starts at its parent and arrives with a flash.
+        self.assertTrue(effect._rings)
+        parent = effect._birth_origins[-1]
+        distance = np.hypot(effect._anchors[-1][0] - parent[0], effect._anchors[-1][1] - parent[1])
+        self.assertLess(distance, .12 * 240)
         for anchor, origin in zip(effect._anchors[-2:], effect._birth_origins[-2:]):
             self.assertLess(np.linalg.norm(np.array(anchor) - origin), 240 * .12)
 
@@ -564,9 +574,10 @@ class VisualResponseTests(unittest.TestCase):
             self.host.mid=self.host.treble=6. if tick%2 else 0.
             self.draw(effect,6. if tick%2 else 0.,tick)
             current=np.array([effect.rx,effect.ry,effect.rz,effect.orb_angle])
-            # Rotation velocity caps (.03/.03/.02) plus the beat-driven orbit.
-            self.assertLessEqual(np.max(np.abs(current-previous)),.0921)
-            self.assertLessEqual(effect.scale,1.25)
+            # Rotation velocity caps plus the beat-driven orbit (.010+2*.012).
+            self.assertLessEqual(np.max(np.abs(current[:3]-previous[:3])),max(Cube.SPIN_CAP)+1e-9)
+            self.assertLessEqual(abs(current[3]-previous[3]),.0341)
+            self.assertLessEqual(effect.scale,Cube.SCALE_CAP)
             self.assertGreaterEqual(effect.scale,.5)
 
     def test_ferrofluid_spikes_move_without_a_threshold_and_faster_with_music(self):
@@ -621,6 +632,28 @@ class VisualResponseTests(unittest.TestCase):
             self.assertLess(travelled[True],travelled[False]*.4)
         finally:
             self.host.is_silent=old
+
+    def test_cube_satellites_leave_bounded_trails_that_end_in_black(self):
+        effect=self.host.create(Cube)
+        surface=pygame.Surface((320,240))
+        fade=pygame.Surface((320,240),pygame.SRCALPHA)
+        fade.fill((0,0,0,Cube.TRAIL_ALPHA))
+        for tick in range(120):
+            surface.blit(fade,(0,0))
+            self.draw(effect,1.2 if tick%28==0 else .2,tick,surface)
+            self.assertLessEqual(len(effect._sat_trail),Cube.SAT_TRAIL)
+        self.assertEqual(len(effect._sat_trail),Cube.SAT_TRAIL)
+        # The trail spans a visible distance behind each satellite.
+        travelled=np.abs(effect._sat_trail[-1]-effect._sat_trail[0]).max()
+        self.assertGreater(travelled,20)
+        # Once nothing is drawn any more, the frame fades to pure black:
+        # no grey residue stays behind.
+        for _ in range(400):
+            surface.blit(fade,(0,0))
+        self.assertEqual(int(pygame.surfarray.array3d(surface).max()),0)
+        # A new canvas size starts a fresh trail instead of mixing positions.
+        self.draw(effect,0.,121,pygame.Surface((640,480)))
+        self.assertEqual(len(effect._sat_trail),1)
 
     def test_cube_bumps_on_a_beat_and_settles(self):
         effect=self.host.create(Cube)

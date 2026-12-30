@@ -21,6 +21,59 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [3.28.0] — 2026-12-30
+
+### Added
+
+- 2026-12-30: Ten intensity levels per effect (`effects/intensity.py`). Up and
+  Down move one level; the HUD and the settings pane show `5/10`. Each effect
+  has its own gain range: level 5 is its tuned default, level 1 and level 10
+  come from a measurement of every effect at nine gains
+  (`tests/diagnostics/intensity_survey.py`), and the levels are spaced
+  geometrically. Settings and presets still store the gain; an older saved
+  gain shows as its nearest level.
+- 2026-12-30: Five effects on the ChromaWeave field engine, placed before
+  Spectrum and Waterfall (which move to `--mode 40` and `41`): Spiral Weave
+  (Spiral rebuilt: a woven vortex of spiral arms), Nova Weave (Nova rebuilt:
+  a sevenfold kaleidoscope of woven rings and stars), Hex Loom (an endless
+  honeycomb of woven rosettes), Moire Weave (two ring systems interlacing into
+  moire fringes) and Lotus Bloom (a mandala of glass petals that opens with
+  the bass). Each has a GL shader and a matching NumPy fallback. The original
+  Spiral and Nova are unchanged and stay in the registry.
+- 2026-12-30: Shared helpers in `effects/field_engine.py` for field effects:
+  `smoothstep`, `add_hue`, `tonemap` and the `BeatRing` beat-launched ring.
+
+### Changed
+
+- 2026-12-30: Intensity also scales the mid and treble levels handed to the
+  effect, by the square root of the gain relative to the effect's default
+  (0.5 to 1.5; exactly 1 at level 5), so effects that hardly use the beat
+  still respond to the level.
+- 2026-12-30: Cube has the look of its first version back: a lively steady
+  tumble, beat kicks that swing the rotation, a size cap of 1.35, and long
+  trailing lines. The satellites draw a ribbon along each corner's path and a
+  few echo cubes from 44 stored positions, so their trails end cleanly and no
+  trail layer exists that could keep grey residue.
+- 2026-12-30: Both Magnetar bodies pulsate with the beat: they swell by up to
+  about half their size and flare, the sink a moment after the source, and
+  the particle stream beside the source flares with them.
+- 2026-12-30: Synapse's size follows the music in both directions: from 48
+  dots in silence (previously 70) to 150 in busy passages. Missing dots
+  sprout at up to six per second, each with a flash and a small ring at its
+  parent; surplus dots fade and retire about twice per second.
+- 2026-12-30: Tesseract leaves more trailing lines: eight echoes reaching
+  back 24 frames (previously three over six) and a ribbon along the path of
+  every vertex.
+
+### Fixed
+
+- 2026-12-30: Synapse's node wander and beat fan-out read the node limit
+  (150) instead of the treble level, because a local variable reused the
+  name. Nodes therefore wandered about 38 times too fast. They now use the
+  treble level as intended, so nodes drift slowly again.
+
+---
+
 ## [3.27.0] — 2026-12-07
 
 ### Changed

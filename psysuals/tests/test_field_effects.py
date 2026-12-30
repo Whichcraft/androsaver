@@ -11,6 +11,15 @@ from effects.chromaweave import ChromaWeave
 from effects.gl_field import screen_scale
 from effects.mandalaloom import MandalaLoom, _loom_rgb
 from effects.prismtide import PrismTide, _tide_rgb
+from effects.spiralweave import SpiralWeave, _spiral_rgb
+from effects.novaweave import NovaWeave, _nova_rgb
+from effects.hexloom import HexLoom, _hex_rgb
+from effects.moireweave import MoireWeave, _moire_rgb
+from effects.lotusbloom import LotusBloom, _lotus_rgb
+
+FIELDS = ((MandalaLoom, _loom_rgb), (PrismTide, _tide_rgb), (SpiralWeave, _spiral_rgb),
+          (NovaWeave, _nova_rgb), (HexLoom, _hex_rgb), (MoireWeave, _moire_rgb),
+          (LotusBloom, _lotus_rgb))
 
 
 class FieldEffectTests(unittest.TestCase):
@@ -26,8 +35,8 @@ class FieldEffectTests(unittest.TestCase):
         self.assertTrue((pygame.surfarray.array_alpha(target) == 255).all())
         return pygame.surfarray.array3d(target).transpose(1, 0, 2).astype(float)
 
-    def test_both_keep_moving_in_silence_with_colour_and_no_glare(self):
-        for cls in (MandalaLoom, PrismTide):
+    def test_all_keep_moving_in_silence_with_colour_and_no_glare(self):
+        for cls, _ in FIELDS:
             with self.subTest(cls.__name__):
                 effect, frame = self.make(cls)
                 first = self.render_cpu(effect, frame)
@@ -75,7 +84,7 @@ class FieldEffectTests(unittest.TestCase):
         self.assertLess(error.max(), 3.)
 
     def test_cpu_fields_are_finite_and_bounded_for_loud_input(self):
-        for cls, field in ((MandalaLoom, _loom_rgb), (PrismTide, _tide_rgb)):
+        for cls, field in FIELDS:
             effect, frame = self.make(cls, beat=6., mid=6., treble=6.)
             for tick in range(120):
                 effect.set_frame_context(replace(frame, tick=tick))
@@ -95,7 +104,7 @@ class FieldEffectTests(unittest.TestCase):
         self.addCleanup(context.release)
         renderer = GLRenderer(97, 65, ctx=context)
         self.addCleanup(renderer.release)
-        for cls in (MandalaLoom, PrismTide):
+        for cls, _ in FIELDS:
             cpu, frame = self.make(cls, 97, 65, beat=.8, mid=.4, treble=.6)
             gpu, _ = self.make(cls, 97, 65, beat=.8, mid=.4, treble=.6)
             for tick, (width, height) in enumerate(((97, 65), (65, 97))):
@@ -109,6 +118,81 @@ class FieldEffectTests(unittest.TestCase):
                     error = np.abs(expected-actual[..., :3])
                     self.assertLess(error.mean(), .8)
                     self.assertLess(np.quantile(error, .999), 6.)
+
+    def test_new_fields_respond_to_beats_and_bands(self):
+        def run(cls, frames=90, beat=0., **bands):
+            effect, frame = self.make(cls, **bands)
+            for tick in range(frames):
+                effect.set_frame_context(replace(frame, tick=tick))
+                u = effect._advance(beat if tick % 28 == 0 else 0.)
+            return effect, u
+
+        # Spiral Weave: bass speeds the travel, mids wind the arms tighter,
+        # and a beat throws the vortex outward and launches a ring.
+        _, quiet = run(SpiralWeave)
+        _, mids = run(SpiralWeave, mid=1.)
+        self.assertGreater(mids['u_twist'], quiet['u_twist'] + .2)
+        effect, frame = self.make(SpiralWeave)
+        effect._advance(0.)
+        effect.set_frame_context(replace(frame, beat=1.2))
+        peak = max(effect._advance(1.2)['u_scale'] for _ in range(8))
+        self.assertGreater(peak, 1.02)
+        self.assertLess(effect._ring.position, math.log(.3))
+        self.assertGreater(effect._ring.amp, .1)
+        for _ in range(300):
+            u = effect._advance(0.)
+        self.assertAlmostEqual(u['u_scale'], 1., delta=.01)
+
+        # Nova Weave: the inner ring is kicked first, the outer rings follow,
+        # and every ring settles again; ring heights follow their bands.
+        effect, frame = self.make(NovaWeave)
+        effect._advance(0.)
+        first = effect._advance(1.2)['u_off']
+        self.assertGreater(first[0], first[3])
+        peaks = [0.]*4
+        for _ in range(40):
+            peaks = [max(a, b) for a, b in zip(peaks, effect._advance(0.)['u_off'])]
+        self.assertTrue(all(peak > .02 for peak in peaks), peaks)
+        for _ in range(400):
+            u = effect._advance(0.)
+        self.assertLess(max(abs(v) for v in u['u_off']), .01)
+        _, treble = run(NovaWeave, treble=1.)
+        _, quiet = run(NovaWeave)
+        self.assertGreater(treble['u_amp'][2], quiet['u_amp'][2] + .3)
+
+        # Hex Loom: bass swells the cells; Moire Weave: bass parts the poles;
+        # Lotus Bloom: bass opens the flower.
+        for cls, name, sign in ((HexLoom, 'u_zoom', -1), (MoireWeave, 'u_sep', 1),
+                                (LotusBloom, 'u_open', 1)):
+            with self.subTest(cls.__name__):
+                effect, _ = self.make(cls)
+                loud, _ = self.make(cls)
+                for _ in range(120):
+                    q = effect._advance(0.); b = loud._advance(1.2)
+                self.assertGreater(sign*(b[name]-q[name]), .05)
+
+    def test_wrapped_phases_leave_no_visible_jump(self):
+        x, y = np.meshgrid(np.linspace(-1.5, 1.5, 96), np.linspace(-1, 1, 64))
+        cases = ((SpiralWeave, _spiral_rgb, 'u_travel', SpiralWeave.TRAVEL_WRAP),
+                 (LotusBloom, _lotus_rgb, 'u_turn', LotusBloom.TURN_WRAP),
+                 (LotusBloom, _lotus_rgb, 'u_vein', math.tau*5.),
+                 (MoireWeave, _moire_rgb, 'u_travel', math.tau*2.),
+                 (NovaWeave, _nova_rgb, 'u_star', math.tau*50.),
+                 (HexLoom, _hex_rgb, 'u_weave', math.tau))
+        for cls, field, name, period in cases:
+            with self.subTest(cls.__name__, uniform=name):
+                effect, _ = self.make(cls)
+                u = effect._advance(.5)
+                wrapped = dict(u, **{name: u[name] + period})
+                error = np.abs(field(x, y, u).astype(float) - field(x, y, wrapped))
+                self.assertLess(error.max(), 4.)
+        effect, _ = self.make(HexLoom)
+        u = effect._advance(.5)
+        for axis, period in enumerate(HexLoom.DRIFT_WRAP):
+            drift = list(u['u_drift'])
+            drift[axis] += period
+            error = np.abs(_hex_rgb(x, y, u).astype(float) - _hex_rgb(x, y, dict(u, u_drift=tuple(drift))))
+            self.assertLess(error.max(), 4.)
 
     def test_screen_scale_follows_quality_and_pixel_budget(self):
         self.assertEqual(screen_scale((1920, 1080)), 1.)
