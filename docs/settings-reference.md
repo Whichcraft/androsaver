@@ -142,6 +142,8 @@ installations.
 |---|---|
 | `ONEDRIVE_CLIENT_ID` | `onedrive_client_id` |
 | `ONEDRIVE_FOLDER` | `onedrive_folder` |
+| `ONEDRIVE_RECURSIVE` | `onedrive_recursive` (default: `true`) |
+| `ONEDRIVE_AUTH_GENERATION` | `onedrive_auth_generation` (internal) |
 | `ONEDRIVE_ACCESS_TOKEN` | `onedrive_access_token` |
 | `ONEDRIVE_REFRESH_TOKEN` | `onedrive_refresh_token` |
 

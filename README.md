@@ -212,9 +212,13 @@ Personal Microsoft accounts (outlook.com, hotmail.com, live.com) and work or sch
 8. Tap **OneDrive Setup** and enter:
    - **Client ID** — the Application (client) ID from step 6
    - **Folder Path** *(optional)* — leave blank for root, or enter e.g. `/Photos`
+   - **Include subfolders** — enabled by default; turn off to use only images directly in the selected folder
+   - Changing the folder path saves it without reauthorization and rebuilds the OneDrive index on the next refresh.
 9. Tap **Authorize with Microsoft** — the screen shows a URL and a short code.
 10. On any other device, visit the URL and enter the code.
 11. Return to Settings and enable the **OneDrive** toggle.
+
+OneDrive builds a local image index gradually and selects randomly from all indexed photos in the configured folder. Initial indexing can take multiple refreshes, especially for large drives. OneDrive Setup shows the indexed photo count for the selected folder. Use **Find more photos** to process up to four more index pages immediately; repeat if needed. After an update finds no new photos in the selected folder, the count is shown as `n/n`. This does not guarantee indexing is complete: later pages may contain more photos.
 
 ### Dropbox
 

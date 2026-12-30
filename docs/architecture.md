@@ -65,7 +65,7 @@ Setup activities: `GoogleDriveSetupActivity`, `GoogleAuthActivity`, `OneDriveSet
 |------|--------|------|
 | `ImageSource.kt` | Interface: `suspend fun getImageUrls()`; `ImageItem` also carries a stable non-secret provider identity | — |
 | `GoogleDriveSource.kt` | Google Drive REST API v3 | OAuth token (auto-refresh) |
-| `OneDriveSource.kt` | Microsoft Graph API | OAuth token (auto-refresh) |
+| `OneDriveSource.kt` | Microsoft Graph delta index API | OAuth token (auto-refresh) |
 | `DropboxSource.kt` | Dropbox API v2 | OAuth token (auto-refresh) |
 | `ImmichSource.kt` | Immich REST API | API key header |
 | `NextcloudSource.kt` | WebDAV PROPFIND | Basic auth (app password) |
