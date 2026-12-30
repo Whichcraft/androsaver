@@ -23,7 +23,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 ## GoogleDriveSource
 
 - **File:** `com.androsaver.source.GoogleDriveSource`
-- **API:** Google Drive REST API v3 (`files.list` with `mimeType = image/*`)
+- **API:** Google Drive REST API v3 (`files.list` with `mimeType = image/*`); `GoogleDrivePages` then keeps only formats `DisplayableImages` accepts, so TIFF, SVG and raw files are left out
 - **Auth:** OAuth 2.0 device-auth flow (no Google Play Services); tokens stored encrypted via `GoogleAuthManager`
 - **Setup:** Client ID + Client Secret + Folder ID → `GoogleDriveSetupActivity` → `GoogleAuthActivity`
 - **Token refresh:** Refresh token is exchanged before each source listing; concurrent refreshes are serialized.
@@ -39,6 +39,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **Folder selection:** Include subfolders is enabled by default; turn it off to use only images directly in the selected folder. The change applies on the next image refresh.
 - **Folder path:** Changes are saved without reauthorization. The OneDrive index is discarded and rebuilt on the next refresh.
 - **Index and refresh:** A local SQLite index tracks folders and image metadata across the drive using paged delta updates. All indexed photos under the configured folder are eligible for random selection. Up to four pages are processed per refresh, with progress saved after each page; initial indexing may take multiple refreshes. Refreshes use the existing slideshow (every 25 minutes while active) and background-prefetch (approximately every 12 hours) schedules.
+- **Formats:** only files with an `image/` MIME type that `DisplayableImages` accepts are indexed; TIFF, SVG and raw files are left out. Upgrading the index to schema version 3 removes such files indexed earlier, by file extension.
 - **Manual refresh:** OneDrive Setup displays the indexed photo count for the selected folder and offers **Find more photos** to process up to four pages immediately.
 - **Count display:** `n/n` means the latest successful update added no photos to the selected folder, not necessarily that all pages have been indexed.
 - **Prefs keys:** `Prefs.ONEDRIVE_ACCESS_TOKEN`, `Prefs.ONEDRIVE_REFRESH_TOKEN`, `Prefs.ONEDRIVE_FOLDER`, `Prefs.ONEDRIVE_RECURSIVE`, `Prefs.ONEDRIVE_AUTH_GENERATION`
@@ -94,6 +95,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 
 - **File:** `com.androsaver.source.LocalStorageSource`
 - **API:** Android `MediaStore.Images` (up to 500 most recent photos)
+- **Formats:** only what `DisplayableImages` accepts (JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF), by MIME type, or by file name when MediaStore reports none. TIFF and camera raw files are listed by MediaStore but cannot be decoded, so they are left out.
 - **Auth:** `READ_MEDIA_IMAGES` (API 33+) or `READ_EXTERNAL_STORAGE` (API < 33); permission prompted on enable
 - **No setup activity** — enabled via toggle in Sources screen
 - **Prefs keys:** `Prefs.ENABLE_LOCAL_STORAGE`

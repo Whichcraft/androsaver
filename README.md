@@ -34,6 +34,9 @@ These changes are in the dev builds and not yet in a stable release.
   source is set up.
 - **New app icon:** the "spiral bloom" mark replaces the TV with a night
   landscape in the launcher, the Android TV banner and the store graphics.
+- **Only displayable photos:** no source lists TIFF, SVG, Photoshop or camera
+  raw files any more; they cannot be decoded and failed every time they came
+  up.
 - **Dev builds only:** a performance box (effect, resolution, intensity,
   frame time, FPS) and a report that explains why the previous screensaver
   session stopped.
@@ -305,12 +308,15 @@ OneDrive builds a local image index gradually and selects randomly from all inde
 
 | Source | Formats |
 |--------|---------|
-| Google Drive | Any format with an `image/` MIME type |
-| OneDrive | Any format with an `image/` MIME type |
+| Google Drive | JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF (by MIME type) |
+| OneDrive | JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF (by MIME type) |
 | Dropbox | Any format supported by Glide (JPEG, PNG, WebP, GIF, HEIC, BMP) |
-| Immich | Any `IMAGE` type asset (as classified by Immich) |
-| Nextcloud | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif` (or any `image/` MIME type) |
+| Immich | Any `IMAGE` type asset (as classified by Immich); the app loads Immich's rendered preview, so the original format does not matter |
+| Nextcloud | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, or a matching `image/` MIME type (also AVIF); TIFF, SVG and raw files are skipped |
 | Synology NAS | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif` |
+| Device Photos | JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF; TIFF and camera raw files are skipped |
+
+No source lists a format Android cannot decode: TIFF, SVG, Photoshop and camera raw files are left out everywhere.
 
 ### Local Storage
 

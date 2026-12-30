@@ -44,6 +44,7 @@ internal class GraphPages(
                 val file = obj.get("file")?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
                 val mime = file.get("mimeType")?.takeIf { it.isJsonPrimitive }?.asString ?: continue
                 if (!mime.startsWith("image/")) continue
+                if (!DisplayableImages.isDisplayable(mime, obj.get("name")?.takeIf { it.isJsonPrimitive }?.asString)) continue
                 fun text(key: String) = obj.get(key)?.takeIf { it.isJsonPrimitive }?.asString
                 val id = text("id")?.takeIf { it.isNotBlank() } ?: continue
                 val name = text("name") ?: continue

@@ -199,7 +199,8 @@ class OneDriveIndexTest {
             db.execSQL("CREATE INDEX items_parent ON items(parent_id)")
             db.execSQL("CREATE TABLE pool (id TEXT PRIMARY KEY)")
             db.execSQL("INSERT INTO state VALUES ('drive', 'drive'), ('folder', 'root'), ('folder_path', '')")
-            db.execSQL("INSERT INTO items VALUES ('root', NULL, 'root', 1, 0, 0), ('photo', 'root', 'photo', 0, 1, 0)")
+            db.execSQL("INSERT INTO items VALUES ('root', NULL, 'root', 1, 0, 0), ('photo', 'root', 'photo', 0, 1, 0), " +
+                "('scan', 'root', 'DSC_5927.TIF', 0, 1, 0)")
             db.execSQL("INSERT INTO pool VALUES ('photo')")
             db.version = 1
         }

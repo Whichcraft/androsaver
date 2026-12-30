@@ -40,6 +40,9 @@ precedence. Keep this file tracked and avoid duplicate instruction files.
 - Do not run local Java/Gradle builds. Android verification uses GitHub Actions.
   Python imports use available unit/headless smoke checks; report skipped checks
   and distinguish CPU, real GL, emulator and physical-device results.
+- CI builds the signed APK (`assemble`) while the tests run and publishes it
+  (`build`) only after they pass. Off `master` the JVM tests cover two variants,
+  on `master` all eight; see `docs/architecture.md`, Continuous integration.
 - Do not upgrade dependencies or refresh lockfiles automatically. Documentation
   needs diff/consistency checks, not application tests.
 - Preserve changelog history and format. Run

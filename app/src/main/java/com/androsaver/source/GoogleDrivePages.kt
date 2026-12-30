@@ -34,6 +34,9 @@ internal class GoogleDrivePages(
                 val id = obj.get("id")?.takeIf { it.isJsonPrimitive }?.asString
                     ?.takeIf { it.isNotBlank() } ?: continue
                 val name = obj.get("name")?.takeIf { it.isJsonPrimitive }?.asString ?: continue
+                // Drive files under image/ also include TIFF, SVG and raw files.
+                val mime = obj.get("mimeType")?.takeIf { it.isJsonPrimitive }?.asString
+                if (!DisplayableImages.isDisplayable(mime, name)) continue
                 val version = obj.get("modifiedTime")?.takeIf { it.isJsonPrimitive }?.asString
                 if (ids.add(id)) items += Entry(id, name, version)
             }

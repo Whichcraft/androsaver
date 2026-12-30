@@ -219,6 +219,23 @@ Remote control (D-pad events in ScreensaverEngine):
 | `prodStandardRelease` | false | Stable APK with GitHub updater |
 | `prodPlaystoreRelease` | false | Play Store AAB; updater entry point hidden and install permission removed |
 
+## Continuous integration
+
+`.github/workflows/build.yml` runs on pushes to `dev` and `master` and on pull
+requests against `master`. A run on `dev` takes about six minutes.
+
+| Job | Runs | What it does |
+|-----|------|--------------|
+| `verify` | always | Checks the publish script, then runs the JVM tests. A push to `master` tests every variant (`./gradlew test`); everything else tests `devStandardDebug` and `prodStandardRelease`, which cover both channels and both build types. |
+| `device-tests` | always, API 29 and 35 | Installs and boots an emulator in the background while Gradle compiles the app and its tests, then runs `connectedDevStandardDebugAndroidTest`. The emulator gets a 256 MB app heap; the default 16 MB made the visualizer test fail intermittently. |
+| `assemble` | pushes to `dev`/`master` | Builds the signed standard APK in parallel with the tests and hands it over as a workflow artifact kept for one day. Publishes nothing. |
+| `build` | pushes to `dev`/`master`, after `verify`, `device-tests` and `assemble` | Fetches that APK, writes the version manifest and publishes the `dev-channel` or `stable` release. |
+| `bundle-playstore` | pushes to `master`, after the tests | Builds and publishes the Play Store bundle. |
+
+`dev` and `master` save the Gradle cache; other refs only read it. Every
+checkout selects the event SHA and verifies `HEAD`. Publishing a new build
+needs a higher `versionCode`.
+
 ## Lifecycle and failure boundaries
 
 The Dream Service owns one `ScreensaverEngine` session at a time. Starting a

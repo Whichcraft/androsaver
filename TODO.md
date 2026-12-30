@@ -35,8 +35,9 @@
 - [x] Upstream committed (`9b22a5a`), CI passed on `dev`, merged to `main`
   as `56ee5b3`; `psysuals/` imported from `ce702a3` with the squash-subtree
   workflow and verified identical to upstream (contents, inventory, modes).
-- [ ] CI for the Android changes; TV check of BranchesWeave, MoireWeave frame
-  rate, Cube and TriFlux.
+- [x] CI for the Android changes: passed, latest in run 52844824384 for
+  `8f058ae` (2.24.2, 409).
+- [ ] TV check of BranchesWeave, MoireWeave frame rate, Cube and TriFlux.
 
 ## Release identity, ordering and resumption — 2026-11-11
 

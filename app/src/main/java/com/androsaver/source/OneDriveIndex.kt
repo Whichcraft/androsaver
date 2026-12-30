@@ -9,7 +9,7 @@ import com.google.gson.JsonObject
 internal data class IndexedPhotoCount(val count: Int, val noNewPhotos: Boolean)
 
 internal class OneDriveIndex(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "onedrive-index.db", null, 2) {
+    SQLiteOpenHelper(context.applicationContext, "onedrive-index.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE state (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
@@ -22,11 +22,24 @@ internal class OneDriveIndex(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion != 1 || newVersion != 2) {
+        if (oldVersion !in 1..2 || newVersion != 3) {
             error("Unsupported OneDrive index upgrade from $oldVersion to $newVersion")
         }
-        db.execSQL("DROP TABLE IF EXISTS pool")
-        db.execSQL("ALTER TABLE items ADD COLUMN version TEXT")
+        if (oldVersion == 1) {
+            db.execSQL("DROP TABLE IF EXISTS pool")
+            db.execSQL("ALTER TABLE items ADD COLUMN version TEXT")
+        }
+        // Up to version 2 every image/ file was indexed. The MIME type was not
+        // stored, so files that cannot be shown are removed by their name.
+        val unsupported = UNSUPPORTED_EXTENSIONS.joinToString(" OR ") { "lower(name) LIKE '%.$it'" }
+        db.execSQL("DELETE FROM items WHERE is_folder = 0 AND ($unsupported)")
+    }
+
+    private companion object {
+        val UNSUPPORTED_EXTENSIONS = listOf(
+            "tif", "tiff", "svg", "psd", "ico", "eps", "ai", "jp2", "jxl", "dng", "raw",
+            "nef", "nrw", "cr2", "cr3", "arw", "srf", "sr2", "raf", "orf", "rw2", "pef"
+        )
     }
 
     /**
@@ -165,7 +178,10 @@ internal class OneDriveIndex(context: Context) :
                 }
                 val isFolder = item.has("folder") && !item.get("folder").isJsonNull
                 val file = item.getAsJsonObject("file")
-                val isImage = file?.get("mimeType")?.asString?.startsWith("image/") == true
+                val mime = file?.get("mimeType")?.asString
+                // An image/ type alone also admits TIFF, SVG and raw files.
+                val isImage = mime?.startsWith("image/") == true &&
+                    DisplayableImages.isDisplayable(mime, item.get("name")?.asString)
                 if (!isFolder && !isImage) {
                     db.delete("items", "id = ?", arrayOf(id))
                     continue

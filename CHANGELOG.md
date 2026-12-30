@@ -68,6 +68,9 @@
 
 ### Changed
 
+- 2026-12-30: Documentation pass: a Continuous integration section in
+  `docs/architecture.md`, the format rule for all sources, the latest
+  verified dev build and the CI note in `AGENTS.md`.
 - 2026-12-30: Increased dev publication identity to 2.24.2 (409).
 - 2026-12-30: The CI emulator jobs install and boot the emulator in the
   background while Gradle compiles the app and its tests, instead of one
@@ -299,6 +302,13 @@
 
 ### Fixed
 
+- 2026-12-30: Device Photos, Google Drive, OneDrive and Nextcloud listed
+  every file with an image type, including TIFF, SVG, Photoshop and camera
+  raw files, which the slideshow cannot decode. A TIFF failed on every pass
+  and, in dev builds, raised the error report. All sources now list only
+  formats the app can show (JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF).
+  The OneDrive index (now version 3) drops such files it had already
+  indexed. Found with the dev error report on a TV.
 - 2026-12-30: MoireWeave reached 11.6 FPS on a TV. It now uses the 720p
   large-screen budget and the frame-time governor like the other weave
   fields.

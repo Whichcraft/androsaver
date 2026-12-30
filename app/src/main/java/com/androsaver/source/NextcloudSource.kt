@@ -148,7 +148,9 @@ class NextcloudSource(private val context: Context) : ImageSource {
                             if (resolved == null || !sameOrigin(baseUrl, resolved)) continue
                             val name = resolved.pathSegments.lastOrNull().orEmpty()
                             val ext  = name.substringAfterLast('.', "").lowercase()
-                            val isImage = contentType?.startsWith("image/") == true || ext in imageExtensions
+                            val isImage = if (contentType?.startsWith("image/") == true) {
+                                DisplayableImages.isDisplayable(contentType, name)
+                            } else ext in imageExtensions
                             if (isImage && name.isNotEmpty() && items.size < 2000) {
                                 items.add(ImageItem(url = resolved.toString(), name = name,
                                     headers = mapOf("Authorization" to credential),

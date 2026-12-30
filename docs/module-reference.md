@@ -70,12 +70,13 @@ source does not delete its credentials or cache entries.
 |---|---|---|
 | `GoogleDriveSource.kt` | Drive v3 image MIME listing, optional folder. | Up to 2,000 returned, 40 pages, or 20,000 scanned entries. |
 | `OneDriveSource.kt` | Microsoft Graph delta index and item content endpoints; optional path and subfolder selection. | Processes up to four delta pages per refresh; content URLs refresh expired photo tokens through `OneDrivePhotoAuthenticator`. |
-| `OneDriveIndex.kt` | SQLite index of OneDrive folders and image IDs. | Scoped by drive, folder path, recursive setting, and authorization generation; supports folder moves, deletes, and resumable delta cursors. Callers close it through its own `use` helper, because `SQLiteOpenHelper` is `AutoCloseable` only from Android 10. |
+| `OneDriveIndex.kt` | SQLite index (schema version 3) of OneDrive folders and displayable image IDs. | Scoped by drive, folder path, recursive setting, and authorization generation; supports folder moves, deletes, and resumable delta cursors. Callers close it through its own `use` helper, because `SQLiteOpenHelper` is `AutoCloseable` only from Android 10. |
 | `DropboxSource.kt` | Dropbox v2 folder listing and temporary download links. | Up to 2,000 returned, 100 pages, or 20,000 scanned entries; link work is capped at 10 concurrent requests. |
 | `ImmichSource.kt` | Immich asset listing, optional album UUID. | Up to 2,000 returned, 40 pages, or 20,000 scanned entries. |
 | `NextcloudSource.kt` | WebDAV `PROPFIND` with same-origin response filtering. | Encodes path segments, bounds XML, and never attaches credentials to an off-origin response URL. |
 | `SynologySource.kt` | DSM FileStation login/list/download. | SID lives only in memory; re-authentication is bounded and endpoint transport is explicit. |
 | `LocalStorageSource.kt` | Android MediaStore images. | Requires the API-appropriate read permission and returns up to 500 recent images. |
+| `DisplayableImages.kt` | Decides by MIME type, or by file name when none is known, whether Android can decode a listed file. | Used by Device Photos, Google Drive, OneDrive and Nextcloud; keeps TIFF, SVG, Photoshop and raw files out of the slideshow. Dropbox and Synology use their own extension lists, and Immich serves rendered previews. |
 | `DefaultImagesSource.kt` | APK assets under `app/src/main/assets/default_images/`: five bundled 2560×1440 example photos. | No credentials; slideshow fallback only when no provider is enabled. |
 
 All providers produce stable, non-secret cache identities. Temporary URLs,
@@ -183,7 +184,7 @@ mode-level behavior and upstream deltas are documented in
 | `SessionJournalTest.kt`, `ProcessExitDiagnosticsTest.kt`, `ScreensaverPostmortemTest.kt`, `ScreensaverSessionTest.kt`, `CleanupActionsTest.kt` | Interruption detection, recorded state, normal stops, exit-reason names, saved reports and cleanup. |
 | `ImageCacheTest.kt`, `ImageCachePolicyTest.kt`, `CachePlanTest.kt`, `StaticImageFilesTest.kt`, `SlideshowPlaybackTest.kt` | Cache integrity and capacity, static-image files and slideshow order. |
 | `SourceSnapshotsTest.kt`, `SourceRefreshCoordinatorTest.kt`, `SourceFailureTest.kt`, `SourceScopeTest.kt`, `SourceSetupValidationTest.kt`, `ProgressiveSourcesTest.kt`, `RecoveryPoliciesTest.kt` | Source state, failures, scopes, setup validation and retry policies. |
-| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `GraphPagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt` | Provider paging, the Immich connection-test payload and temporary links. |
+| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `GraphPagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
 | `TransportPolicyTest.kt`, `SameOriginRedirectInterceptorTest.kt`, `AuthenticatedRedirectTest.kt`, `HttpCallExtensionsTest.kt` | Transport downgrade rules, same-origin redirects and bounded HTTP bodies. |
 | `DeviceAuthorizationTest.kt`, `DeviceAuthResponsesTest.kt`, `AccountTransactionsTest.kt`, `CredentialMigrationTest.kt` | Device-code sessions, response validation, account replacement and credential migration. |
 | `UpdatePolicyTest.kt`, `UpdateDownloadFilesTest.kt`, `UpdateRetentionPolicyTest.kt`, `StartupErrorFragmentTest.kt` | Update checks, staging and retention; the Settings startup-error screen. |
@@ -288,7 +289,8 @@ clients may need to retry if they download during a rolling asset replacement;
 new clients obtain their APK from the commit-specific URL instead.
 APK signature queries use `GET_SIGNATURES` below API 28 and
 `GET_SIGNING_CERTIFICATES` from API 28 onward. CI signing material is kept under
-`RUNNER_TEMP`, outside the checkout, and removed after the job.
+`RUNNER_TEMP`, outside the checkout, and removed after the build step; only the
+`assemble` and `bundle-playstore` jobs decode it.
 
 ### Engine sessions and progressive startup
 
@@ -454,6 +456,8 @@ GitHub's API 29/35 emulator matrix runs `connectedDevStandardDebugAndroidTest`:
 real cache manifest to Glide decode, static import validation, all four Preview
 modes across stop/restart and recreation (including GL sample production), and
 APK sharing through the actual FileProvider. Publication depends on both jobs.
+The emulator boots while Gradle compiles and runs with a 256 MB app heap; the
+job structure is described in [architecture.md](architecture.md#continuous-integration).
 No Android build is performed locally. These tests do not prove physical TV
 system-dream activation, system audio capture or completion of the external
 package installer; those remain explicit device checks.
