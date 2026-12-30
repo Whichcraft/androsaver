@@ -23,6 +23,10 @@
 
 ### Changed
 
+- 2026-12-30: Imported psysuals upstream `main` `ce702a3` (v3.28.0) into
+  `psysuals/` as a squashed subtree from `ebfe77c`. Reference source only;
+  the Android port of its intensity levels, five weave effects and Cube
+  trails is pending.
 - 2026-12-07: Imported psysuals upstream `main` `ebfe77c` (v3.27.0) into
   `psysuals/` as a squashed subtree from `3ec6bc9`.
 - 2026-12-07: Chromatic drops land as far as possible from the live ripples
