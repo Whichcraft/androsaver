@@ -28,6 +28,14 @@
 | `SlideshowPlayback.kt` | Slideshow order, timers and manual skips without Android dependencies |
 | `CachePlan.kt`, `CacheFileLeases.kt`, `ImageCachePolicy.kt`, `ImageModels.kt`, `StaticImageFiles.kt` | Cache capacity planning, file leases, cache policy, image-model routing and immutable static-image files |
 | `UpdateDownloadFiles.kt`, `UpdateDownloadPolicy.kt`, `UpdatePackagePolicy.kt`, `UpdateRetentionPolicy.kt` | Update staging, download and package checks, retention of staged APKs |
+| `DreamInteractionPolicy.kt`, `ScheduleWindow.kt` | Which modes receive remote input; active-hours and time-until-end calculations |
+| `ImageBehavior.kt`, `ImageBackground.kt`, `StaticImageStore.kt` | Crop/fit/center/stretch per orientation; manual or sampled-gradient background; private copy of the selected static image |
+| `AndroSaverGlideModule.kt`, `OneDrivePhotoAuthenticator.kt` | Glide on the shared OkHttp transport; refresh of an expired OneDrive token on a photo request |
+| `HttpCallExtensions.kt`, `SameOriginRedirectInterceptor.kt` | Coroutine-friendly OkHttp calls with bounded bodies; credential-bearing self-hosted requests stay on their origin |
+| `SourceRefreshSignals.kt`, `PrefetchRetryPolicy.kt`, `SourceSetupValidation.kt` | Refresh requests from Settings and connectivity changes; which failures the background prefetch retries; host and field validation in the self-hosted setup screens |
+| `CredentialMigration.kt` | Moves plaintext credentials from older versions into encrypted storage |
+
+Every file is listed with its contract in `docs/module-reference.md`.
 
 ### Upstream visualizer source
 
@@ -56,6 +64,8 @@ OAuth managers (all use coroutines):
 | `GoogleAuthManager.kt` | Device-auth flow; no Google Play Services needed |
 | `OneDriveAuthManager.kt` | Microsoft Azure device-auth flow |
 | `DropboxAuthManager.kt` | Authorization code flow + token auto-refresh |
+| `DeviceAuthorization.kt`, `DeviceAuthViewModel.kt`, `DeviceAuthResponses.kt` | One in-memory device-code session that survives Activity recreation; responses validated before a code is shown; the provider's reason for a refused code is passed to the screen |
+| `OAuthAccounts.kt`, `AccountTransactions.kt` | Account tickets kept in memory; account replacement serialized with in-flight responses |
 
 Setup activities: `GoogleDriveSetupActivity`, `GoogleAuthActivity`, `OneDriveSetupActivity`, `OneDriveAuthActivity`, `DropboxSetupActivity`, `DropboxAuthActivity`, `ImmichSetupActivity`, `NextcloudSetupActivity`, `SynologySetupActivity`
 
@@ -72,6 +82,17 @@ Setup activities: `GoogleDriveSetupActivity`, `GoogleAuthActivity`, `OneDriveSet
 | `SynologySource.kt` | Synology DSM FileStation REST | POST login; in-memory session SID |
 | `LocalStorageSource.kt` | Android MediaStore | `READ_MEDIA_IMAGES` permission |
 | `DefaultImagesSource.kt` | Bundled assets (`assets/default_images/`) — used until a source is set up, and as a last resort when the sources list no photos | None |
+
+Supporting files in the same package:
+
+| File | Role |
+|------|------|
+| `ImageSourceRegistry.kt` | Builds the enabled sources in a fixed order; adds the example photos for the slideshow while no source is configured |
+| `DisplayableImages.kt` | Which listed files Android can decode, by MIME type or file name |
+| `OneDriveIndex.kt` | SQLite index of OneDrive folders and photos, filled by delta pages |
+| `GoogleDrivePages.kt`, `ImmichPages.kt`, `ImmichApi.kt`, `LocalPhotoQuery.kt` | Bounded paging for Google Drive and Immich, the Immich search request, the MediaStore query |
+| `TemporaryLinks.kt`, `TransportPolicy.kt` | Temporary download links with retry information; no fallback from a failed secure connection to a weaker one |
+| `SourceFailure.kt`, `SourceIdentity.kt`, `SourceScope.kt` | Typed failures; account identity stored beside credentials; the scope a cached photo belongs to |
 
 See `docs/image-sources.md` for detailed auth patterns.
 
@@ -180,6 +201,7 @@ DreamService.onAttachedToWindow()
        │    ├─ one Glide CustomTarget tracked per slot; old slot target cleared before reuse
        │    ├─ late image callbacks ignored via transition-sequence guard
        │    ├─ slideshow start/refresh/fallback work fenced by slideshow-session token
+       │    ├─ nothing to show: offline cache, then the bundled example photos with a notice
        │    └─ next slide scheduled only after the current image is displayed; transition speed is added on top of image dwell time
        └─ [Visualizer] VisualizerView.start()
             ├─ AudioEngine: Visualizer API → FFT → AudioData (60 fps)

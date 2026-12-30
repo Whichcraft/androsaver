@@ -34,14 +34,15 @@ class OneDriveAuthManager(private val context: Context) {
                     .url("https://login.microsoftonline.com/common/oauth2/v2.0/devicecode")
                     .post(body).build()
             ).awaitResponse().use { response ->
+                // Error answers carry the reason in the body; keep it for the sign-in screen.
+                val parsed = runCatching { gson.fromJson(response.body?.stringLimited(64 * 1024L), JsonObject::class.java) }.getOrNull()
+                DeviceAuthResponses.rejection(parsed)?.let { throw it }
                 if (!response.isSuccessful) return@withContext null
-                gson.fromJson(response.body?.stringLimited(64 * 1024L), JsonObject::class.java)
+                parsed ?: return@withContext null
             }
-
-            if (json.has("error")) return@withContext null
             DeviceAuthResponses.device(json, google = false)
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (e is kotlinx.coroutines.CancellationException || e is DeviceCodeRejected) throw e
             null
         }
     }

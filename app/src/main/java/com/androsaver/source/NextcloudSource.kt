@@ -144,8 +144,10 @@ class NextcloudSource(private val context: Context) : ImageSource {
                     XmlPullParser.END_TAG -> {
                         if (tag == "href") inHref = false
                         if (tag == "response" && !isCollection && href != null) {
-                            val resolved = baseUrl.resolve(href)
-                            if (resolved == null || !sameOrigin(baseUrl, resolved)) continue
+                            // An entry outside the configured origin is skipped. This must not
+                            // `continue` the loop: that would skip parser.next() and never end.
+                            val resolved = baseUrl.resolve(href)?.takeIf { sameOrigin(baseUrl, it) }
+                            if (resolved != null) {
                             val name = resolved.pathSegments.lastOrNull().orEmpty()
                             val ext  = name.substringAfterLast('.', "").lowercase()
                             val isImage = if (contentType?.startsWith("image/") == true) {
@@ -156,6 +158,7 @@ class NextcloudSource(private val context: Context) : ImageSource {
                                     headers = mapOf("Authorization" to credential),
                                     stableId = "nextcloud:${resolved.encodedPath}", contentVersion = revision ?: modified,
                                     insecureEndpoint = insecureEndpoint, credentialEndpoint = baseUrl.toString()))
+                            }
                             }
                         }
                     }

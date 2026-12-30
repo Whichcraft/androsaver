@@ -183,8 +183,9 @@ while drawing.
 - Effect fixes: Magnetar and FlowField re-seed a small share of particles per
   frame (Magnetar also those at the core); ChromaWeave accumulates its weave
   phase; Butterflies keep their size over resize round trips; Bubbles caps
-  swell and radius; Spectrum, Waterfall, Spiral, Bubbles and Aurora tolerate
-  short, empty or non-finite input and very narrow surfaces.
+  swell and radius; Spectrum, Waterfall, Spiral (since replaced by
+  SpiralWeave), Bubbles and Aurora tolerate short, empty or non-finite input
+  and very narrow surfaces.
 - Not applicable: the GL rotation flip, CPU trail-fade resize, preset morph
   frames and uniform-location handling (GLES ignores location -1). FlowField's
   GL fade already reaches black.

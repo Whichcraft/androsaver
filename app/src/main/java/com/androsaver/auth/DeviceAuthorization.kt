@@ -43,6 +43,7 @@ internal class DeviceAuthorization(
                 }
                 mutable.value = State(Stage.EXPIRED)
             } catch (error: CancellationException) { throw error }
+            catch (error: DeviceCodeRejected) { mutable.value = State(Stage.ERROR, error = error.message) }
             catch (_: Exception) { mutable.value = State(Stage.ERROR) }
         }
     }

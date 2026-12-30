@@ -187,6 +187,7 @@ inputs rather than an API restriction.
 | Persistence | Beat raises the nested-solid boost and edge brightness | — | — | Independent 3-D orbital speeds | Solids continue slow rotation with long persistence |
 | Synapse | Strong beat launches signal cascades; bass and mids raise the size the network aims for (up to 150 nodes) | Signal/arrival variation; with bass, the target size | Node wander speed | Periodic turnover replaces the oldest node | Graph shrinks to about 48 nodes, wanders and keeps a few signals |
 | Heartbeat | Beat spawns rings; low level morphs circle ↔ polygon | — | — | Ring age controls expansion and fade | Rings continue; periodic low-energy auto-spawn keeps motion alive |
+| ChromaWeave | Low and the beat pulse swell the pattern | Speeds up the weave | Sparkle on accents | — | The weave keeps moving and the hue keeps drifting |
 | Horizon | Low lifts the ridges and brightens the sun | Raises the ride speed | Glitter on the ridges and star twinkle | Spectrum shapes each ridge row | Ridges keep scrolling under twinkling stars |
 | Caustics | Low raises the waves and sharpens the light net; beat edges drop ripples | Wind: the waves travel faster | Glints on the brightest crossings and a cool shimmer | — | Waves keep drifting with a dim net |
 | Lanterns | Low flickers the flames and swells the glow; beat edges release new lanterns | Wind and sway | Sparks rise from the flames; reflections shimmer | — | A slow stream of lanterns keeps rising |

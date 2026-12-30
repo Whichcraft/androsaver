@@ -124,9 +124,11 @@ source, and virtualized for large result sets.
 Sensitive user keys, tokens, and passwords listed below are routed to `EncryptedSharedPreferences` via `SecurePreferences`. If encrypted storage is unavailable, sensitive writes fail closed rather than falling back to plaintext. Non-sensitive settings remain in default SharedPreferences. Migration writes the encrypted copy before plaintext cleanup.
 
 Self-hosted providers default to HTTPS with normal certificate and hostname
-validation. Synology can fall back to its configured self-hosted endpoint when
-certificates are self-signed or expired, and supports HTTP-only NAS
-installations.
+validation. Plain HTTP, or HTTPS with a self-signed, expired or mismatched
+certificate, is used only when that provider's **Allow HTTP or invalid
+certificate** switch (`*_allow_insecure`) is on. There is no automatic
+fallback: a failed secure connection is never retried as a weaker one
+(`TransportPolicy`).
 
 ### Google Drive
 | Prefs Constant | Key |
@@ -135,13 +137,13 @@ installations.
 | `GOOGLE_CLIENT_SECRET` | `google_client_secret` |
 | `GOOGLE_ACCESS_TOKEN` | `google_access_token` |
 | `GOOGLE_REFRESH_TOKEN` | `google_refresh_token` |
-| `GOOGLE_FOLDER_ID` | `google_folder_id` |
+| `GOOGLE_FOLDER_ID` | `google_folder_id` (empty: root of My Drive) |
 
 ### OneDrive
 | Prefs Constant | Key |
 |---|---|
 | `ONEDRIVE_CLIENT_ID` | `onedrive_client_id` |
-| `ONEDRIVE_FOLDER` | `onedrive_folder` |
+| `ONEDRIVE_FOLDER` | `onedrive_folder` (empty: drive root) |
 | `ONEDRIVE_RECURSIVE` | `onedrive_recursive` (default: `true`) |
 | `ONEDRIVE_AUTH_GENERATION` | `onedrive_auth_generation` (internal) |
 | `ONEDRIVE_ACCESS_TOKEN` | `onedrive_access_token` |
@@ -154,15 +156,15 @@ installations.
 | `DROPBOX_APP_SECRET` | `dropbox_app_secret` |
 | `DROPBOX_ACCESS_TOKEN` | `dropbox_access_token` |
 | `DROPBOX_REFRESH_TOKEN` | `dropbox_refresh_token` |
-| `DROPBOX_FOLDER` | `dropbox_folder` |
+| `DROPBOX_FOLDER` | `dropbox_folder` (empty: root) |
 
 ### Immich
 | Prefs Constant | Key |
 |---|---|
 | `IMMICH_HOST` | `immich_host` |
-| `IMMICH_PORT` | `immich_port` |
-| `IMMICH_USE_HTTPS` | `immich_use_https` |
-| `IMMICH_ALLOW_INSECURE` | `immich_allow_insecure` |
+| `IMMICH_PORT` | `immich_port` (default: `2283`) |
+| `IMMICH_USE_HTTPS` | `immich_use_https` (default: `true`) |
+| `IMMICH_ALLOW_INSECURE` | `immich_allow_insecure` (default: `false`) |
 | `IMMICH_API_KEY` | `immich_api_key` |
 | `IMMICH_ALBUM_ID` | `immich_album_id` |
 
@@ -170,25 +172,43 @@ installations.
 | Prefs Constant | Key |
 |---|---|
 | `NEXTCLOUD_HOST` | `nextcloud_host` |
-| `NEXTCLOUD_PORT` | `nextcloud_port` |
-| `NEXTCLOUD_USE_HTTPS` | `nextcloud_use_https` |
-| `NEXTCLOUD_ALLOW_INSECURE` | `nextcloud_allow_insecure` |
+| `NEXTCLOUD_PORT` | `nextcloud_port` (default: `443`) |
+| `NEXTCLOUD_USE_HTTPS` | `nextcloud_use_https` (default: `true`) |
+| `NEXTCLOUD_ALLOW_INSECURE` | `nextcloud_allow_insecure` (default: `false`) |
 | `NEXTCLOUD_USERNAME` | `nextcloud_username` |
 | `NEXTCLOUD_PASSWORD` | `nextcloud_password` |
-| `NEXTCLOUD_FOLDER` | `nextcloud_folder` |
+| `NEXTCLOUD_FOLDER` | `nextcloud_folder` (default: `/Photos`) |
 
 ### Synology
 | Prefs Constant | Key |
 |---|---|
 | `SYNOLOGY_HOST` | `synology_host` |
-| `SYNOLOGY_PORT` | `synology_port` |
-| `SYNOLOGY_USE_HTTPS` | `synology_use_https` |
-| `SYNOLOGY_ALLOW_INSECURE` | `synology_allow_insecure` |
+| `SYNOLOGY_PORT` | `synology_port` (default: `5000`) |
+| `SYNOLOGY_USE_HTTPS` | `synology_use_https` (default: `true`) |
+| `SYNOLOGY_ALLOW_INSECURE` | `synology_allow_insecure` (default: `false`) |
 | `SYNOLOGY_USERNAME` | `synology_username` |
 | `SYNOLOGY_PASSWORD` | `synology_password` |
-| `SYNOLOGY_FOLDER` | `synology_folder` |
+| `SYNOLOGY_FOLDER` | `synology_folder` (default: `/photos`) |
 
 ---
+
+## Entries that only open a screen (nothing persisted)
+
+| Key | Title | What it does |
+|---|---|---|
+| `autostart_hint` | Activate AndroSaver | Explains where Android TV and Fire TV select the screensaver |
+| `preview_screensaver` | Start Now | Launches the screensaver immediately in `PreviewActivity` |
+| `image_sources` | Image Sources | Opens the sources sub-page; its summary lists the enabled sources, or "Example photos (no source set up)" |
+| `static_image_source_browser` | Browse Image Sources | Static Image: choose one image from a configured source |
+| `google_drive_setup`, `onedrive_setup`, `dropbox_setup`, `immich_setup`, `nextcloud_setup`, `synology_setup` | *Provider* Setup | Open the provider's setup screen |
+
+The keys `cat_static`, `cat_slideshow`, `cat_visualizer`, `cat_schedule`,
+`cat_display` and `cat_about` are category headers; the mode-specific ones are
+shown only for the selected screensaver mode.
+
+The bundled example photos have no setting. They are shown while no enabled
+source is configured, and as a last resort when the sources list no photos and
+the offline cache is empty.
 
 ## About rows (actions, nothing persisted)
 

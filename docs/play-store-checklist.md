@@ -37,7 +37,8 @@ AndroSaver is an Android TV screensaver. To test it:
 
 1. Install the APK on an Android TV or Fire TV device (or emulator with API 21+).
 2. Open the "AndroSaver Settings" app that appears in the launcher.
-3. Tap "Preview" on the main screen to start the screensaver immediately — no idle wait required.
+3. Select "Start Now" on the main screen to start the screensaver immediately — no idle wait required.
+   Without any image source the slideshow shows the five example photos that come with the app.
 4. To activate as the system screensaver: Settings → Device Preferences → Screen Saver → select AndroSaver.
 
 Photo Slideshow (optional — not required for review):
@@ -45,7 +46,7 @@ Photo Slideshow (optional — not required for review):
 - Each source requires credentials from the respective service (reviewer's own account).
 
 Music Visualizer:
-- Set Screensaver Mode to "Music Visualizer" in Settings.
+- Set Screensaver Mode to "Visualizer" in Settings.
 - Play audio on the device; the visualizer reacts to system audio.
 - No account or login required for the visualizer.
 
@@ -139,7 +140,7 @@ No user data is shared with the developer or any third party. The app makes API 
 
 ### Is all data encrypted in transit?
 
-**Public cloud traffic uses HTTPS.** Self-hosted image sources default to HTTPS with certificate validation. Synology also supports HTTP-only NAS installations and self-signed/expired certificates on the configured endpoint. Credentials use AES-256 `EncryptedSharedPreferences`; sensitive operations fail closed if encrypted storage is unavailable. The Play Store variant does not include `REQUEST_INSTALL_PACKAGES` and receives updates through Google Play.
+**Public cloud traffic uses HTTPS.** Self-hosted image sources default to HTTPS with certificate validation. Immich, Nextcloud and Synology can use plain HTTP or a self-signed/expired certificate only after the user turns on that source's **Allow HTTP or invalid certificate** switch; the app never falls back to a weaker connection by itself. Credentials use AES-256 `EncryptedSharedPreferences`; sensitive operations fail closed if encrypted storage is unavailable. The Play Store variant does not include `REQUEST_INSTALL_PACKAGES` and receives updates through Google Play.
 
 ### Can users request data deletion?
 
@@ -161,7 +162,7 @@ No ads. No analytics. No tracking.
 
 **Is this a government app?** → **No**
 
-AndroSaver is an independent open-source screensaver app developed by a private individual. It has no government affiliation.
+AndroSaver is an independent screensaver app developed by a private individual. It has no government affiliation.
 
 ---
 

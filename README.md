@@ -42,59 +42,7 @@ These changes are in the dev builds and not yet in a stable release.
   frame time, FPS) and a report that explains why the previous screensaver
   session stopped.
 
-## psysuals 3.20 Android backport (historical)
-
-- Removed Morphogenesis and Mandelbox; 32 active effects now match upstream.
-- Added elapsed-time motion, separate smooth geometry/light response, and saved visual profiles.
-- Reworked Hyperbolic sphere facets, metallic Ferrofluid, seven-wave Phason, gradual Synapse growth and stable Cymatica nodes.
-- Updated Cube, Tunnel, TriFlux, Persistence, Lissajous, Mobius, Chromatic, Plasma and Lattice; preserve simulation state on resize.
-- Clear every retained framebuffer and present black switch frames before the new effect; no outgoing crossfade.
-
-## What's New in v2.12.0
-
-- Isolated photo identities across accounts and removed Glide's separate persistent photo cache.
-- Kept complete source listings authoritative across restarts, so deleted photos stay out of offline playback.
-- Used actual download sizes for cache replacement and preserved working photos when a download fails.
-- Added provider revisions, bounded OAuth responses, certificate-specific errors and Android process-exit evidence.
-- Added persistent source status with Retry now, connectivity recovery, report-read errors and cache-clearing progress.
-
-## What's New in v2.11.0
-
-**Android TV visual quality and psysuals effect updates:**
-
-- Improved the eight recent psysuals effects on Android TV with higher detail and bounded render grids to reduce visible pixelation.
-- Fixed Cube trail accumulation and removed stale Spectrum peak bars; softened Aurora color intensity for TV displays.
-- Made Mycelium colonies wander and strengthened Tesseract's music response with rotations across multiple axes.
-- Kept Chromatic at a maximum of nine rings.
-- Improved remote key delivery and added debug diagnostics when a visual effect fails.
-- Reset the generated app patch version to 2.11.0; later non-merge commits on the release line increment the patch number.
-
-## What's New in v2.10.0
-
-**Static-image controls and psysuals v3.19 integration:**
-
-- **Mycelium** — Reworked from a single central burst into a multi-colony bioluminescent hyphae network with rotating satellite rings and swirling orbital spore particles.
-- **Persistence** — Shifted nested rotating polygons into a true 3D perspective projection space with depth-based thickness, brightness shading (depth cueing), and non-coplanar axis rotation.
-- **Butterflies** — Reverted to the stable chase/orbit motion behavior, removing size variations and swarm separation/cohesion forces to achieve smoother, glitch-free flight paths.
-- **FlowField & Lattice** — Optimized rendering and particle limits to maintain a solid 60 FPS on low-end TV stick devices.
-- **Fireworks** — Renamed and aligned with the upstream firework-rocket effect, replacing the old Vortex naming and behavior.
-- **New v3.15 effects** — Added Morphogenesis, Hyperbolic, LiquidLight, Cymatica, Phason, Tesseract, Ferrofluid, and Mandelbox; Clifford is no longer in the active upstream registry.
-- **Visualizer tuning** — Restored stable FFT-driven Lissajous projection, added Cube-like Tesseract scale/bounce motion, removed Lattice’s over-expanding outer-node warp, and strengthened the shared black trail fade for TV screens.
-- **Runtime hardening** — recent backports also improved resize safety, GL/audio lifecycle handling, small-display safety, isolated random state, and per-mode viewport handling. Synapse now grows, sheds, and wanders live nodes; high-energy Cube/Tunnel/Corridor motion scales with display size.
-- **Static image mode** — choose a local or configured-source image, with independent portrait and landscape behavior settings.
-- **Adaptive unused-space background** — fitted and centered images can use an automatically derived subdued color gradient, with a manual RGB color picker fallback.
-- **psysuals integration** — the upstream source is maintained as a Git subtree at `psysuals/`, currently upstream main `56ee5b3` (v3.29.0), while Android-applicable changes are ported to Kotlin. The Android port follows the upstream FFT-driven effect response, Tunnel camera tracking, Chromatic ring cap, Spiral FFT/beat response, and Persistence fourth-coordinate rotation; desktop-only Python adapters remain in the subtree.
-
-## What's New in v2.2
-
-
-**Two brand-new visualizer effects and a full visual overhaul:**
-
-- **Aurora** — Northern Lights curtains sweep across the screen. Five sinusoidal ribbons with three overlapping harmonics each produce genuinely organic, ever-shifting curtain motion. Bass billows the ribbons; treble drives shimmer speed; beats fire a bloom flash. Drawn with additive blend so overlapping curtains glow brighter together.
-- **Lattice** — A dynamic crystal grid (14×9 by default, 18×12 on wide displays, 22×14 on very wide displays) of glowing nodes wired together by double-stroke beam lines. Each column maps to a different FFT frequency bin, so the grid lights up from left (bass) to right (treble) as the music plays. On every strong beat a shockwave ring expands from the centre and flares every node it touches white-hot.
-- **Bloom post-processing** — every frame is composited through a 2-pass Gaussian blur at half resolution and added back onto the visualizer, giving the effects a neon glow without per-mode changes.
-- **Butterflies wander breaks** — paired butterflies now periodically break from their mutual orbit and wander freely before resuming the chase, making long sessions much more varied.
-- **Genre-driven auto-switching** — when Genre is set to Auto-detect, the app switches visualizer style every 30 seconds to match the detected music genre (electronic, rock, classical).
+Earlier releases are described in [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
@@ -130,6 +78,10 @@ choose a random provider image.
 - Transition timing is deterministic: the configured image time is always honored, and when **Random** is selected only the effect choice changes
 - **Ken Burns effect** — slow pan and zoom animation; each photo always comes to rest centered
 - **EXIF orientation** — portrait photos from phones are displayed upright regardless of source
+- **Remote control** while the slideshow is running:
+  - **→** — skip to next image immediately
+  - **←** — go back to previous image
+  - Any other key — dismiss the screensaver
 
 ### Music Visualizer
 Designed for listening sessions: start playing music in any app, let the screen idle, and AndroSaver takes over with a fullscreen light show that reacts to every beat.
@@ -145,17 +97,11 @@ Designed for listening sessions: start playing music in any app, let the screen 
 - Auto-cycle mode rotates through effects on a configurable interval
 - Configurable effect and intensity via Settings
 
-### Photo Slideshow
-- **Remote control** while slideshow is running:
-  - **→** — skip to next image immediately
-  - **←** — go back to previous image
-  - Any other key — dismiss the screensaver
-
 ### General
 - **Clock overlay** — date and time shown in the corner (available in Static Image, Slideshow, and Visualizer modes)
 - **Weather widget** — current temperature and conditions from OpenWeatherMap (available in all non-blank modes)
 - **Schedule** — restrict the screensaver to a configurable active time window (e.g. 08:00–22:00)
-- **Preview mode** — test the screensaver from the Settings app without activating the system screensaver
+- **Preview mode** — **Start Now** tests the screensaver from the Settings app without activating the system screensaver
 - **In-app updater** — checks the build-selected GitHub Release channel on each Settings open; prompts to install if a newer build is available. Standard dev builds use Dev releases and prod builds use Stable releases; the Play Store build uses Google Play updates.
 - Registered as a system Dream Service — appears in Android TV's screensaver settings
 
@@ -183,11 +129,14 @@ The easiest way to install on an Amazon Fire TV or Android TV device is via the 
 ## Building from Source
 
 1. Clone the repo and open it in Android Studio.
-2. Android Studio will download the Gradle wrapper automatically on first sync.
-3. Select the build variant in **Build > Select Build Variant**:
-   - `devRelease` — debug logging enabled (mirrors the Dev APK)
-   - `prodRelease` — no debug logging (mirrors the Stable APK)
+2. The Gradle wrapper is part of the repository; the first sync downloads Gradle 8.11 through it.
+3. Select the build variant in **Build > Select Build Variant**. Variants combine a channel (`dev` or `prod`), a distribution (`standard` or `playstore`) and a build type:
+   - `devStandardRelease` — debug logging and dev diagnostics enabled (the Dev APK)
+   - `prodStandardRelease` — no debug logging (the Stable APK)
+   - `prodPlaystoreRelease` — Play Store bundle without the in-app updater's install permission
 4. Build and install via `Run > Run 'app'` or `adb install`.
+
+The published APKs are built, tested and signed by GitHub Actions; see [Continuous integration](docs/architecture.md).
 
 ## Setup
 
@@ -195,17 +144,22 @@ The easiest way to install on an Amazon Fire TV or Android TV device is via the 
 
 Google's device-auth flow works without Google Play Services, making it ideal for Huawei devices.
 
+> **Not confirmed to work at present.** AndroSaver asks for read access to all of Drive (`drive.readonly`). Google's documentation for the TV sign-in lists only `drive.file` and `drive.appdata` as allowed, and neither can read photos you already have. If Google refuses, the authorization screen shows Google's reason, for example `invalid_scope`. See `TODO.md`.
+
 1. Go to [Google Cloud Console](https://console.cloud.google.com/) and create a project.
-2. Enable the **Google Drive API**.
-3. Create OAuth 2.0 credentials — choose application type **"TV and Limited Input Devices"**.
-4. Open the **AndroSaver Settings** app on your TV.
-5. Tap **Google Drive Setup** and enter:
+2. Enable the **Google Drive API** (API Library → Google Drive API → **Enable**).
+3. Open **Google Auth Platform**. Under **Branding** enter an app name and support email; under **Audience** choose **External** and add your own Google account under **Test users**.
+4. Under **Clients** choose **Create client** with application type **"TVs and Limited Input devices"**. Note the client ID and the client secret; the secret is shown in full only once.
+5. Open the **AndroSaver Settings** app on your TV.
+6. Tap **Google Drive Setup** and enter:
    - **OAuth Client ID** — from your Google Cloud project
    - **OAuth Client Secret** — from your Google Cloud project
-   - **Folder ID** *(optional)* — leave blank to use the root of My Drive
-6. Tap **Authorize with Google** — the screen displays a short code and a URL.
-7. On any other device, visit the URL and enter the code.
-8. Return to Settings and enable the **Google Drive** toggle.
+   - **Folder ID** *(optional)* — leave blank to use the root of My Drive. Only photos directly in this folder are shown, not those in subfolders or on shared drives.
+7. Tap **Authorize with Google** — the screen displays a short code and a URL.
+8. On any other device, visit the URL and enter the code.
+9. Return to Settings and enable the **Google Drive** toggle.
+
+> **Testing status:** while the project's publishing status is "Testing", Google issues refresh tokens that expire after 7 days, so the authorization has to be repeated weekly. Publishing the app under **Audience** removes that limit.
 
 > **Getting a Folder ID:** Open Google Drive in a browser, navigate to the folder, and copy the ID from the URL (`/drive/folders/<FOLDER_ID>`).
 
@@ -215,12 +169,12 @@ Microsoft's device auth flow works without a browser redirect, making it ideal f
 
 Personal Microsoft accounts (outlook.com, hotmail.com, live.com) and work or school accounts are both supported. AndroSaver does not ship its own Microsoft app ID, so you register one yourself once. The registration is free, but the Azure portal may ask you to create a free Azure account (directory) first if your Microsoft account has none.
 
-1. Go to [portal.azure.com](https://portal.azure.com) and sign in.
-2. Open **Microsoft Entra ID** (formerly Azure Active Directory) **→ App registrations → New registration**.
-3. Give it any name; under **Supported account types** select *Accounts in any organizational directory and personal Microsoft accounts*.
-4. Under **Authentication → Platform configurations**, add **Mobile and desktop applications**.
-5. Still under Authentication, enable **Allow public client flows**.
-6. Copy the **Application (client) ID**.
+1. Go to the [Microsoft Entra admin center](https://entra.microsoft.com) and sign in (the Azure portal at portal.azure.com offers the same pages under **Microsoft Entra ID**).
+2. Open **Entra ID → App registrations → New registration**.
+3. Give it any name; under **Supported account types** select **Any Entra ID Tenant + Personal Microsoft accounts** (older screens call it *Accounts in any organizational directory and personal Microsoft accounts*).
+4. Select **Register**. No redirect URI or platform is needed for the device code sign-in.
+5. Under **Manage → Authentication**, in the advanced settings, set **Allow public client flows** to **Yes** and save.
+6. Copy the **Application (client) ID** from the overview page.
 7. Open **AndroSaver Settings** on your TV.
 8. Tap **OneDrive Setup** and enter:
    - **Client ID** — the Application (client) ID from step 6
@@ -236,22 +190,23 @@ OneDrive builds a local image index gradually and selects randomly from all inde
 ### Dropbox
 
 1. Go to [dropbox.com/developers](https://www.dropbox.com/developers) → **App Console → Create app**.
-2. Set access to **Full Dropbox** (or **App folder** if you prefer).
-3. From the app's **Settings** tab, copy the **App Key** and **App Secret**.
-4. Open **AndroSaver Settings** on your TV.
-5. Tap **Image Sources → Dropbox Setup** and enter:
-   - **App Key** and **App Secret** from step 3
+2. Set access to **Full Dropbox** (or **App folder** if you prefer) and name the app. The access type cannot be changed later.
+3. On the **Permissions** tab tick **files.metadata.read** and **files.content.read**, then **Save changes**. Do this before authorizing: a token keeps the permissions it was issued with.
+4. From the **Settings** tab, copy the **App key** and the **App secret** (select **Reveal app secret**).
+5. Open **AndroSaver Settings** on your TV.
+6. Tap **Image Sources → Dropbox Setup** and enter:
+   - **App Key** and **App Secret** from step 4
    - **Folder Path** *(optional)* — leave blank for root, or enter e.g. `/Photos`
-6. Tap **Authorize with Dropbox** — the screen displays a URL.
-7. On any other device, visit the URL and sign in to Dropbox.
-8. Dropbox shows a short code — paste it back into the TV and tap **Submit Code**.
-9. Return to Settings and enable the **Dropbox** toggle.
+7. Tap **Authorize with Dropbox** — the screen displays a URL.
+8. On any other device, visit the URL and sign in to Dropbox.
+9. Dropbox shows a short code — paste it back into the TV and tap **Submit Code**.
+10. Return to Settings and enable the **Dropbox** toggle.
 
-> Access tokens are refreshed automatically using the App Key + App Secret; no re-authorization is needed unless you revoke the app.
+> Access tokens are refreshed automatically using the App Key + App Secret; no re-authorization is needed unless you revoke the app or change its permissions. An app in Development status is limited to its owner and a small number of additional users.
 
 ### Immich
 
-1. In Immich web UI, go to **Account Settings → API Keys** and create a new key.
+1. In Immich web UI, go to **Account Settings → API Keys** and create a new key. If you limit the key's permissions, it needs **asset.read** (to list photos) and **asset.view** (to load them).
 2. Open **AndroSaver Settings** on your TV.
 3. Tap **Immich Setup** and fill in:
 
@@ -281,9 +236,9 @@ OneDrive builds a local image index gradually and selects randomly from all inde
    | **Allow HTTP or invalid certificate** | Enable only for a deliberately insecure HTTP or self-signed/expired HTTPS endpoint |
    | **Username** | Your Nextcloud username |
    | **Password / App Password** | Your Nextcloud password, or an app password from Nextcloud's Security settings |
-   | **Image Folder Path** | e.g. `/Photos` or `/family/Pictures` |
+   | **Image Folder Path** | e.g. `/Photos` or `/family/Pictures`. Subfolders are not read. |
 
-3. Tap **Test Connection** to verify — a success message shows how many images were found.
+3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test checks the sign-in, not the folder contents.
 4. Tap **Save**, then enable the **Nextcloud** toggle in Settings.
 
 > **App passwords** are recommended: in Nextcloud, go to Settings → Security → Devices & Sessions → Create new app password.
@@ -299,11 +254,11 @@ OneDrive builds a local image index gradually and selects randomly from all inde
    | **Port** | `5000` (HTTP) or `5001` (HTTPS) |
    | **Use HTTPS** | Enable if your DSM uses HTTPS |
    | **Allow HTTP or invalid certificate** | Enable only for a deliberately insecure HTTP or self-signed/expired HTTPS endpoint |
-   | **Username** | A DSM account with FileStation access |
+   | **Username** | A DSM account with FileStation access and without 2-step verification (the app cannot enter a code) |
    | **Password** | DSM account password |
-   | **Image Folder Path** | e.g. `/photos` or `/homes/alice/Pictures` |
+   | **Image Folder Path** | Starts with a shared folder name, e.g. `/photo/Holidays` or `/homes/alice/Pictures`. Enter it explicitly: the default `/photos` exists only if you have a shared folder of that name. Subfolders are not read. |
 
-3. Tap **Test Connection** to verify — a success message shows how many images were found.
+3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test checks the sign-in, not the folder contents.
 4. Tap **Save**, then enable the **Synology NAS** toggle in Settings.
 
 ### Supported Image Formats
@@ -312,7 +267,7 @@ OneDrive builds a local image index gradually and selects randomly from all inde
 |--------|---------|
 | Google Drive | JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF (by MIME type) |
 | OneDrive | JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF (by MIME type) |
-| Dropbox | Any format supported by Glide (JPEG, PNG, WebP, GIF, HEIC, BMP) |
+| Dropbox | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif` (by file extension) |
 | Immich | Any `IMAGE` type asset (as classified by Immich); the app loads Immich's rendered preview, so the original format does not matter |
 | Nextcloud | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, or a matching `image/` MIME type (also AVIF); TIFF, SVG and raw files are skipped |
 | Synology NAS | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif` |
@@ -335,12 +290,12 @@ To change the set, put JPEG, PNG, WebP, GIF or BMP files into that folder and co
 ### Weather
 
 1. Get a free API key from [openweathermap.org](https://openweathermap.org/api).
-2. Open **AndroSaver Settings** and enter the **Weather City** and **API Key**.
+2. Open **AndroSaver Settings** and enter the **City** and the **OpenWeatherMap API Key**.
 3. Enable the **Weather** toggle.
 
 ### Preview
 
-Tap **Preview** in the Settings app to test the screensaver immediately without waiting for the system idle timeout.
+Select **Start Now** in the Settings app to test the screensaver immediately without waiting for the system idle timeout.
 
 ### Activating the Screensaver
 
@@ -360,7 +315,7 @@ A few differences compared to TV:
 
 ## Settings Reference
 
-All options are configured in the **AndroSaver Settings** app. The top-level **Screensaver Mode** picker switches between Photo Slideshow, Static Image, Music Visualizer, and Blank (Black) — only the relevant settings are shown.
+All options are configured in the **AndroSaver Settings** app. The top-level **Screensaver Mode** picker switches between Slideshow, Static Image, Visualizer, and Blank (Black) — only the relevant settings are shown.
 
 ### Static Image
 
@@ -371,6 +326,7 @@ All options are configured in the **AndroSaver Settings** app. The top-level **S
 | **Landscape Image Behavior** | Fill/Crop, Fit/Letterbox, Original Size/Center, Stretch | Fit | Rendering for landscape and square images |
 | **Portrait Image Behavior** | Fill/Crop, Fit/Letterbox, Original Size/Center, Stretch | Fit | Rendering for portrait images |
 | **Unused Space Background** | Auto image gradient, Manual color | Auto image gradient | Background behind fitted or centered images |
+| **Manual Unused Space Color** | colour picker | black | Shown only with Manual color |
 
 Static Image has no transition timer or Ken Burns animation. The selected
 image remains in place until it is replaced or the screensaver mode changes.
@@ -410,6 +366,7 @@ All sources can be enabled at the same time — images from all sources are merg
 | **Landscape Image Behavior** | Fill/Crop, Fit/Letterbox, Original Size/Center, Stretch | Fit | Rendering for landscape and square photos |
 | **Portrait Image Behavior** | Fill/Crop, Fit/Letterbox, Original Size/Center, Stretch | Fit | Rendering for portrait photos |
 | **Unused Space Background** | Auto image gradient, Manual color | Auto image gradient | Background behind fitted or centered photos |
+| **Manual Unused Space Color** | colour picker | black | Shown only with Manual color |
 
 | Effect | Description |
 |--------|-------------|
@@ -430,10 +387,10 @@ The configured "Time per Image" is the dwell time for each displayed photo. Tran
 |---------|---------|---------|-------------|
 | **Enable audio response** | action | — | Grants the Android audio permission the visualizer needs to hear the music; effects also run without it |
 | **Visual Effect Cycle** | Off, On, Random | On | Off leaves the current effect until changed with the remote; On cycles through the enabled effects in registry order; Random chooses randomly |
-| **Visual Profile** | Auto / Laptop / TV | Auto | Motion/light response independently of render resolution |
+| **Visual profile** | Auto / Laptop / TV | Auto | Motion/light response independently of render resolution |
 | **Active Effects** | Any combination of the 42 effects | All | Selects which effects are included when cycling is On or Random; at least one must remain selected |
 | **Effect Intensity** | Levels 1 to 10 | 5 | How strongly the visuals react to the music. Each effect has its own range: 5 is its tuned default, 1 the calmest setting that still follows the music, 10 the strongest it handles well |
-| **Auto-cycle Interval** | Off, 1 min, 2 min, 5 min, 10 min, 15 min | 2 min | How often the screensaver switches to the next effect |
+| **Auto-Cycle Interval** | Off, 1 min, 2 min, 5 min, 10 min, 15 min | 2 min | How often the screensaver switches to the next effect |
 | **Music Genre** | Auto-detect, Any, Electronic, Rock, Classical | Any | Tunes beat-detection frequency weighting; Auto-detect analyzes the spectrum every 30 seconds and can switch visualizer family when Visual Effect Cycle is On |
 
 #### Remote Control (while visualizer is running)
@@ -486,7 +443,7 @@ These settings apply in **Static Image, Slideshow, and Visualizer modes**.
 |---------|---------|---------|-------------|
 | **Show Clock** | On / Off | Off | Display time and date in the corner |
 | **Show Weather** | On / Off | Off | Show current weather in the corner |
-| **Weather City** | text | — | City name passed to OpenWeatherMap |
+| **City** | text | — | City name passed to OpenWeatherMap |
 | **OpenWeatherMap API Key** | text | — | Free API key from openweathermap.org |
 | **Show Performance Overlay** | On / Off | Off | Dev builds only: a box over the visualizer with the effect, resolution, intensity level and gain, frame time and FPS |
 
@@ -494,8 +451,8 @@ These settings apply in **Static Image, Slideshow, and Visualizer modes**.
 
 | Setting | Options | Default | Description |
 |---------|---------|---------|-------------|
-| **Schedule** | On / Off | Off | Restrict the screensaver to an active time window |
-| **Active from / until** | 0–23 h | 8 / 22 | Hour range during which the screensaver is allowed to run |
+| **Enable Schedule** | On / Off | Off | Restrict the screensaver to an active time window |
+| **Start Hour** / **End Hour** | 12 AM – 11 PM, by the hour | 8 AM / 10 PM | Hour range during which the screensaver is allowed to run; a range across midnight is allowed, and equal hours mean always active |
 
 ### About
 

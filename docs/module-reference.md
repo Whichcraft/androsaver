@@ -56,8 +56,8 @@ the repository root.
 | OneDrive | `OneDriveSetupActivity.kt`, `OneDriveAuthActivity.kt`, `OneDriveAuthManager.kt` | Microsoft device authorization; client ID, optional folder path, and Include subfolders; indexed photo count and manual Find more photos refresh; token refresh. |
 | Dropbox | `DropboxSetupActivity.kt`, `DropboxAuthActivity.kt`, `DropboxAuthManager.kt` | App Key/Secret plus authorization code; refresh-token flow. |
 | Immich | `ImmichSetupActivity.kt` | Host/port/HTTPS, API key, optional album; connection test before save. |
-| Nextcloud | `NextcloudSetupActivity.kt` | Host/port/HTTPS, username/app password, folder; WebDAV connection test. |
-| Synology | `SynologySetupActivity.kt` | DSM host/port/HTTPS, optional insecure transport, credentials, folder; FileStation connection test. |
+| Nextcloud | `NextcloudSetupActivity.kt` | Host/port/HTTPS, username/app password, folder; WebDAV connection test that reports the transport used (sign-in and folder existence, not photo count). |
+| Synology | `SynologySetupActivity.kt` | DSM host/port/HTTPS, optional insecure transport, credentials, folder; FileStation connection test (login only), reporting the transport used. |
 
 Setup activities load saved values, validate required input, save through the
 secure preference facade, and report provider-specific status. Revoke/clear
@@ -68,7 +68,7 @@ source does not delete its credentials or cache entries.
 
 | Module | API and selection behavior | Limits/notes |
 |---|---|---|
-| `GoogleDriveSource.kt` | Drive v3 image MIME listing, optional folder. | Up to 2,000 returned, 40 pages, or 20,000 scanned entries. |
+| `GoogleDriveSource.kt` | Drive v3 image MIME listing, optional folder. | Up to 2,000 returned, 20 pages, or 20,000 scanned entries. |
 | `OneDriveSource.kt` | Microsoft Graph delta index and item content endpoints; optional path and subfolder selection. | Processes up to four delta pages per refresh; content URLs refresh expired photo tokens through `OneDrivePhotoAuthenticator`. |
 | `OneDriveIndex.kt` | SQLite index (schema version 3) of OneDrive folders and displayable image IDs. | Scoped by drive, folder path, recursive setting, and authorization generation; supports folder moves, deletes, and resumable delta cursors. Callers close it through its own `use` helper, because `SQLiteOpenHelper` is `AutoCloseable` only from Android 10. |
 | `DropboxSource.kt` | Dropbox v2 folder listing and temporary download links. | Up to 2,000 returned, 100 pages, or 20,000 scanned entries; link work is capped at 10 concurrent requests. |
@@ -139,7 +139,7 @@ mode-level behavior and upstream deltas are documented in
 | `SameOriginRedirectInterceptor.kt` | Keeps credential-bearing self-hosted requests and TLS exceptions on their origin. |
 | `CredentialMigration.kt` | Moves plaintext credentials to encrypted storage; the encrypted value is authoritative. |
 | `source/ImmichApi.kt`, `source/ImmichPages.kt` | The authenticated metadata search used by both the connection test and the listing; page and cursor responses, album or timeline filter. |
-| `source/GoogleDrivePages.kt`, `source/GraphPages.kt` | Bounded paging for Google Drive and Microsoft Graph, with validation of every authenticated page. |
+| `source/GoogleDrivePages.kt` | Bounded paging for Google Drive, with validation of every authenticated page. |
 | `source/LocalPhotoQuery.kt` | MediaStore query for device photos. |
 | `source/SourceFailure.kt`, `source/SourceIdentity.kt`, `source/SourceScope.kt` | Typed failure metadata; identity tokens stored beside credentials; the non-secret scope a cache entry belongs to. |
 | `source/TemporaryLinks.kt`, `source/TransportPolicy.kt` | Temporary download links with retry information; no fallback from a failed secure connection to a weaker one. |
@@ -148,7 +148,7 @@ mode-level behavior and upstream deltas are documented in
 
 | Module | Responsibility |
 |---|---|
-| `auth/DeviceAuthorization.kt`, `auth/DeviceAuthViewModel.kt`, `auth/DeviceAuthResponses.kt` | One in-memory device-code session that survives Activity recreation; responses validated before codes are shown. |
+| `auth/DeviceAuthorization.kt`, `auth/DeviceAuthViewModel.kt`, `auth/DeviceAuthResponses.kt` | One in-memory device-code session that survives Activity recreation; responses validated before codes are shown. A refused device-code request raises `DeviceCodeRejected` with the provider's error code and first description line, which the sign-in screen displays. |
 | `auth/OAuthAccounts.kt`, `auth/AccountTransactions.kt` | Account tickets kept in memory; account replacement serialized with in-flight responses. |
 | `UpdateDownloadFiles.kt`, `UpdateDownloadPolicy.kt`, `UpdatePackagePolicy.kt`, `UpdateRetentionPolicy.kt` | Serialized update staging, download and package checks, and retention of staged APKs the installer may still own. |
 
@@ -162,10 +162,21 @@ mode-level behavior and upstream deltas are documented in
 | `res/values/strings.xml` | Setup, status, error, permission, and update copy. |
 | `res/layout/dream_layout.xml` | Two image slots, visualizer container, status, clock, weather, and dev diagnostics overlay. |
 | `res/layout/activity_*` | Settings/auth/provider setup screens. |
+| `res/values/themes.xml` | The two app themes (settings and fullscreen) and their colours. |
+| `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `res/mipmap-anydpi-v26/ic_launcher*.xml` | Adaptive launcher icon with the "spiral bloom" mark; Android 8 and later only. |
+| `res/drawable/ic_banner.xml` | Android TV banner, 320×180. |
+| `assets/default_images/` | The five bundled example photos and a `README.md` on format and rights. |
 | `res/xml/dream_info.xml` | Registers SettingsActivity as the Dream Service settings entry point. |
 | `res/xml/file_paths.xml` | FileProvider cache path for update installation. |
 | `app/src/playstore/AndroidManifest.xml` | Removes `REQUEST_INSTALL_PACKAGES` from the Play Store flavor. |
-| `app/build.gradle` | API 21 minimum, API 35 compile/target, Java/Kotlin 21, dev/prod × standard/playstore flavors. |
+| `app/build.gradle` | API 21 minimum, API 35 compile/target, Java/Kotlin 21, dev/prod × standard/playstore flavors, version code and name, dependencies. |
+| `app/proguard-rules.pro` | Keep rules for the Glide module and the Gson models. |
+| `build.gradle`, `settings.gradle`, `gradle.properties`, `gradlew`, `gradle/wrapper/` | Project-level build set-up and the Gradle 8.11 wrapper that CI runs. |
+| `.github/workflows/build.yml` | CI: `verify` (JVM tests), `device-tests` (API 29 and 35 emulators), `assemble` (signed APK), `build` (publication), `bundle-playstore`. |
+| `.github/scripts/publish-release.sh`, `test_publish_release.py` | Publication of the APK and update manifest to the channel release, with its regression tests. |
+| `.github/dependabot.yml` | Weekly checks for GitHub Actions, monthly for Gradle dependencies. |
+| `store/generate_assets.py`, `store/*.png` | Store icon, TV banner, feature graphic (generated) and screenshots. |
+| `store/listing.md`, `store/privacy-policy.md` | Play Store listing text and the short privacy policy used there. |
 
 ## Tests and verification modules
 
@@ -176,7 +187,7 @@ mode-level behavior and upstream deltas are documented in
 | `DreamInteractionPolicyTest.kt` | Which Dream modes receive input. |
 | `RemoteInputPolicyTest.kt` | Key pass-through and the visualizer key mapping. |
 | `VisualizerRenderTuningTest.kt` | Viewport scaling, field sizing, and trail tuning invariants. |
-| `Psysuals320Test.kt` … `Psysuals329Test.kt` | One file per ported psysuals release (320, 322, 323 fixes, 324, 326, 328, 329): motion bounds, intensity levels, field-effect state and effect replacements. |
+| `Psysuals320Test.kt`, `Psysuals322Test.kt`, `Psysuals323FixesTest.kt`, `Psysuals324Test.kt`, `Psysuals326Test.kt`, `Psysuals328Test.kt`, `Psysuals329Test.kt` | One file per ported psysuals release (320, 322, 323 fixes, 324, 326, 328, 329): motion bounds, intensity levels, field-effect state and effect replacements. |
 | `HorizonModeTest.kt`, `CausticsModeTest.kt`, `LanternsModeTest.kt`, `ChromaWeaveModeTest.kt`, `TunnelModeTest.kt`, `SynapseGrowthTest.kt` | State and bounds of single effects. |
 | `TvFieldFrameRateTest.kt`, `VisualizerPerformanceContractsTest.kt`, `VertexBatchStorageTest.kt`, `CircleGeometryTest.kt`, `VisualizerTrailFadeTest.kt` | Field pixel budgets and governor, vertex budgets, batch storage, circle segments and trail fades. |
 | `VisualizerSelectionTest.kt`, `PerformanceOverlayTest.kt` | Enabled-effect reconciliation; text and throttle of the dev performance box. |
@@ -184,12 +195,13 @@ mode-level behavior and upstream deltas are documented in
 | `SessionJournalTest.kt`, `ProcessExitDiagnosticsTest.kt`, `ScreensaverPostmortemTest.kt`, `ScreensaverSessionTest.kt`, `CleanupActionsTest.kt` | Interruption detection, recorded state, normal stops, exit-reason names, saved reports and cleanup. |
 | `ImageCacheTest.kt`, `ImageCachePolicyTest.kt`, `CachePlanTest.kt`, `StaticImageFilesTest.kt`, `SlideshowPlaybackTest.kt` | Cache integrity and capacity, static-image files and slideshow order. |
 | `SourceSnapshotsTest.kt`, `SourceRefreshCoordinatorTest.kt`, `SourceFailureTest.kt`, `SourceScopeTest.kt`, `SourceSetupValidationTest.kt`, `ProgressiveSourcesTest.kt`, `RecoveryPoliciesTest.kt` | Source state, failures, scopes, setup validation and retry policies. |
-| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `GraphPagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt`, `BundledPhotosTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
+| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt`, `BundledPhotosTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
 | `TransportPolicyTest.kt`, `SameOriginRedirectInterceptorTest.kt`, `AuthenticatedRedirectTest.kt`, `HttpCallExtensionsTest.kt` | Transport downgrade rules, same-origin redirects and bounded HTTP bodies. |
-| `DeviceAuthorizationTest.kt`, `DeviceAuthResponsesTest.kt`, `AccountTransactionsTest.kt`, `CredentialMigrationTest.kt` | Device-code sessions, response validation, account replacement and credential migration. |
+| `DeviceAuthorizationTest.kt`, `DeviceAuthResponsesTest.kt`, `AccountTransactionsTest.kt`, `CredentialMigrationTest.kt`, `OneDrivePhotoAuthenticatorTest.kt` | Device-code sessions, response validation, account replacement, credential migration and the token refresh for OneDrive photo requests. |
 | `UpdatePolicyTest.kt`, `UpdateDownloadFilesTest.kt`, `UpdateRetentionPolicyTest.kt`, `StartupErrorFragmentTest.kt` | Update checks, staging and retention; the Settings startup-error screen. |
 | `androidTest/VisualizerBackportIntegrationTest.kt`, `androidTest/VisualizerPerformanceIntegrationTest.kt` | Emulator GLES runs: all 42 effects compile, draw visibly, survive resize and stay within frame budgets. |
 | `androidTest/ScreensaverLifecycleTest.kt`, `PlaybackTransitionsTest.kt`, `ImageIntegrationTest.kt`, `CacheIsolationIntegrationTest.kt`, `AuthorizationRecreationTest.kt`, `UpdateInstallIntegrationTest.kt` | Emulator runs of the dream lifecycle, slide transitions (including the example-photo fallback and its notice when a source turns empty), image loading, account-scoped cache, authorization recreation and update install. |
+| `androidTest/source/OneDriveIndexTest.kt`, `androidTest/OneDriveFolderSettingTest.kt` | Emulator runs of the OneDrive SQLite index (delta pages, moves, deletes, schema upgrades) and of the folder path field in OneDrive Setup (remote focus, saving on focus loss and on leaving). |
 | `psysuals/tests/test_*.py` | Upstream audio, settings, config, lifecycle, rendering regression, determinism, palette, recipe, quality, benchmark, and post-processing behavior. |
 
 Android compilation/device verification is intentionally delegated to GitHub
@@ -205,6 +217,12 @@ post-processing, quality selection, regression harness, and benchmarks. Its
 its `tests/` directory is the upstream verification suite. Android ports may
 replace pygame/numpy surfaces with bounded GLES geometry or scalar fields, but
 those differences must be recorded in `docs/psysuals-port-notes.md`.
+
+## Design notes by change
+
+The sections below were written with the change they describe, oldest first.
+They explain why a boundary exists; counts and verification runs in them are
+those of that time. The tables above describe the current code.
 
 ### Screensaver postmortem diagnostics
 
@@ -428,14 +446,15 @@ performance display.
 
 ### OneDrive authenticated pagination boundary
 
-`GraphPages` validates the starting URL and each next link before the caller can
-attach a bearer header. Only HTTPS `graph.microsoft.com` on port 443 is accepted,
-without userinfo or fragments; repeated canonical URLs are rejected. The full
-opaque query is passed through, rather than extracting/rebuilding skip tokens.
-Listing requests disable automatic redirects, so a validated request cannot
-silently turn into a request to an unvalidated origin. Page, scanned-entry and
-image limits remain enforced, and pre-authenticated image download URLs receive
-no Graph Authorization header.
+`OneDriveSource.validateGraphUrl` checks every Graph listing URL, including the
+next and delta links stored in the index, before a bearer header is attached.
+Only HTTPS `graph.microsoft.com` on port 443 is accepted. The full opaque query
+is passed through, rather than extracting/rebuilding skip tokens. Listing
+requests disable automatic redirects, so a validated request cannot silently
+turn into a request to an unvalidated origin. Each refresh processes at most
+four delta pages. Photos are loaded from the item content endpoint on
+`graph.microsoft.com` with the bearer header. The former `GraphPages` helper
+for the children listing was removed with the move to the delta index.
 
 ### Deep review follow-up: source refresh and integration coverage
 
@@ -572,7 +591,7 @@ Settings Source status retains healthy and failed refresh timestamps and typed f
 
 ### psysuals 3.20 native backport
 
-The source-only boundary is superseded: Kotlin now follows the 32-mode registry and latest effect changes from `0579390`. `EffectDynamics`, `HyperbolicMesh`, `FieldResize` and `FullscreenEffectMode` provide elapsed-time response/profile, connected sphere geometry, state resampling and GLES field rendering. Settings prunes removed names and exposes Auto/Laptop/TV profiles. Scene/bloom/display buffers are explicitly cleared on mode changes with two black presentation frames. Mobile particle/grid budgets and the normalized LiquidLight adaptation remain intentional differences detailed in the rewritten port notes. Added JVM and EGL regression tests. Verified app commit `18661a1d4153d4c9ceec0591e98f31afa7fe8e8c` in [run 40414215709](https://github.com/Whichcraft/androsaver/actions/runs/40414215709): all eight JVM variants, all 16 integration tests on each API 29/35 emulator, signed APK publication and downloaded-asset integrity passed. Published `2.12.5` / code `384`; channel tag and immutable manifest target confirmed.
+The source-only boundary is superseded: Kotlin followed the then 32-mode registry (42 modes today) and the effect changes from `0579390`. `EffectDynamics`, `HyperbolicMesh`, `FieldResize` and `FullscreenEffectMode` provide elapsed-time response/profile, connected sphere geometry, state resampling and GLES field rendering. Settings prunes removed names and exposes Auto/Laptop/TV profiles. Scene/bloom/display buffers are explicitly cleared on mode changes with two black presentation frames. Mobile particle/grid budgets and the normalized LiquidLight adaptation remain intentional differences detailed in the rewritten port notes. Added JVM and EGL regression tests. Verified app commit `18661a1d4153d4c9ceec0591e98f31afa7fe8e8c` in [run 40414215709](https://github.com/Whichcraft/androsaver/actions/runs/40414215709): all eight JVM variants, all 16 integration tests on each API 29/35 emulator, signed APK publication and downloaded-asset integrity passed. Published `2.12.5` / code `384`; channel tag and immutable manifest target confirmed.
 
 ### Session state and exit reasons (2026-12-30)
 

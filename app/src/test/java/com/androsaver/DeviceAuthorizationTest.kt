@@ -28,6 +28,13 @@ class DeviceAuthorizationTest {
         assertEquals(1, requests)
         assertNull(flow.state.value.device) // tokens and codes do not become completion state
     }
+    @Test fun aRefusedDeviceCodeShowsTheProvidersReason() = runBlocking {
+        val flow = DeviceAuthorization(this, { throw DeviceCodeRejected("invalid_scope: not allowed") },
+            { AuthResult.Pending }, { 0L }, { })
+        flow.start()
+        val state = flow.state.first { it.stage == DeviceAuthorization.Stage.ERROR }
+        assertEquals("invalid_scope: not allowed", state.error)
+    }
     @Test fun expiryUsesMonotonicTimeAndSlowDownCanExceedSixtySeconds() = runBlocking {
         var now = 0L
         var polls = 0

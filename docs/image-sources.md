@@ -3,11 +3,23 @@
 All sources implement `ImageSource` (`com.androsaver.source`):
 ```kotlin
 interface ImageSource {
+    val name: String
+    val cacheScope: String? get() = null
     suspend fun getImageUrls(): List<ImageItem>
+    fun isConfigured(): Boolean
+    suspend fun enumerate(): ImageSourceResult   // default: wraps getImageUrls()
 }
 ```
 
-`ImageItem` carries: `url: String`, `name: String`, `headers: Map<String, String>`, a stable non-secret `stableId` used for cache/slideshow identity, and optional `insecureEndpoint` transport metadata. The latter is only emitted for an explicitly opted-in self-hosted provider and is matched against the exact scheme, host, and port before the trust-all client can be used. Temporary fetch URLs and headers remain in memory only.
+`name` is shown in source status and notices. `isConfigured()` says whether the
+source has what it needs to list photos (credentials, host); the slideshow
+shows the bundled example photos while no enabled source is configured.
+`enumerate()` turns provider exceptions into an `ImageSourceResult`: `Success`,
+`Empty`, or `Failure` with a typed kind (network, authentication, permission,
+parse, timeout, the TLS kinds) and no secrets. `cacheScope` ties offline copies
+to one account and configuration.
+
+`ImageItem` carries: `url: String`, `name: String`, `headers: Map<String, String>`, a stable non-secret `stableId` used for cache/slideshow identity, an optional `contentVersion` (provider revision or modification time, so an edited photo is fetched again), the `sourceScope` it was listed under, an optional `credentialEndpoint` that confines provider credentials to the configured origin, and optional `insecureEndpoint` transport metadata. The latter is only emitted for an explicitly opted-in self-hosted provider and is matched against the exact scheme, host, and port before the trust-all client can be used. Temporary fetch URLs and headers remain in memory only.
 Glide reads and applies embedded EXIF orientation while decoding.
 
 Enabled providers are constructed by `ImageSourceRegistry`, shared by the
@@ -27,14 +39,19 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **Auth:** OAuth 2.0 device-auth flow (no Google Play Services); tokens stored encrypted via `GoogleAuthManager`
 - **Setup:** Client ID + Client Secret + Folder ID → `GoogleDriveSetupActivity` → `GoogleAuthActivity`
 - **Token refresh:** Refresh token is exchanged before each source listing; concurrent refreshes are serialized.
+- **Endpoints:** device code `https://oauth2.googleapis.com/device/code`, token `https://oauth2.googleapis.com/token`, listing `GET /drive/v3/files` with `q`, `fields` and `pageSize=1000`, download `GET /drive/v3/files/{id}?alt=media` with a bearer header.
+- **Scope:** `https://www.googleapis.com/auth/drive.readonly`. Google's device-flow page lists only `drive.file` and `drive.appdata` as allowed for Drive, so the sign-in may be refused; not tested with a real client (see `TODO.md`).
+- **Not listed:** subfolders, and anything on shared drives (the query sets neither `supportsAllDrives` nor `includeItemsFromAllDrives`).
 - **Prefs keys:** `Prefs.GOOGLE_ACCESS_TOKEN`, `Prefs.GOOGLE_REFRESH_TOKEN`, `Prefs.GOOGLE_FOLDER_ID`
-- **Pagination Limit:** Maximum 2,000 files returned, 40 pages, or 20,000 entries scanned (whichever comes first); response bodies are bounded.
+- **Pagination Limit:** Maximum 2,000 files returned, 20 pages of up to 1,000 entries, or 20,000 entries scanned (whichever comes first); response bodies are bounded.
 
 ## OneDriveSource
 
 - **File:** `com.androsaver.source.OneDriveSource`
 - **API:** Microsoft Graph API (`/me/drive/root/delta` and item content endpoints)
-- **Auth:** Azure device-auth flow; `OneDriveAuthManager` handles refresh
+- **Auth:** Microsoft identity platform device code flow on the `/common` tenant, scope `Files.Read offline_access`; `OneDriveAuthManager` handles refresh and stores the replacement refresh token each time
+- **Downloads:** `GET /drives/{drive-id}/items/{item-id}/content` with a bearer header. Graph answers with a redirect to a short-lived pre-authenticated URL; the image client follows it, and OkHttp drops the bearer header when the host changes. On a 401 `OneDrivePhotoAuthenticator` refreshes the token once.
+- **Delta rules followed:** items are tracked by id (delta responses carry no `parentReference.path`), an item with the `deleted` facet is marked deleted, and a 410 restarts from the `Location` header.
 - **Setup:** Client ID + Folder path + Include subfolders → `OneDriveSetupActivity` → `OneDriveAuthActivity`
 - **Folder selection:** Include subfolders is enabled by default; turn it off to use only images directly in the selected folder. The change applies on the next image refresh.
 - **Folder path:** Changes are saved without reauthorization. The OneDrive index is discarded and rebuilt on the next refresh.
@@ -47,10 +64,13 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 ## DropboxSource
 
 - **File:** `com.androsaver.source.DropboxSource`
-- **API:** Dropbox API v2 (`/files/list_folder` + download URLs)
+- **API:** Dropbox API v2: `files/list_folder` (`limit` 2000, not recursive, root as the empty path) and `files/list_folder/continue`, then one `files/get_temporary_link` per image. The links are valid for four hours.
+- **Scopes needed on the Dropbox app:** `files.metadata.read` and `files.content.read`.
+- **Rate limits:** a 429 from the link requests stops further link requests for that refresh; the `Retry-After` header is not read.
 - **Auth:** OAuth code flow; App Key + App Secret required; auto-refresh via `DropboxAuthManager`
 - **Setup:** App Key + App Secret + Folder path → `DropboxSetupActivity` → `DropboxAuthActivity`
 - **Prefs keys:** `Prefs.DROPBOX_ACCESS_TOKEN`, `Prefs.DROPBOX_REFRESH_TOKEN`, `Prefs.DROPBOX_APP_KEY`, `Prefs.DROPBOX_APP_SECRET`, `Prefs.DROPBOX_FOLDER`
+- **Formats:** by file extension: `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`.
 - **Concurrency Throttle:** Temporary link fetches throttled via Semaphore to maximum 10 concurrent requests to prevent connection pool exhaustion.
 - **Pagination Limit:** Maximum 2,000 files returned, 100 pages, or 20,000 entries scanned; repeated cursors stop enumeration.
 
@@ -58,7 +78,9 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 
 - **File:** `com.androsaver.source.ImmichSource`
 - **API:** Immich REST API: metadata search (`POST /api/search/metadata`, type `IMAGE`, optional album filter), read page by page or by cursor (`ImmichApi`, `ImmichPages`). **Test Connection** sends the same request, including the configured album, so it fails when the listing would fail
-- **Auth:** API key in `x-api-key` header (no OAuth)
+- **Auth:** API key in `x-api-key` header (no OAuth). A key with limited permissions needs `asset.read` (search) and `asset.view` (image download).
+- **Images:** `GET /api/assets/{id}/thumbnail?size=preview`.
+- **Request fields:** `size` 500 (server maximum 1,000), `page`, `cursor`, `type`, `withDeleted`, and `visibility: timeline` or `albumIds`. Immich 3.2.0 deprecated all of these except `size` and `cursor` in favour of a `filter` object; they still work (see `TODO.md`).
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + API key + optional Album ID → `ImmichSetupActivity`
 - **Prefs keys:** `Prefs.IMMICH_HOST`, `Prefs.IMMICH_PORT`, `Prefs.IMMICH_USE_HTTPS`, `Prefs.IMMICH_ALLOW_INSECURE`, `Prefs.IMMICH_API_KEY`, `Prefs.IMMICH_ALBUM_ID`
 - **Pagination Limit:** Maximum 2,000 files returned, 40 pages, or 20,000 entries scanned; response bodies are bounded.
@@ -66,20 +88,27 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 ## NextcloudSource
 
 - **File:** `com.androsaver.source.NextcloudSource`
-- **API:** WebDAV PROPFIND on configured folder path
+- **API:** WebDAV `PROPFIND` with `Depth: 1` on `remote.php/dav/files/<username>/<folder>`, so only the folder's direct children; images are fetched with `GET` on the returned `href`. A server installed in a subdirectory (`https://host/nextcloud/…`) cannot be configured.
+- **Test Connection:** `PROPFIND` with `Depth: 0` on the same folder. It confirms the sign-in and that the folder exists, not that it holds photos.
 - **Auth:** Basic auth with app password. HTTPS and certificate/hostname validation are enabled by default; HTTP or self-signed certificates require the provider's explicit unsafe option.
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + Username + App Password + Folder path → `NextcloudSetupActivity`
 - **Prefs keys:** `Prefs.NEXTCLOUD_HOST`, `Prefs.NEXTCLOUD_PORT`, `Prefs.NEXTCLOUD_USE_HTTPS`, `Prefs.NEXTCLOUD_ALLOW_INSECURE`, `Prefs.NEXTCLOUD_USERNAME`, `Prefs.NEXTCLOUD_PASSWORD`, `Prefs.NEXTCLOUD_FOLDER`
-- **Safety:** WebDAV response URLs must resolve to the configured origin before credentials are attached; folder and username components are encoded as path segments. The response body is bounded to prevent oversized XML exhaustion.
+- **Formats:** an `image/` content type that `DisplayableImages` accepts, otherwise the extension list `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`.
+- **Limit:** at most 2,000 images from the configured folder.
+- **Safety:** WebDAV response URLs must resolve to the configured origin before credentials are attached; an entry from another origin is skipped and the rest of the listing is kept; folder and username components are encoded as path segments. The response body is bounded to prevent oversized XML exhaustion.
 
 ## SynologySource
 
 - **File:** `com.androsaver.source.SynologySource`
-- **API:** Synology DSM FileStation REST API
+- **API:** Synology DSM FileStation Web API: login `POST /webapi/auth.cgi` (`SYNO.API.Auth` version 3, `format=sid`), listing `SYNO.FileStation.List` version 2 method `list` (`filetype=file`, `additional` time and size, 200 per page), download `SYNO.FileStation.Download` version 2 with `_sid`. Only the folder's direct files are listed.
+- **Folder:** paths start with a shared folder name. The default `/photos` is used when the field is empty.
+- **Not supported:** accounts with 2-step verification (no `otp_code` is sent).
+- **Test Connection:** performs the login only.
 - **Auth:** Username/password POST → session SID; the SID is used only in memory for the active listing/download URLs
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + Username + Password + Folder → `SynologySetupActivity`; HTTP and invalid/self-signed HTTPS certificates are supported only when explicitly enabled
 - **Prefs keys:** `Prefs.SYNOLOGY_HOST`, `Prefs.SYNOLOGY_PORT`, `Prefs.SYNOLOGY_USE_HTTPS`, `Prefs.SYNOLOGY_ALLOW_INSECURE`, `Prefs.SYNOLOGY_USERNAME`, `Prefs.SYNOLOGY_PASSWORD`, `Prefs.SYNOLOGY_FOLDER`
-- **Pagination Limit:** Maximum 2,000 files returned, 100 pages, or 20,000 entries scanned; response bodies are bounded.
+- **Formats:** by file extension: `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`.
+- **Pagination Limit:** Maximum 2,000 files returned, 100 pages of 200 entries, or 20,000 entries scanned; response bodies are bounded.
 
 ## DefaultImagesSource
 
@@ -124,13 +153,25 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 
 ## Adding a New Source
 
-1. Create `com.androsaver.source.MySource.kt` implementing `ImageSource`
-2. Add credential/config constants to `Prefs.kt`
+1. Create `com.androsaver.source.MySource.kt` implementing `ImageSource`:
+   `name`, `isConfigured()` and `getImageUrls()`. List only files that
+   `DisplayableImages.isDisplayable(mimeType, name)` accepts, give every item a
+   `stableId` without secrets, and bound pages, scanned entries and response
+   size as the existing sources do.
+2. Add credential/config constants to `Prefs.kt`; secrets go through
+   `SecurePreferences`.
 3. Create a setup activity (e.g. `MySourceSetupActivity.kt`) for credential entry
-4. Register the source in `ImageSourceRegistry` (the shared factory for slideshow, browser, and prefetch)
+4. Register the source in `ImageSourceRegistry.configured` with a provider key
+   (the shared factory for slideshow, browser, and prefetch), and add that key
+   to `SourceIdentity` (`providers`, `enabledKey` and the required credentials),
+   which scopes the offline cache to the account.
 5. Add an enable toggle to `res/xml/sources_preferences.xml` (key = `Prefs.ENABLE_MY_SOURCE`)
 6. Add a setup entry Preference that launches `MySourceSetupActivity`
-7. Add all UI strings to `res/values/strings.xml`
-8. Add source name to `res/values/arrays.xml` if needed
+7. Add the source to the Image Sources summary (`updateSourcesSummary` in
+   `SettingsActivity`)
+8. Add all UI strings to `res/values/strings.xml`
 9. Declare `MySourceSetupActivity` in `AndroidManifest.xml`
-10. Update `docs/image-sources.md` with auth pattern and Prefs keys
+10. Add JVM tests for paging and failure handling
+11. Update `docs/image-sources.md`, the README (setup, format table, settings
+    table), `docs/settings-reference.md`, `docs/module-reference.md` and both
+    privacy policies

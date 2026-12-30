@@ -121,7 +121,6 @@
 
     <!-- Connection test -->
     <string name="testing_connection">Testing connection…</string>
-    <string name="connection_success_no_images">Connected, but no images found in the specified folder.</string>
     <string name="connection_failed">Connection failed: %s</string>
     <string name="immich_connection_success">Connected. Images found.</string>
     <string name="immich_connection_empty_album">Connected, but this album has no images. Check the Album ID.</string>

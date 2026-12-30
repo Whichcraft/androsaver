@@ -2,6 +2,40 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 2026-12-31: Nextcloud: a folder listing that contained an entry pointing
+  to another server made the refresh hang forever. Such entries are now
+  skipped and the rest of the folder is listed.
+- 2026-12-31: Nextcloud Test Connection reported "Connected, but no images
+  found" after every successful test, although it does not look at the
+  photos. It now reports the connection type, like the Synology test.
+- 2026-12-31: Google Drive and OneDrive sign-in: when the provider refuses
+  to issue a device code, the screen now shows the provider's reason (for
+  example `invalid_scope` or `invalid_client`) instead of only the general
+  hint about the Client ID.
+
+### Documentation
+
+- 2026-12-31: Checked every provider connector against the provider's own
+  API documentation. README: Immich API-key permissions (`asset.read`,
+  `asset.view`), and what Test Connection checks for Nextcloud and Synology.
+  `TODO.md`: the gaps found (Google Drive scope and shared drives, Immich
+  fields deprecated since 3.2.0, Synology default folder, sign-in endpoint
+  and 2-step verification, Dropbox request volume).
+- 2026-12-31: Two further documentation passes after the connector check.
+  README: a notice that Google Drive sign-in is not confirmed to work, and
+  the folder limits of Google Drive, Nextcloud and Synology (no subfolders,
+  no shared drives, Synology paths start with a shared folder, no 2-step
+  verification). `docs/image-sources.md`: the exact endpoints, scopes,
+  request fields and limits of every provider as checked against its
+  documentation, and what each Test Connection confirms.
+  `docs/module-reference.md` and `docs/architecture.md`: the refused
+  device-code reason and the connection tests. Corrected in
+  `docs/settings-reference.md` and `docs/play-store-checklist.md`: HTTP or
+  an invalid certificate is possible for Immich, Nextcloud and Synology
+  alike, only by explicit switch, never as an automatic fallback.
+
 ### Added
 
 - 2026-12-30: OneDrive photos in subfolders (pull request #6 by Marvin,
@@ -68,6 +102,45 @@
 
 ### Changed
 
+- 2026-12-31: Provider set-up steps in the README checked against the
+  providers' current documentation. Google: Google Auth Platform (Branding,
+  Audience, Clients), the client type's current name and the 7-day refresh
+  token limit in Testing status. Microsoft: Entra admin center, the current
+  account-type label, no platform or redirect URI for the device code flow.
+  Dropbox: the Permissions tab with the two scopes the app needs. `TODO.md`
+  records that Google's device flow may not allow the Drive scope the app
+  requests.
+- 2026-12-31: Two more documentation passes against the code. Corrected:
+  the README named settings differently from the app ("Preview" for Start
+  Now, "Weather City" for City, "Schedule" and "Active from / until" for
+  Enable Schedule and Start Hour / End Hour, mode names in the settings
+  intro) and described Dropbox formats as "any format supported by Glide"
+  instead of the extension list. `docs/image-sources.md` showed an
+  `ImageSource` interface with one member; it now shows the real one and
+  explains `isConfigured`, `enumerate` and the further `ImageItem` fields.
+  Added: formats and limits per provider, default ports and folders of the
+  self-hosted providers, the Manual Unused Space Color setting, and fuller
+  check-lists for adding a source or an effect.
+- 2026-12-31: `LICENSE` no longer calls the source "confidential"; the
+  repository is public. All rights remain reserved.
+- 2026-12-31: Two further documentation passes against the code. Corrected:
+  the Google Drive listing limit (20 pages, not 40) in two docs; the Play
+  Store review instructions ("Start Now" and "Visualizer" as the app names
+  them, example photos without a source) and the "open-source" wording,
+  which contradicted the licence. Added: the modules the architecture
+  overview omitted, the settings entries that only open a screen, the place
+  of the example photos in the data flow, and a heading that marks the
+  dated design notes in `docs/module-reference.md` as written at the time.
+- 2026-12-31: Documentation pass after the clean-up: ChromaWeave has its own
+  section in `docs/visualizer-modes.md` and a row in the reactivity table;
+  the README names the real build variants; `docs/module-reference.md`
+  lists the icon and theme resources, bundled photos, build files, CI
+  workflow, publish script, store assets and the OneDrive tests it lacked.
+- 2026-12-31: Removed `GraphPages.kt` and its test; the OneDrive delta index
+  replaced the children listing it served. `TODO.md` now holds only open
+  items, grouped by area; finished items live in this changelog and the git
+  history. The README no longer repeats the release notes of 2.2 to 2.12
+  and lists the slideshow remote keys with the other slideshow features.
 - 2026-12-31: Clean-up of unused parts. Removed the `androidx.leanback`
   and `leanback-preference` dependencies, which no code or theme used (the
   TV launcher entry does not need them), the unregistered `CliffordMode`

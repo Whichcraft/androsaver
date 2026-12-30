@@ -51,13 +51,15 @@ class GoogleAuthManager(private val context: Context) {
 
         try {
             val json = client.newCall(request).awaitResponse().use { response ->
+                // Error answers carry the reason in the body; keep it for the sign-in screen.
+                val parsed = runCatching { gson.fromJson(response.body?.stringLimited(64 * 1024L), JsonObject::class.java) }.getOrNull()
+                DeviceAuthResponses.rejection(parsed)?.let { throw it }
                 if (!response.isSuccessful) return@withContext null
-                gson.fromJson(response.body?.stringLimited(64 * 1024L), JsonObject::class.java)
+                parsed ?: return@withContext null
             }
-            if (json.has("error")) return@withContext null
             DeviceAuthResponses.device(json, google = true)
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (e is kotlinx.coroutines.CancellationException || e is DeviceCodeRejected) throw e
             null
         }
     }

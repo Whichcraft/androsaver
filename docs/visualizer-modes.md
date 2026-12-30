@@ -224,6 +224,15 @@ Bass flickers the flames, mids sway them, treble sends sparks up and rising
 beat edges release new lanterns. Lanterns (42) and sparks (160) live in fixed
 pools; a slow stream continues in silence.
 
+## ChromaWeaveMode
+
+A GLES2 port of the psysuals field of the same name: an eightfold iridescent
+weave of ribbons and breathing petals, drawn in one fragment shader. Bass and
+the beat pulse swell the pattern slightly, mids speed up the weave, treble adds
+sparkle on accents, and the hue drifts slowly by itself. The field is shaded at
+no more than 1920x1080, at most 1280x720 on screens above 1080p, and the
+frame-time governor lowers it further on slow devices.
+
 ## MandalaLoomMode
 
 A GLES2 port of the psysuals 3.24 field: ChromaWeave's weave in log-polar depth
@@ -303,15 +312,17 @@ Vertical bars on log-frequency scale. Bar height = FFT magnitude. Peak markers d
    persistent state in `reset()`; rebuild viewport-dependent state when the
    surface size changes.
 4. Register the mode in `VisualizerRenderer.modes` in the intended rotation
-   order.
+   order. Spectrum and Waterfall stay last.
 5. Add the same display name to both `viz_effect_entries` and
    `viz_effect_values` in `res/values/arrays.xml`, and give the effect its
    intensity range in `Intensity.kt` (without one it uses the default range).
    When the mode replaces another, add the old name to
    `VisualizerSelection.REPLACED` and update the mode counts in the tests.
-6. Update `docs/visualizer-modes.md`,
-   `docs/visualizer-music-reactivity.md`, and, for an upstream delta,
-   `docs/psysuals-port-notes.md`.
+6. Update `docs/visualizer-modes.md` (table and section),
+   `docs/visualizer-music-reactivity.md`, the effect table in
+   `docs/architecture.md`, the three effect lists in `README.md`, the effect
+   count wherever it is stated, `store/listing.md`, and, for an upstream
+   delta, `docs/psysuals-port-notes.md`.
 7. Add or update focused tests where the mode has deterministic state or
    resize/lifecycle behavior. Do not build Android locally; rely on GitHub CI
    for Android compilation and device verification.

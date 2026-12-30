@@ -15,6 +15,17 @@ class DeviceAuthResponsesTest {
         }
         assertEquals("placeholder", DeviceAuthResponses.success(json("""{"access_token":"placeholder","refresh_token":"placeholder"}""")).accessToken)
     }
+    @Test fun aRefusedDeviceCodeKeepsTheProvidersReason() {
+        assertNull(DeviceAuthResponses.rejection(null))
+        assertNull(DeviceAuthResponses.rejection(json("""{"device_code":"placeholder"}""")))
+        assertEquals("invalid_scope: Scope not allowed",
+            DeviceAuthResponses.rejection(json("""{"error":"invalid_scope","error_description":"Scope not allowed\nTrace ID: placeholder"}"""))?.message)
+        assertEquals("invalid_client", DeviceAuthResponses.rejection(json("""{"error":"invalid_client"}"""))?.message)
+        assertEquals("rate_limit_exceeded", DeviceAuthResponses.rejection(json("""{"error_code":"rate_limit_exceeded"}"""))?.message)
+        val wordy = json("""{"error":"e"}""").apply { addProperty("error_description", "x".repeat(500)) }
+        val long = DeviceAuthResponses.rejection(wordy)!!.message!!
+        assertTrue(long.length <= 163)
+    }
     @Test fun validatesCodesExpiryAndVerificationTransport() {
         val valid = json("""{"device_code":"placeholder","user_code":"placeholder","verification_url":"https://example.invalid/device","expires_in":60}""")
         assertEquals(60, DeviceAuthResponses.device(valid, true).expiresIn)

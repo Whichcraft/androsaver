@@ -65,6 +65,19 @@ class CacheIsolationIntegrationTest {
         assertEquals("revision-two", item.contentVersion)
     }
 
+    @Test fun nextcloudSkipsEntriesOutsideTheConfiguredOriginAndStillFinishes() {
+        val xml = """<d:multistatus xmlns:d="DAV:"><d:response><d:href>https://elsewhere.invalid/stolen.jpg</d:href><d:propstat><d:prop><d:getcontenttype>image/jpeg</d:getcontenttype></d:prop></d:propstat></d:response><d:response><d:href>/kept.jpg</d:href><d:propstat><d:prop><d:getcontenttype>image/jpeg</d:getcontenttype></d:prop></d:propstat></d:response></d:multistatus>"""
+        val base = okhttp3.HttpUrl.Builder().scheme("https").host("example.invalid").build()
+        val result = AtomicReference<List<ImageItem>>()
+        // Parsed on its own thread: the former parser never returned on such an entry.
+        val worker = thread(isDaemon = true) {
+            result.set(com.androsaver.source.NextcloudSource(context).parseResponse(xml, base, "nonfunctional-placeholder"))
+        }
+        worker.join(10_000)
+        assertFalse("Parser did not finish", worker.isAlive)
+        assertEquals(listOf("kept.jpg"), result.get().map { it.name })
+    }
+
     @Test fun healthyRefreshTimesRemainVisibleAndFailurePreservesTheLastSuccess() {
         val prefs = context.getSharedPreferences("source_health", android.content.Context.MODE_PRIVATE)
         val name = "Integration source"
