@@ -68,6 +68,7 @@
 
 ### Changed
 
+- 2026-12-30: Increased dev publication identity to 2.24.1 (408).
 - 2026-12-30: Faster CI. The signed APK is built while the tests run and is
   published only after they pass. Branches other than `master` run the JVM
   tests for two variants (dev debug, prod release) instead of all eight; a
