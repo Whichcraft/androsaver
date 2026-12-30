@@ -20,6 +20,12 @@ AndroSaver does not collect, transmit, or store personal data on developer-contr
 - These credentials are stored locally using Android's EncryptedSharedPreferences.
 - They are used solely to fetch photos from your NAS and are never sent anywhere else.
 
+### OneDrive
+- You may optionally connect a Microsoft account using OAuth 2.0.
+- Your OAuth credentials are stored locally using Android's EncryptedSharedPreferences; sensitive operations fail closed if encryption is unavailable.
+- Folder and image names, IDs, and folder relationships across the drive are indexed in app-private storage so AndroSaver can track changes and select photos from the chosen folder. The index is deleted when the app is uninstalled.
+- These credentials and the index are used solely for your OneDrive and are never sent to any server other than Microsoft's.
+
 ### Photos
 - Photos are streamed from your configured sources and displayed on screen.
 - Up to 200 images / 150 MiB may be cached locally for offline fallback, and a selected static image is copied into app-private storage.

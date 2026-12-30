@@ -30,7 +30,7 @@ the repository root.
 | `StaticImageStore.kt` | Copies a selected local/content/remote image into app-private storage. | Uses a temporary file and previous-copy backup; validates decodability before replacing the current image; max 50 MiB. |
 | `ImageBackground.kt` | Paints manual or sampled-gradient unused-space backgrounds. | Auto mode samples three image points and darkens them; manual mode uses the configured color. |
 | `ImageBehavior.kt` | Normalizes crop/fit/center/stretch and resolves portrait vs landscape settings. | Fit is the default for both orientations and both image modes. |
-| `AndroSaverGlideModule.kt` | Connects Glide to the shared OkHttp image transport. | Per-request endpoint metadata can select the explicitly authorized self-hosted insecure client. |
+| `AndroSaverGlideModule.kt` | Connects Glide to the shared OkHttp image transport. | Per-request endpoint metadata can select the explicitly authorized self-hosted insecure client; OneDrive photo requests refresh expired tokens through `OneDrivePhotoAuthenticator`. |
 | `HttpClients.kt` | Shared standard and opt-in trust-all OkHttp clients. | Standard TLS validates normally; trust-all is selected only when the exact configured scheme/host/port matches. |
 | `HttpCallExtensions.kt` | Coroutine-friendly OkHttp response awaiting. | Callers own response-body closing and cancellation behavior. |
 
@@ -53,7 +53,7 @@ the repository root.
 | Module group | Components | Flow |
 |---|---|---|
 | Google Drive | `GoogleDriveSetupActivity.kt`, `GoogleAuthActivity.kt`, `GoogleAuthManager.kt` | Device authorization; client ID/secret and optional folder ID; access/refresh tokens auto-refreshed. |
-| OneDrive | `OneDriveSetupActivity.kt`, `OneDriveAuthActivity.kt`, `OneDriveAuthManager.kt` | Microsoft device authorization; client ID and optional folder path; token refresh. |
+| OneDrive | `OneDriveSetupActivity.kt`, `OneDriveAuthActivity.kt`, `OneDriveAuthManager.kt` | Microsoft device authorization; client ID, optional folder path, and Include subfolders; indexed photo count and manual Find more photos refresh; token refresh. |
 | Dropbox | `DropboxSetupActivity.kt`, `DropboxAuthActivity.kt`, `DropboxAuthManager.kt` | App Key/Secret plus authorization code; refresh-token flow. |
 | Immich | `ImmichSetupActivity.kt` | Host/port/HTTPS, API key, optional album; connection test before save. |
 | Nextcloud | `NextcloudSetupActivity.kt` | Host/port/HTTPS, username/app password, folder; WebDAV connection test. |
@@ -69,7 +69,8 @@ source does not delete its credentials or cache entries.
 | Module | API and selection behavior | Limits/notes |
 |---|---|---|
 | `GoogleDriveSource.kt` | Drive v3 image MIME listing, optional folder. | Up to 2,000 returned, 40 pages, or 20,000 scanned entries. |
-| `OneDriveSource.kt` | Microsoft Graph children listing, optional path. | Up to 2,000 returned, 40 pages, or 20,000 scanned entries. |
+| `OneDriveSource.kt` | Microsoft Graph delta index and item content endpoints; optional path and subfolder selection. | Processes up to four delta pages per refresh; content URLs refresh expired photo tokens through `OneDrivePhotoAuthenticator`. |
+| `OneDriveIndex.kt` | SQLite index of OneDrive folders and image IDs. | Scoped by drive, folder path, recursive setting, and authorization generation; supports folder moves, deletes, and resumable delta cursors. |
 | `DropboxSource.kt` | Dropbox v2 folder listing and temporary download links. | Up to 2,000 returned, 100 pages, or 20,000 scanned entries; link work is capped at 10 concurrent requests. |
 | `ImmichSource.kt` | Immich asset listing, optional album UUID. | Up to 2,000 returned, 40 pages, or 20,000 scanned entries. |
 | `NextcloudSource.kt` | WebDAV `PROPFIND` with same-origin response filtering. | Encodes path segments, bounds XML, and never attaches credentials to an off-origin response URL. |

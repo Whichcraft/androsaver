@@ -28,6 +28,8 @@ Host address, port, username, password or API key are stored locally; passwords 
 
 Photos are fetched from your configured sources, displayed on screen, and cached locally on the device (up to 200 images / 150 MiB) as an offline fallback. The Static Image browser may copy one selected image into app-private storage so it remains available after a remote URL expires. Bundled default images and device-local MediaStore photos never leave the device. Public cloud and update traffic use HTTPS. Self-hosted sources default to HTTPS with certificate validation; Synology also supports HTTP-only NAS installations and self-signed/expired certificates on the configured endpoint. The app developer never receives copies of your photos. Photos are never uploaded, analysed, or shared.
 
+For OneDrive, the app also stores a local index of folder and image names, IDs, and folder relationships across the drive, including outside the selected folder, so it can track changes and select photos from that folder. This index stays in app-private storage and is deleted when the app is uninstalled.
+
 ### 2.4 Microphone / Audio (RECORD_AUDIO Permission)
 
 The music visualizer uses Android's `Visualizer` API to capture a real-time FFT spectrum of the audio currently playing on the device. This data is:
@@ -72,8 +74,8 @@ boundaries as the foreground slideshow; it does not upload images.
 
 ## 4. Local Storage
 
-All configuration data (credentials, settings, image cache, and any copied
-static image) is stored locally on the device in app-private storage. It is
+All configuration data (credentials, settings, image cache, any copied
+static image, and the OneDrive folder/image index) is stored locally on the device in app-private storage. It is
 not backed up to Google's cloud backup by default. It is deleted when the app
 is uninstalled. You can disable a source or clear its credentials from the
 Settings screens; Android's app-storage controls can clear the remaining
