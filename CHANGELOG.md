@@ -68,6 +68,11 @@
 
 ### Changed
 
+- 2026-12-31: Clean-up of unused parts. Removed the `androidx.leanback`
+  and `leanback-preference` dependencies, which no code or theme used (the
+  TV launcher entry does not need them), the unregistered `CliffordMode`
+  with its documentation, three unused audio status texts and two unused
+  template colours.
 - 2026-12-30: The bundled example photos are shown until a source is set up.
   That now includes sources that are switched on but not configured, which
   used to leave the slideshow empty. They also return as a last resort when

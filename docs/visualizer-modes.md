@@ -68,9 +68,7 @@ Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → b
 Remote: **←/→** cycle modes, as do **Channel +/−** where the TV passes them on. **↑/↓** changes the intensity level (1–10). Media keys always pass through to the music player.
 Auto-cycle: configurable interval (Off / 1 / 2 / 5 / 10 / 15 min). It rotates
 through the enabled subset in registry order; Random mode chooses randomly
-from that same subset. The current registry contains 42 active modes. The
-source file `CliffordMode.kt` is intentionally dormant and is not in the
-registry.
+from that same subset. The current registry contains 42 active modes.
 
 ---
 
@@ -150,10 +148,6 @@ Two magnetars orbit slowly around the centre on a black background (psysuals 3.2
 ## SlimeMoldMode
 
 Physarum-style 2 500-agent slime simulation. Agents sense three directions and steer toward the strongest trail signal. Trails diffuse and decay in reusable buffers. Grid resolution uses divisor 8 on smaller displays and 6 on TV-sized displays. Deposit coordinates are clamped against the actual trail shape before every indexed write. Beat teleports 5% of agents back toward centre. The grid is rebuilt whenever either render dimension changes.
-
-## CliffordMode (dormant, not registered)
-
-Strange attractor (Clifford map). 7 000 walkers iterate `x' = sin(a·y) - cos(b·x)`, `y' = sin(c·x) - cos(d·y)` six times per frame—the largest density that remains below the Android GL batch ceiling. Features curated presets, dynamic framing, collapse recovery, faster parameter morphing, high-contrast hot cores, and isolated seeded random state. Trail: fadeBlack(18/255).
 
 ## MobiusMode
 

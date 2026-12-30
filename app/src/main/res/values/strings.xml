@@ -185,11 +185,8 @@
     <string name="audio_access_granted_summary">Live capture status appears in the visualizer. Permission alone does not guarantee that this device supports system audio capture. Tap to manage permission.</string>
     <string name="show_performance_overlay">Show Performance Overlay</string>
     <string name="show_performance_overlay_summary">Dev builds: show the effect, resolution, frame time, FPS and vertex count over the visualizer</string>
-    <string name="audio_status_active">Audio: receiving a signal</string>
     <string name="audio_status_no_signal">Audio: not receiving signal</string>
     <string name="audio_status_permission">Audio permission required. Select Enable audio response in Visualizer settings.</string>
-    <string name="audio_status_unavailable">System audio capture unavailable on this device. Visual effects continue without audio.</string>
-    <string name="audio_status_starting">Starting audio capture…</string>
     <string name="source_last_success">Last success: %1$s</string>
     <string name="source_next_check">Next scheduled check: %1$s</string>
     <string name="saved_diagnostics">Saved diagnostics</string>

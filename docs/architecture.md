@@ -135,8 +135,6 @@ Registry order, as in `VisualizerRenderer.modes` and both `viz_effect_*` arrays.
 | `BarsMode.kt` | Spectrum | Log-spaced spectrum + waveform overlay |
 | `WaterfallMode.kt` | Waterfall | Scrolling time-frequency spectrogram |
 
-`CliffordMode.kt` is still in the package but is not registered.
-
 ### Shared visualizer support
 
 | File | Role |

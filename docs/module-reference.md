@@ -96,7 +96,7 @@ to the cache manifest.
 | `modes/BaseMode.kt` | Effect contract: `draw`, reset, and EGL context recreation hook. |
 | `modes/FullscreenEffectMode.kt` | Fragment-shader field effects: pixel budget (`maxFieldPixels`, `largeScreenFieldPixels`), offscreen field upscaled to the screen, one- and four-float uniforms, optional `FieldScaleGovernor`. |
 | `modes/BeatRing.kt`, `modes/SpectrumLevels.kt` | A ring or pulse launched on a beat rise; FFT band levels for fixed slots. |
-| `modes/*Mode.kt` | 42 registered effects plus the unregistered `CliffordMode.kt`; registry order is authoritative in `VisualizerRenderer`. |
+| `modes/*Mode.kt` | 42 registered effects; registry order is authoritative in `VisualizerRenderer`. |
 | `Intensity.kt` | Ten intensity levels per effect: per-effect gain ranges, level/gain conversion, beat multiplier, mid/treble band scale and migration of the former five-step setting. |
 | `EffectDynamics.kt`, `FieldResize.kt` | Elapsed-time motion and light smoothing, Laptop/TV profiles; range-preserving resize of field state. |
 | `FieldScaleGovernor.kt` | Frame-time driven resolution scale for heavy field shaders (target about 30 FPS). |
