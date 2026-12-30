@@ -43,8 +43,8 @@ internal object PhotoShare {
         }
     }
 
-    fun qrBitmap(url: String): Bitmap {
-        val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 600, 600)
+    fun qrBitmap(url: String, sizePx: Int): Bitmap {
+        val matrix = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, sizePx, sizePx)
         val pixels = IntArray(matrix.width * matrix.height) { i ->
             if (matrix[i % matrix.width, i / matrix.width]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
         }

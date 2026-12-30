@@ -17,6 +17,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.animation.LinearInterpolator
 import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import com.androsaver.databinding.DreamLayoutBinding
 import com.androsaver.source.DefaultImagesSource
@@ -522,7 +523,12 @@ class ScreensaverEngine(
         binding.shareQr.visibility = View.GONE
         shareJob = scope.launch {
             try {
-                val bitmap = withContext(Dispatchers.IO) { PhotoShare.qrBitmap(load()) }
+                val metrics = context.resources.displayMetrics
+                val side = (minOf(metrics.widthPixels, metrics.heightPixels) * 0.8f).toInt()
+                val bitmap = withContext(Dispatchers.IO) { PhotoShare.qrBitmap(load(), side) }
+                // Long preauthenticated URLs need one full pixel per QR module;
+                // scaling the bitmap would blur the code on a TV.
+                binding.shareQr.layoutParams = LinearLayout.LayoutParams(bitmap.width, bitmap.height)
                 binding.shareQr.setImageBitmap(bitmap)
                 binding.shareQr.visibility = View.VISIBLE
             } catch (e: CancellationException) {

@@ -398,6 +398,22 @@
 
 ### Fixed
 
+- 2026-12-31: The OneDrive QR code was drawn in a 120dp box in the
+  corner. The long preauthenticated download URL packed its modules so
+  tightly that a phone camera could not read it. The QR now sits centred
+  and fills most of the screen at one pixel per module.
+- 2026-12-31: QR Download on a OneDrive photo always failed with "Could
+  not share this photo" because the item metadata request selected
+  `@microsoft.graph.downloadUrl` with `$select`, which Microsoft Graph
+  v1.0 answers without the download URL. The app now requests the item
+  metadata without `$select` and reads the preauthenticated URL from the
+  response.
+- 2026-12-31: OneDrive Setup showed "Could not update photos. Check your
+  connection and authorization." while the account was authorized, because
+  an index database written by another build shared schema version 3 with a
+  `viewed` column and no `version` column. The app now rebuilds a foreign
+  index layout on open and refills it from Microsoft Graph on the next
+  refresh.
 - 2026-12-30: Device Photos, Google Drive, OneDrive and Nextcloud listed
   every file with an image type, including TIFF, SVG, Photoshop and camera
   raw files, which the slideshow cannot decode. A TIFF failed on every pass

@@ -176,7 +176,7 @@ class OneDriveSource internal constructor(
         stableId = "onedrive:$id",
         contentVersion = contentVersion,
         openUrl = "$GRAPH_ROOT/drives/${encodePathSegment(driveId)}/items/${encodePathSegment(id)}/createLink",
-        downloadUrlEndpoint = "$GRAPH_ROOT/drives/${encodePathSegment(driveId)}/items/${encodePathSegment(id)}?\$select=id,@microsoft.graph.downloadUrl"
+        downloadUrlEndpoint = "$GRAPH_ROOT/drives/${encodePathSegment(driveId)}/items/${encodePathSegment(id)}"
     )
 
     private fun encodePathSegment(value: String) =
