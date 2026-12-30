@@ -65,7 +65,7 @@ Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → b
 | 41 | `BarsMode` | Spectrum | Log-spaced spectrum + waveform overlay |
 | 42 | `WaterfallMode` | Waterfall | Scrolling time-frequency spectrogram |
 
-Remote: **←/→** cycles modes. **↑/↓** changes the intensity level (1–10).
+Remote: **Channel +/−** and, by default, **←/→** cycle modes. **↑/↓** changes the intensity level (1–10). With Left/Right Buttons set to skip tracks, **←/→** send previous/next track to the music player instead; media keys always pass through to the player.
 Auto-cycle: configurable interval (Off / 1 / 2 / 5 / 10 / 15 min). It rotates
 through the enabled subset in registry order; Random mode chooses randomly
 from that same subset. The current registry contains 42 active modes. The

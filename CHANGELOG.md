@@ -4,6 +4,11 @@
 
 ### Added
 
+- 2026-12-30: Channel +/− switch to the next/previous visualizer effect. A new
+  Left/Right Buttons setting (default: Switch effect) can make Left/Right send
+  previous/next track to the active music player instead. Slideshow keys are
+  unchanged.
+
 - 2026-12-30: Ten intensity levels per effect from psysuals 3.28. Effect
   Intensity in Settings lists levels 1 to 10 instead of Off, Low, Medium, High
   and Max, and Up/Down on the remote move one level. Each effect has its own
@@ -39,6 +44,9 @@
 
 ### Changed
 
+- 2026-12-30: Play/pause, next, previous and the other media keys no longer
+  close the visualizer; they are passed to the music player.
+- 2026-12-30: Increased dev publication identity to 2.20.0 (403).
 - 2026-12-30: Increased dev publication identity to 2.19.0 (402).
 - 2026-12-30: Cube has the look of its first version back (psysuals 3.28): a
   lively steady tumble, beat rises that swing the rotation, a size cap of

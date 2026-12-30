@@ -9,12 +9,19 @@
 - [x] Port SpiralWeave, NovaWeave, HexLoom, MoireWeave and LotusBloom and
   register them before Spectrum and Waterfall in the renderer and both arrays.
 - [x] Port the Cube, Magnetar, Synapse and Tesseract changes.
-- [ ] GitHub builder: compile and run the JVM tests (`Psysuals328Test` and the
-  adjusted 3.24/3.26/Synapse tests) and the API 29/35 GLES integration tests;
-  nothing was compiled or run locally.
+- [x] GitHub builder: verification and the API 29/35 GLES integration tests
+  passed for `e3c404b` in run 52767375560; dev 2.19.0 (code 402) published
+  with `androsaver.apk` and `version.json`.
 - [ ] Check the five new shaders and the pulsing Magnetar bodies on a TV stick
   (frame rate with the field governor, GLSL ES 1.0 driver acceptance).
 - [x] Increase the dev publication identity to 2.19.0 (402).
+
+## Remote keys for effects and tracks — 2026-12-30
+
+- [x] Channel +/− switch effects; Left/Right Buttons setting can send
+  previous/next track to the music player; media keys pass through.
+- [ ] On a TV stick: confirm the channel keys reach the screensaver and that
+  Spotify/Tidal react to the track commands.
 
 ## Release identity, ordering and resumption — 2026-11-11
 

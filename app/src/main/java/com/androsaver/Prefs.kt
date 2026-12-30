@@ -111,6 +111,8 @@ object Prefs {
     /** Intensity level 1..10 (psysuals 3.28); 5 is each effect's tuned default. */
     const val VISUALIZER_INTENSITY_LEVEL = "visualizer_intensity_level"
     const val VIZ_CYCLE_INTERVAL   = "viz_cycle_interval"
+    /** What Left/Right do in the visualizer: "effect" (default) or "track". */
+    const val VIZ_LEFT_RIGHT_ACTION = "viz_left_right_action"
     const val VIZ_ENABLED_MODES    = "viz_enabled_modes"
     const val VIZ_KNOWN_MODES      = "viz_known_modes"
     const val AUDIO_GENRE          = "audio_genre"

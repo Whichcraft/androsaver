@@ -382,6 +382,7 @@ The configured "Time per Image" is the dwell time for each displayed photo. Tran
 | **Visual Profile** | Auto / Laptop / TV | Auto | Motion/light response independently of render resolution |
 | **Active Effects** | Any combination of the 42 effects | All | Selects which effects are included when cycling is On or Random; at least one must remain selected |
 | **Effect Intensity** | Levels 1 to 10 | 5 | How strongly the visuals react to the music. Each effect has its own range: 5 is its tuned default, 1 the calmest setting that still follows the music, 10 the strongest it handles well |
+| **Left/Right Buttons** | Switch effect, Skip track in the music player | Switch effect | What ← and → do while the visualizer runs; Channel +/− always switch effects |
 | **Auto-cycle Interval** | Off, 1 min, 2 min, 5 min, 10 min, 15 min | 2 min | How often the screensaver switches to the next effect |
 | **Music Genre** | Auto-detect, Any, Electronic, Rock, Classical | Any | Tunes beat-detection frequency weighting; Auto-detect analyzes the spectrum every 30 seconds and can switch visualizer family when Visual Effect Cycle is On |
 
@@ -389,11 +390,16 @@ The configured "Time per Image" is the dwell time for each displayed photo. Tran
 
 | Key | Action |
 |-----|--------|
-| **←** | Previous effect |
-| **→** | Next effect |
+| **Channel −** | Previous effect |
+| **Channel +** | Next effect |
+| **←** | Previous effect, or previous track when **Left/Right Buttons** is set to skip tracks |
+| **→** | Next effect, or next track when **Left/Right Buttons** is set to skip tracks |
 | **↑** | Increase intensity (one of ten levels) |
 | **↓** | Decrease intensity (one of ten levels) |
+| Play/pause, next, previous and other media keys | Passed to the music player; the screensaver stays open |
 | Any other key | Dismiss the screensaver |
+
+With **Left/Right Buttons** set to *Skip track*, ← and → send previous/next track to the active music player (for example Spotify or Tidal), and effects are switched with Channel +/−. Remotes without channel buttons should keep the default, *Switch effect*.
 
 Intensity changes made with the remote are saved and reflected in Settings. The saved level applies to every effect; each effect turns it into its own strength. A value saved by the former Off/Low/Medium/High/Max setting is converted once to its nearest level (Low, the former default, becomes 5).
 

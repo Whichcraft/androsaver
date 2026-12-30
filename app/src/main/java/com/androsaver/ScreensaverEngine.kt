@@ -299,16 +299,20 @@ class ScreensaverEngine(
     fun handleKeyEvent(event: KeyEvent): Boolean {
         if (handleDiagnosticKeyEvent(event)) return true
         if (sessionWork.mode == null) return false
-        if (RemoteInputPolicy.passThrough(blankMode, event.keyCode)) return false
-        if (event.action != KeyEvent.ACTION_DOWN) return true
         val vv = visualizerView
+        if (RemoteInputPolicy.passThrough(blankMode, event.keyCode, visualizer = vv != null)) return false
+        if (event.action != KeyEvent.ACTION_DOWN) return true
         if (vv != null) {
-            when (event.keyCode) {
-                KeyEvent.KEYCODE_DPAD_RIGHT -> { vv.nextMode(); resetIntensity(); resetVizCycleTimer() }
-                KeyEvent.KEYCODE_DPAD_LEFT  -> { vv.previousMode(); resetIntensity(); resetVizCycleTimer() }
-                KeyEvent.KEYCODE_DPAD_UP    -> adjustIntensity(+1)
-                KeyEvent.KEYCODE_DPAD_DOWN  -> adjustIntensity(-1)
-                else -> { onRequestFinish(); return true }
+            val leftRight = com.androsaver.Prefs.get(context)
+                .getString(Prefs.VIZ_LEFT_RIGHT_ACTION, RemoteInputPolicy.LEFT_RIGHT_EFFECT)
+            when (RemoteInputPolicy.visualizerAction(event.keyCode, leftRight)) {
+                RemoteInputPolicy.VisualizerAction.NEXT_EFFECT -> { vv.nextMode(); resetIntensity(); resetVizCycleTimer() }
+                RemoteInputPolicy.VisualizerAction.PREVIOUS_EFFECT -> { vv.previousMode(); resetIntensity(); resetVizCycleTimer() }
+                RemoteInputPolicy.VisualizerAction.INTENSITY_UP -> adjustIntensity(+1)
+                RemoteInputPolicy.VisualizerAction.INTENSITY_DOWN -> adjustIntensity(-1)
+                RemoteInputPolicy.VisualizerAction.NEXT_TRACK -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+                RemoteInputPolicy.VisualizerAction.PREVIOUS_TRACK -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                RemoteInputPolicy.VisualizerAction.DISMISS -> { onRequestFinish(); return true }
             }
         } else if (sessionWork.mode == Prefs.MODE_SLIDESHOW && imageItems.isNotEmpty()) {
             when (event.keyCode) {
@@ -320,6 +324,17 @@ class ScreensaverEngine(
             onRequestFinish()
         }
         return true
+    }
+
+    /** Sends a media key press to the active media session (the music player). */
+    private fun sendMediaKey(keyCode: Int) {
+        try {
+            val audio = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        } catch (t: Throwable) {
+            Log.w(TAG, "Media key $keyCode was not delivered", t)
+        }
     }
 
     private fun slideshowSkip(delta: Int) {
