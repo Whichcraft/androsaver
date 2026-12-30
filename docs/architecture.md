@@ -32,8 +32,8 @@
 ### Upstream visualizer source
 
 `psysuals/` is a Git subtree imported from the upstream psysuals repository.
-The vendored source is main `ce702a3` (v3.28.0); the Kotlin port already
-follows psysuals 3.29. Both registries contain 42 effects; Morphogenesis,
+The vendored source is main `56ee5b3` (v3.29.0), and the Kotlin port
+follows it. Both registries contain 42 effects; Morphogenesis,
 Mandelbox and Mycelium are removed and SpiralWeave replaces Spiral.
 `EffectDynamics` provides elapsed time, separate motion/light smoothing and
 saved profiles; `HyperbolicMesh` builds connected sphere geometry;

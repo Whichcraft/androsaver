@@ -56,6 +56,10 @@
 
 ### Changed
 
+- 2026-12-30: Increased dev publication identity to 2.22.0 (405).
+- 2026-12-30: Updated the vendored psysuals reference to upstream main
+  `56ee5b3` (v3.29.0), imported into
+  `psysuals/` as a squashed subtree from `ce702a3`.
 - 2026-12-30: Dev builds keep a warning log for the session report: Android's
   memory warnings, visualizer render errors and effects that stay below
   15 FPS for five seconds are written to the session's marker file (newest

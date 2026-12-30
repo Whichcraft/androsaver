@@ -2,9 +2,8 @@
 
 An Android TV screensaver app for the Huawei TV Stick, Amazon Fire TV Stick, and any Android TV device. Choose between a **photo slideshow** (Google Drive, OneDrive, Dropbox, Immich, Nextcloud, Synology NAS, or device storage), a **static image**, a fullscreen **music visualizer**, or a **blank black screen**. Put on some music, let the screen go idle, and AndroSaver turns your TV into an audio-reactive light show that pulses and morphs in real time.
 
-The vendored `psysuals/` reference source is upstream `main` **ce702a3**
-(psysuals 3.28.0). The native Kotlin/GLES port already follows psysuals 3.29:
-its 42-effect registry, elapsed-time motion, visual profiles, ten intensity
+The vendored `psysuals/` reference source is upstream `main` **56ee5b3**
+(psysuals 3.29.0). The native Kotlin/GLES port follows it: its 42-effect registry, elapsed-time motion, visual profiles, ten intensity
 levels per effect and effect refinements. Scene, bloom and presentation
 buffers are cleared on effect changes.
 
@@ -72,7 +71,7 @@ These changes are in the dev builds and not yet in a stable release.
 - **Runtime hardening** — recent backports also improved resize safety, GL/audio lifecycle handling, small-display safety, isolated random state, and per-mode viewport handling. Synapse now grows, sheds, and wanders live nodes; high-energy Cube/Tunnel/Corridor motion scales with display size.
 - **Static image mode** — choose a local or configured-source image, with independent portrait and landscape behavior settings.
 - **Adaptive unused-space background** — fitted and centered images can use an automatically derived subdued color gradient, with a manual RGB color picker fallback.
-- **psysuals integration** — the upstream source is maintained as a Git subtree at `psysuals/`, currently upstream main `ce702a3` (v3.28.0), while Android-applicable changes are ported to Kotlin. The Android port follows the upstream FFT-driven effect response, Tunnel camera tracking, Chromatic ring cap, Spiral FFT/beat response, and Persistence fourth-coordinate rotation; desktop-only Python adapters remain in the subtree.
+- **psysuals integration** — the upstream source is maintained as a Git subtree at `psysuals/`, currently upstream main `56ee5b3` (v3.29.0), while Android-applicable changes are ported to Kotlin. The Android port follows the upstream FFT-driven effect response, Tunnel camera tracking, Chromatic ring cap, Spiral FFT/beat response, and Persistence fourth-coordinate rotation; desktop-only Python adapters remain in the subtree.
 
 ## What's New in v2.2
 

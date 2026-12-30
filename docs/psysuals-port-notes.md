@@ -3,8 +3,8 @@
 ## Current reference and registry
 
 The `psysuals/` subtree matches upstream main
-`ce702a3fba16192f5b50b47dc95a5b377b639533` (v3.28.0), imported from
-`ebfe77c` with the squash-subtree workflow. It is reference source, not an
+`56ee5b38db0589bfc0c208c969d3516683eb7e9e` (v3.29.0), imported from
+`ce702a3` with the squash-subtree workflow. It is reference source, not an
 Android runtime dependency. Importing Python does not update Kotlin effects.
 
 The Android registry contains 42 modes in upstream order. Mycelium was removed
@@ -20,8 +20,7 @@ newly known modes to a saved selection.
 
 ## psysuals 3.29 ports
 
-These changes were developed on Android and upstream together; the vendored
-subtree is still 3.28.0 until 3.29.0 is imported.
+These changes were developed on Android and upstream together.
 
 - Registry: NovaWeave follows Nova, SpiralWeave replaces Spiral, BranchesWeave
   follows Branches. `SpiralMode` is deleted; `REPLACED` maps a saved Spiral

@@ -32,8 +32,9 @@
   spin, Moire Weave large-screen budget, version 3.29.0. Tests: 315 ran OK,
   6 skipped (CPU; no moderngl), smoke test passed.
 - [x] Android: the same changes in Kotlin, plus the dev-only session report.
-- [ ] Commit and push upstream, merge to upstream `main`, then import
-  `psysuals/` with the squash-subtree workflow (the subtree is still 3.28.0).
+- [x] Upstream committed (`9b22a5a`), CI passed on `dev`, merged to `main`
+  as `56ee5b3`; `psysuals/` imported from `ce702a3` with the squash-subtree
+  workflow and verified identical to upstream (contents, inventory, modes).
 - [ ] CI for the Android changes; TV check of BranchesWeave, MoireWeave frame
   rate, Cube and TriFlux.
 

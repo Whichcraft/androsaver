@@ -1,7 +1,7 @@
 # Visualizer Modes Reference
 
-The vendored reference is psysuals main `ce702a3` (v3.28.0). The Kotlin/GLES
-backport already follows psysuals 3.29 and its 42 active modes. Morphogenesis,
+The vendored reference is psysuals main `56ee5b3` (v3.29.0). The Kotlin/GLES
+backport follows its 42 active modes. Morphogenesis,
 Mandelbox and Mycelium are removed; SpiralWeave replaces Spiral.
 See the port notes for mobile simulation limits and desktop-only differences.
 
