@@ -51,6 +51,7 @@
   registration.
 - 2026-12-30: Play/pause, next, previous and the other media keys no longer
   close the visualizer; they are passed to the music player.
+- 2026-12-30: Increased dev publication identity to 2.21.0 (404).
 - 2026-12-30: Increased dev publication identity to 2.20.0 (403).
 - 2026-12-30: Increased dev publication identity to 2.19.0 (402).
 - 2026-12-30: Cube has the look of its first version back (psysuals 3.28): a
