@@ -48,6 +48,8 @@ class OneDriveIndexTest {
     fun setUp() {
         val base = ApplicationProvider.getApplicationContext<Context>()
         context = IsolatedContext(base)
+        // Prefs keeps one instance per process; an earlier test's would use the real files.
+        com.androsaver.SecurePreferences.resetForTest()
         val probe = "onedrive_index_test_isolation_probe"
         Prefs.get(context).edit().putBoolean(probe, true).commit()
         val realPrefs = PreferenceManager.getDefaultSharedPreferences(base)
@@ -63,16 +65,21 @@ class OneDriveIndexTest {
 
     @After
     fun tearDown() {
-        index.close()
-        context.deleteDatabase("onedrive-index.db")
-        Prefs.get(context).edit()
-            .remove(Prefs.ONEDRIVE_REFRESH_TOKEN)
-            .remove(Prefs.ONEDRIVE_CLIENT_ID)
-            .remove(Prefs.ONEDRIVE_ACCESS_TOKEN)
-            .remove(Prefs.ONEDRIVE_FOLDER)
-            .remove(Prefs.ONEDRIVE_RECURSIVE)
-            .remove(Prefs.ONEDRIVE_AUTH_GENERATION)
-            .commit()
+        try {
+            if (::index.isInitialized) index.close()
+            context.deleteDatabase("onedrive-index.db")
+            Prefs.get(context).edit()
+                .remove(Prefs.ONEDRIVE_REFRESH_TOKEN)
+                .remove(Prefs.ONEDRIVE_CLIENT_ID)
+                .remove(Prefs.ONEDRIVE_ACCESS_TOKEN)
+                .remove(Prefs.ONEDRIVE_FOLDER)
+                .remove(Prefs.ONEDRIVE_RECURSIVE)
+                .remove(Prefs.ONEDRIVE_AUTH_GENERATION)
+                .commit()
+        } finally {
+            // Later tests must get the app's own preferences again.
+            com.androsaver.SecurePreferences.resetForTest()
+        }
     }
 
     @Test

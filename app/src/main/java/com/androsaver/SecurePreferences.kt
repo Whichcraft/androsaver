@@ -34,6 +34,14 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
         @Volatile
         private var instance: SecurePreferences? = null
 
+        /**
+         * Drops the process-wide instance. Only for tests that wrap the context to
+         * isolate their preferences: they call it before and after, so neither they
+         * nor later tests inherit the other's instance.
+         */
+        @androidx.annotation.VisibleForTesting
+        internal fun resetForTest() { synchronized(this) { instance = null } }
+
         fun wrap(context: Context): SharedPreferences {
             return instance ?: synchronized(this) {
                 instance ?: SecurePreferences(context.applicationContext).also { instance = it }
