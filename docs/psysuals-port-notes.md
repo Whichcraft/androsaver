@@ -235,11 +235,11 @@ while drawing.
 Android dev commit `41c5e659ef45d3899b117d858cb0c8198fd0a1fd` passed JVM tests and
 API 29/35 emulator integration checks, then published dev 2.12.10 (391) in
 [run 43310096483](https://github.com/Whichcraft/androsaver/actions/runs/43310096483).
-The latest verified dev commit is `2e1d812` (2.21.0, 404): JVM tests, API 29/35
+The latest verified dev commit is `dc585fa` (2.23.0, 406): JVM tests, API 29/35
 emulator integration and publication passed in
-[run 52772578861](https://github.com/Whichcraft/androsaver/actions/runs/52772578861).
-That covers the ports up to 3.28. The 3.29 ports have not been compiled or run
-by CI yet. The optional FPS survey is skipped by default. Physical-stick
+[run 52828612448](https://github.com/Whichcraft/androsaver/actions/runs/52828612448).
+That covers the ports up to 3.29: CI compiled them and the emulator
+integration checks passed. The optional FPS survey is skipped by default. Physical-stick
 observations so far: MoireWeave ran at 11.6 FPS before its 3.29 budget change
 (not re-measured), and Cube at the 3.28 tuning was too wild. Android builds run in GitHub Actions, not locally.
 

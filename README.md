@@ -26,6 +26,14 @@ These changes are in the dev builds and not yet in a stable release.
   player without closing the screensaver.
 - **Immich 3.x:** photos and albums are listed through the metadata search,
   and Test Connection checks the configured album.
+- **OneDrive subfolders:** OneDrive keeps a local index of the drive and
+  updates it step by step, so photos in subfolders are found and large
+  drives fill in over several refreshes. OneDrive Setup has an **Include
+  subfolders** switch, a photo count and **Find more photos**.
+- **Example photos:** five bundled underwater photos are shown until an image
+  source is set up.
+- **New app icon:** the "spiral bloom" mark replaces the TV with a night
+  landscape in the launcher, the Android TV banner and the store graphics.
 - **Dev builds only:** a performance box (effect, resolution, intensity,
   frame time, FPS) and a report that explains why the previous screensaver
   session stopped.
@@ -310,9 +318,11 @@ Enable the **Device Photos** toggle in Settings. No additional setup is required
 
 ### Default Images
 
-When **no image source is enabled**, AndroSaver automatically falls back to a set of bundled images stored in `app/src/main/assets/default_images/` in this repository. Drop any JPEG, PNG, WebP, GIF, or BMP files into that folder and commit — they will be included in the next build and shown on any device where no source has been configured.
+When **no image source is enabled**, AndroSaver shows the photos bundled in `app/src/main/assets/default_images/`. As soon as any source (Drive, Dropbox, Device Photos, etc.) is enabled, the bundled photos are ignored.
 
-This lets you ship the app with a ready-to-use set of demo or placeholder photos out of the box. As soon as any source (Drive, Dropbox, Device Photos, etc.) is enabled, the bundled images are ignored.
+The app ships with five underwater photos by the author: whale shark, manta, green turtle, squid and frogfish. Each is 2560×1440 (16:9), JPEG, 160–590 KB, with metadata removed and the author's watermark in the lower right corner; together they add about 1.7 MB to the APK. They are © Tom Stocker and, like the rest of this repository, all rights reserved.
+
+To change the set, put JPEG, PNG, WebP, GIF or BMP files into that folder and commit; they are included in the next build. Use exactly 16:9 so a photo fills the screen without bars, and 2560×1440 so the slow zoom stays sharp.
 
 ### Weather
 
@@ -550,6 +560,7 @@ ScreensaverService (DreamService)
         │   ├── NextcloudSource      ← WebDAV PROPFIND + Basic Auth
         │   ├── SynologySource       ← Synology DSM FileStation API; re-login every 25 min
         │   ├── LocalStorageSource   ← MediaStore device photos
+        │   ├── DefaultImagesSource  ← bundled example photos when no source is enabled
         │   ├── ImageCache           ← offline fallback (200 images / 150 MiB)
         │   ├── Ken Burns animator   ← pan/zoom per photo; always ends centered
         │   ├── transition pipeline  ← per-slot Glide targets + transition/session guards

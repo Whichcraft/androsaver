@@ -70,13 +70,13 @@ source does not delete its credentials or cache entries.
 |---|---|---|
 | `GoogleDriveSource.kt` | Drive v3 image MIME listing, optional folder. | Up to 2,000 returned, 40 pages, or 20,000 scanned entries. |
 | `OneDriveSource.kt` | Microsoft Graph delta index and item content endpoints; optional path and subfolder selection. | Processes up to four delta pages per refresh; content URLs refresh expired photo tokens through `OneDrivePhotoAuthenticator`. |
-| `OneDriveIndex.kt` | SQLite index of OneDrive folders and image IDs. | Scoped by drive, folder path, recursive setting, and authorization generation; supports folder moves, deletes, and resumable delta cursors. |
+| `OneDriveIndex.kt` | SQLite index of OneDrive folders and image IDs. | Scoped by drive, folder path, recursive setting, and authorization generation; supports folder moves, deletes, and resumable delta cursors. Callers close it through its own `use` helper, because `SQLiteOpenHelper` is `AutoCloseable` only from Android 10. |
 | `DropboxSource.kt` | Dropbox v2 folder listing and temporary download links. | Up to 2,000 returned, 100 pages, or 20,000 scanned entries; link work is capped at 10 concurrent requests. |
 | `ImmichSource.kt` | Immich asset listing, optional album UUID. | Up to 2,000 returned, 40 pages, or 20,000 scanned entries. |
 | `NextcloudSource.kt` | WebDAV `PROPFIND` with same-origin response filtering. | Encodes path segments, bounds XML, and never attaches credentials to an off-origin response URL. |
 | `SynologySource.kt` | DSM FileStation login/list/download. | SID lives only in memory; re-authentication is bounded and endpoint transport is explicit. |
 | `LocalStorageSource.kt` | Android MediaStore images. | Requires the API-appropriate read permission and returns up to 500 recent images. |
-| `DefaultImagesSource.kt` | APK assets under `app/src/main/assets/default_images/`. | No credentials; slideshow fallback only when no provider is enabled. |
+| `DefaultImagesSource.kt` | APK assets under `app/src/main/assets/default_images/`: five bundled 2560×1440 example photos. | No credentials; slideshow fallback only when no provider is enabled. |
 
 All providers produce stable, non-secret cache identities. Temporary URLs,
 headers, bearer tokens, and session IDs remain in memory and are not written
@@ -584,4 +584,5 @@ cause. It now carries what is known:
 - Release builds show neither the report nor the banner. They still save a
   non-harmless exit record for **Saved diagnostics**; nothing is uploaded.
 
-Not yet verified by CI or on a device.
+Verified by the JVM tests and emulator checks in CI (dev 2.23.0, 406); not yet
+observed on a physical device.

@@ -73,6 +73,8 @@
   ground. It replaces the TV with a night landscape in the launcher icon, the
   Android TV banner and the store icon, banner and feature graphic. The TV
   banner now spells the full name; the old one stopped at "AndroSav".
+- 2026-12-30: Documentation brought up to date with the new icon, the bundled
+  example photos, the OneDrive index and the latest verified dev build.
 - 2026-12-30: Increased dev publication identity to 2.23.0 (406).
 - 2026-12-30: The OneDrive index is closed with its own helper instead of
   the standard `use`, which needs Android 10 for this class and would fail on

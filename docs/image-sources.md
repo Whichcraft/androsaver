@@ -87,7 +87,8 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **Auth:** None
 - **Activation:** Automatic — added to the source list only when no other source is enabled
 - **Supported formats:** JPEG, PNG, WebP, GIF, BMP
-- **To add images:** drop files into `app/src/main/assets/default_images/` and commit; they are included in the next build
+- **Bundled set:** five underwater photos by the author (`01-whale-shark.jpg`, `02-manta.jpg`, `03-green-turtle.jpg`, `04-squid.jpg`, `05-frogfish.jpg`), each 2560×1440 JPEG with metadata removed and a watermark in the lower right corner; about 1.7 MB in total. © Tom Stocker, all rights reserved.
+- **To change the set:** put files into `app/src/main/assets/default_images/` and commit; they are included in the next build. Use exactly 16:9 at 2560×1440: nearly all Android TV devices draw at 1920×1080, and the Ken Burns zoom enlarges a photo by up to 4%.
 
 ## LocalStorageSource
 

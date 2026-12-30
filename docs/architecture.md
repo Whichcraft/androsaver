@@ -168,6 +168,10 @@ See `docs/visualizer-modes.md` for audio reactivity details.
 | `res/layout/dream_layout.xml` | Main screensaver layout (2 ImageViews + VisualizerView) |
 | `res/xml/dream_info.xml` | DreamService metadata (icon, label, settings activity) |
 | `res/xml/file_paths.xml` | FileProvider paths for APK install |
+| `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml` | Adaptive launcher icon: the "spiral bloom" mark (three arms of eight dots around a pale core) on a dark blue radial ground; combined in `res/mipmap-anydpi-v26/` |
+| `res/drawable/ic_banner.xml` | Android TV banner, 320×180: the mark and the "AndroSaver" wordmark as outlines |
+| `assets/default_images/` | Five bundled example photos (2560×1440 JPEG), shown while no image source is enabled |
+| `store/generate_assets.py` | Draws the store icon, TV banner and feature graphic with the same mark (Pillow; Ubuntu font for the wordmark) |
 
 ## Data Flow
 

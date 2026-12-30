@@ -12,5 +12,4 @@ Recommended: landscape photos at exactly 16:9, 2560×1440, JPEG quality about 85
 with metadata removed.
 
 The five photos here are © Tom Stocker (lightmagic.ch) and carry his watermark.
-They are bundled for use inside AndroSaver; the app's source licence does not
-cover them.
+Like the rest of this repository they are all rights reserved (see `LICENSE`).
