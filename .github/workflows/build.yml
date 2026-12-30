@@ -274,37 +274,43 @@ jobs:
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           sudo chmod a+rw /dev/kvm
-          sdk_ready=false
-          for attempt in 1 2 3; do
-            if sdkmanager "platform-tools" "emulator" "system-images;android-${TEST_API};google_apis;x86_64"; then
-              sdk_ready=true
-              break
-            fi
-            if [ "$attempt" -lt 3 ]; then sleep 20; fi
-          done
-          if [ "$sdk_ready" != true ]; then exit 1; fi
-          avdmanager create avd --force --name integration --device pixel_2 --package "system-images;android-${TEST_API};google_apis;x86_64" --path "$ANDROID_AVD_HOME/integration.avd" < /dev/null
-          test -f "$ANDROID_AVD_HOME/integration.ini"
-          # The default profile leaves apps a 16 MB heap, far below a real TV
-          # device; the visualizer test alone reads back a 6 MB frame.
-          echo "vm.heapSize=256" >> "$ANDROID_AVD_HOME/integration.avd/config.ini"
-          "$ANDROID_HOME/emulator/emulator" -list-avds
-          "$ANDROID_HOME/emulator/emulator" -avd integration -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          emulator_pid=$!
-          trap 'result=$?; if [ "$result" -ne 0 ]; then cat "$RUNNER_TEMP/emulator.log"; fi; adb emu kill || kill "$emulator_pid" || true; exit "$result"' EXIT
-          timeout 180 adb wait-for-device
-          booted=false
-          for attempt in $(seq 1 180); do
-            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then
-              booted=true
-              break
-            fi
-            sleep 2
-          done
-          if [ "$booted" != true ]; then
-            cat "$RUNNER_TEMP/emulator.log"
-            exit 1
-          fi
+          # Installing the system image and booting the emulator takes about
+          # two minutes. It runs in the background while Gradle compiles the
+          # app and the tests, which need no device.
+          boot_emulator() {
+            sdk_ready=false
+            for attempt in 1 2 3; do
+              if sdkmanager "platform-tools" "emulator" "system-images;android-${TEST_API};google_apis;x86_64"; then
+                sdk_ready=true
+                break
+              fi
+              if [ "$attempt" -lt 3 ]; then sleep 20; fi
+            done
+            if [ "$sdk_ready" != true ]; then return 1; fi
+            avdmanager create avd --force --name integration --device pixel_2 --package "system-images;android-${TEST_API};google_apis;x86_64" --path "$ANDROID_AVD_HOME/integration.avd" < /dev/null || return 1
+            test -f "$ANDROID_AVD_HOME/integration.ini" || return 1
+            # The default profile leaves apps a 16 MB heap, far below a real TV
+            # device; the visualizer test alone reads back a 6 MB frame.
+            echo "vm.heapSize=256" >> "$ANDROID_AVD_HOME/integration.avd/config.ini"
+            "$ANDROID_HOME/emulator/emulator" -list-avds
+            "$ANDROID_HOME/emulator/emulator" -avd integration -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
+            echo "$!" > "$RUNNER_TEMP/emulator.pid"
+            timeout 180 adb wait-for-device || return 1
+            for attempt in $(seq 1 180); do
+              if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then return 0; fi
+              sleep 2
+            done
+            return 1
+          }
+          show_emulator_logs() {
+            cat "$RUNNER_TEMP/emulator-setup.log" || true
+            cat "$RUNNER_TEMP/emulator.log" || true
+          }
+          trap 'result=$?; if [ "$result" -ne 0 ]; then show_emulator_logs; fi; adb emu kill || kill "$(cat "$RUNNER_TEMP/emulator.pid")" || true; exit "$result"' EXIT
+          boot_emulator > "$RUNNER_TEMP/emulator-setup.log" 2>&1 &
+          setup_pid=$!
+          ./gradlew assembleDevStandardDebug assembleDevStandardDebugAndroidTest
+          wait "$setup_pid"
           adb shell input keyevent 82
           echo "App heap limit: $(adb shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r') / $(adb shell getprop dalvik.vm.heapsize | tr -d '\r')"
           ./gradlew connectedDevStandardDebugAndroidTest
@@ -317,3 +323,4 @@ jobs:
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
             ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/emulator-setup.log
