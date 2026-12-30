@@ -68,6 +68,12 @@
 
 ### Changed
 
+- 2026-12-30: Faster CI. The signed APK is built while the tests run and is
+  published only after they pass. Branches other than `master` run the JVM
+  tests for two variants (dev debug, prod release) instead of all eight; a
+  push to `master` still tests every variant. `dev` now saves the Gradle
+  cache, the emulator gets a 256 MB app heap instead of 16 MB, and the
+  publish-script check runs once per run.
 - 2026-12-30: Increased dev publication identity to 2.24.0 (407).
 - 2026-12-30: New app icon, "spiral bloom": three arms of coloured dots
   growing out of a pale core, after the SpiralWeave effect, on a dark blue
