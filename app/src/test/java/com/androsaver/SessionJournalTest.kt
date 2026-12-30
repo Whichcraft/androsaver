@@ -56,7 +56,9 @@ class SessionJournalTest {
         val restarted = SessionJournal()
         val next = restarted.begin(file, "slideshow")
         assertTrue(next.previousInterruption!!.contains("static"))
-        assertTrue(next.previousInterruption!!.contains("Cause unavailable"))
+        // The journal names no cause of its own; it points to Android's exit record.
+        assertTrue(next.previousInterruption!!.contains("Android's own exit record"))
+        assertFalse(next.previousInterruption!!.contains("crash", ignoreCase = true))
         assertNull(ScreensaverPostmortem.read(file))
         assertTrue(ScreensaverPostmortem.readReports(file)!!.contains("CLEAN SHUTDOWN"))
         restarted.end(next.id)
