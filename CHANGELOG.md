@@ -68,6 +68,7 @@
 
 ### Changed
 
+- 2026-12-30: Increased dev publication identity to 2.24.2 (409).
 - 2026-12-30: The CI emulator jobs install and boot the emulator in the
   background while Gradle compiles the app and its tests, instead of one
   after the other.
