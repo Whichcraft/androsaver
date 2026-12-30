@@ -77,6 +77,7 @@
   showing example photos".
   The Image Sources summary reads "Example photos (no source set up)"
   instead of "No sources active".
+- 2026-12-30: Increased dev publication identity to 2.26.0 (411).
 - 2026-12-30: Increased dev publication identity to 2.25.0 (410).
 - 2026-12-30: Documentation pass: a Continuous integration section in
   `docs/architecture.md`, the format rule for all sources, the latest
