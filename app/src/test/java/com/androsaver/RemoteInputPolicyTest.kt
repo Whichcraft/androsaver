@@ -26,21 +26,12 @@ class RemoteInputPolicyTest {
         assertTrue(RemoteInputPolicy.passThrough(false, 24, visualizer = true))
     }
 
-    @Test fun channelKeysAlwaysSwitchEffectsAndLeftRightFollowTheSetting() {
+    @Test fun leftRightAndChannelKeysSwitchEffectsAndMediaIsLeftToMediaKeys() {
         val action = RemoteInputPolicy::visualizerAction
-        for (setting in listOf(null, "effect", "track", "unknown")) {
-            assertEquals(RemoteInputPolicy.VisualizerAction.NEXT_EFFECT, action(166, setting))
-            assertEquals(RemoteInputPolicy.VisualizerAction.PREVIOUS_EFFECT, action(167, setting))
-            assertEquals(RemoteInputPolicy.VisualizerAction.INTENSITY_UP, action(19, setting))
-            assertEquals(RemoteInputPolicy.VisualizerAction.INTENSITY_DOWN, action(20, setting))
-            assertEquals(RemoteInputPolicy.VisualizerAction.DISMISS, action(4, setting))
-            assertEquals(RemoteInputPolicy.VisualizerAction.DISMISS, action(23, setting))
-        }
-        for (setting in listOf(null, "effect", "unknown")) {
-            assertEquals(RemoteInputPolicy.VisualizerAction.NEXT_EFFECT, action(22, setting))
-            assertEquals(RemoteInputPolicy.VisualizerAction.PREVIOUS_EFFECT, action(21, setting))
-        }
-        assertEquals(RemoteInputPolicy.VisualizerAction.NEXT_TRACK, action(22, RemoteInputPolicy.LEFT_RIGHT_TRACK))
-        assertEquals(RemoteInputPolicy.VisualizerAction.PREVIOUS_TRACK, action(21, RemoteInputPolicy.LEFT_RIGHT_TRACK))
+        for (key in listOf(22, 166)) assertEquals(RemoteInputPolicy.VisualizerAction.NEXT_EFFECT, action(key))
+        for (key in listOf(21, 167)) assertEquals(RemoteInputPolicy.VisualizerAction.PREVIOUS_EFFECT, action(key))
+        assertEquals(RemoteInputPolicy.VisualizerAction.INTENSITY_UP, action(19))
+        assertEquals(RemoteInputPolicy.VisualizerAction.INTENSITY_DOWN, action(20))
+        for (key in listOf(4, 23)) assertEquals(RemoteInputPolicy.VisualizerAction.DISMISS, action(key))
     }
 }

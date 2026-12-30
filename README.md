@@ -3,12 +3,35 @@
 An Android TV screensaver app for the Huawei TV Stick, Amazon Fire TV Stick, and any Android TV device. Choose between a **photo slideshow** (Google Drive, OneDrive, Dropbox, Immich, Nextcloud, Synology NAS, or device storage), a **static image**, a fullscreen **music visualizer**, or a **blank black screen**. Put on some music, let the screen go idle, and AndroSaver turns your TV into an audio-reactive light show that pulses and morphs in real time.
 
 The vendored `psysuals/` reference source is upstream `main` **ce702a3**
-(psysuals 3.28.0).
-The native Kotlin/GLES backport follows its 42-mode registry, elapsed-time
-motion, visual profiles and effect refinements. Scene, bloom and presentation
+(psysuals 3.28.0). The native Kotlin/GLES port already follows psysuals 3.29:
+its 42-effect registry, elapsed-time motion, visual profiles, ten intensity
+levels per effect and effect refinements. Scene, bloom and presentation
 buffers are cleared on effect changes.
 
-## psysuals 3.20 Android backport
+## What's new on the dev channel (since 2.12)
+
+These changes are in the dev builds and not yet in a stable release.
+
+- **Ten intensity levels per effect** replace Off/Low/Medium/High/Max. Level 5
+  is each effect's tuned default; Up/Down on the remote move one level.
+- **New effects:** Horizon, Caustics, Lanterns, MandalaLoom, PrismTide,
+  NovaWeave, SpiralWeave, HexLoom, MoireWeave, LotusBloom and BranchesWeave.
+  SpiralWeave replaces Spiral and Mycelium is removed; saved selections move
+  to SpiralWeave and Yantra.
+- **Reworked effects:** Cube (calm tumble, satellite trails), Tesseract
+  (trailing echoes), Magnetar (both bodies pulse with the beat), Synapse
+  (grows and shrinks with the music), TriFlux (large triangles turn with the
+  music), Tunnel, Ferrofluid, Chromatic and others.
+- **Remote:** Left/Right switch effects, as do Channel −/+ where the TV
+  passes them on. Play/pause and the other media keys control the music
+  player without closing the screensaver.
+- **Immich 3.x:** photos and albums are listed through the metadata search,
+  and Test Connection checks the configured album.
+- **Dev builds only:** a performance box (effect, resolution, intensity,
+  frame time, FPS) and a report that explains why the previous screensaver
+  session stopped.
+
+## psysuals 3.20 Android backport (historical)
 
 - Removed Morphogenesis and Mandelbox; 32 active effects now match upstream.
 - Added elapsed-time motion, separate smooth geometry/light response, and saved visual profiles.
@@ -49,7 +72,7 @@ buffers are cleared on effect changes.
 - **Runtime hardening** — recent backports also improved resize safety, GL/audio lifecycle handling, small-display safety, isolated random state, and per-mode viewport handling. Synapse now grows, sheds, and wanders live nodes; high-energy Cube/Tunnel/Corridor motion scales with display size.
 - **Static image mode** — choose a local or configured-source image, with independent portrait and landscape behavior settings.
 - **Adaptive unused-space background** — fitted and centered images can use an automatically derived subdued color gradient, with a manual RGB color picker fallback.
-- **psysuals integration** — the upstream source is maintained as a Git subtree at `psysuals/`, pinned to upstream main `ce702a3` (v3.28.0) while Android-applicable fixes are backported to Kotlin. The Android port follows the upstream FFT-driven effect response, Tunnel camera tracking, Chromatic ring cap, Spiral FFT/beat response, and Persistence fourth-coordinate rotation; desktop-only Python adapters remain in the subtree.
+- **psysuals integration** — the upstream source is maintained as a Git subtree at `psysuals/`, currently upstream main `ce702a3` (v3.28.0), while Android-applicable changes are ported to Kotlin. The Android port follows the upstream FFT-driven effect response, Tunnel camera tracking, Chromatic ring cap, Spiral FFT/beat response, and Persistence fourth-coordinate rotation; desktop-only Python adapters remain in the subtree.
 
 ## What's New in v2.2
 
@@ -99,13 +122,12 @@ choose a random provider image.
 ### Music Visualizer
 Designed for listening sessions: start playing music in any app, let the screen idle, and AndroSaver takes over with a fullscreen light show that reacts to every beat.
 
-- Forty-two audio-reactive OpenGL ES 2.0 effects: **Yantra**, **Cube**, **TriFlux**, **Lissajous**, **Tunnel**, **Corridor**, **Nova**, **Spiral**, **Bubbles**, **Plasma**, **Branches**, **Butterflies**, **FlowField**, **Fireworks**, **Aurora**, **Lattice**, **Magnetar**, **SlimeMold**, **Mobius**, **Chromatic**, **Persistence**, **Synapse**, **Heartbeat**, **Hyperbolic**, **LiquidLight**, **Cymatica**, **Phason**, **Tesseract**, **Ferrofluid**, **ChromaWeave**, **Horizon**, **Caustics**, **Lanterns**, **MandalaLoom**, **PrismTide**, **SpiralWeave**, **NovaWeave**, **HexLoom**, **MoireWeave**, **LotusBloom**, **Spectrum**, **Waterfall**
+- Forty-two audio-reactive OpenGL ES 2.0 effects: **Yantra**, **Cube**, **TriFlux**, **Lissajous**, **Tunnel**, **Corridor**, **Nova**, **NovaWeave**, **SpiralWeave**, **Bubbles**, **Plasma**, **Branches**, **BranchesWeave**, **Butterflies**, **FlowField**, **Fireworks**, **Aurora**, **Lattice**, **Magnetar**, **SlimeMold**, **Mobius**, **Chromatic**, **Persistence**, **Synapse**, **Heartbeat**, **Hyperbolic**, **LiquidLight**, **Cymatica**, **Phason**, **Tesseract**, **Ferrofluid**, **ChromaWeave**, **Horizon**, **Caustics**, **Lanterns**, **MandalaLoom**, **PrismTide**, **HexLoom**, **MoireWeave**, **LotusBloom**, **Spectrum**, **Waterfall**
 - Reacts to system audio — works with any music or streaming app on the TV
 - **Remote control** — use the TV remote while the visualizer is running:
-  - **Channel −** / **Channel +** — previous / next visual effect
-  - **←** / **→** — previous / next visual effect, or previous / next track in the music player when **Left/Right Buttons** is set to skip tracks
-  - **↑** / **↓** — decrease / increase intensity (ten levels per effect; 5 is each effect's tuned default)
-  - Play/pause and the other media keys go to the music player
+  - **←** / **→** — previous / next visual effect (Channel − / Channel + do the same where the TV passes them on)
+  - **↑** / **↓** — increase / decrease intensity (ten levels per effect; 5 is each effect's tuned default)
+  - Play/pause, next, previous and the other media keys control the music player and leave the screensaver open
   - Any other key — dismiss the screensaver
 - **Music Genre hint** — tunes beat detection to the music style (Auto-detect / Any / Electronic / Rock / Classical); Auto-detect also switches visualizer family when Visual Effect Cycle is set to On. See [genre hint details](#music-genre-hint) below
 - Auto-cycle mode rotates through effects on a configurable interval
@@ -364,6 +386,9 @@ All sources can be enabled at the same time — images from all sources are merg
 | **Transition Speed** | 1 s, 2 s, 3 s, 4 s, 5 s | 2 s | Duration of the animation between images |
 | **Transition Effect** | Crossfade, Fade to Black, Slide Left, Slide Right, Zoom In, Zoom Out, Random | Crossfade | Animation style used between images |
 | **Ken Burns Effect** | On / Off | On | Slow pan and zoom applied to each photo |
+| **Landscape Image Behavior** | Fill/Crop, Fit/Letterbox, Original Size/Center, Stretch | Fit | Rendering for landscape and square photos |
+| **Portrait Image Behavior** | Fill/Crop, Fit/Letterbox, Original Size/Center, Stretch | Fit | Rendering for portrait photos |
+| **Unused Space Background** | Auto image gradient, Manual color | Auto image gradient | Background behind fitted or centered photos |
 
 | Effect | Description |
 |--------|-------------|
@@ -382,11 +407,11 @@ The configured "Time per Image" is the dwell time for each displayed photo. Tran
 
 | Setting | Options | Default | Description |
 |---------|---------|---------|-------------|
+| **Enable audio response** | action | — | Grants the Android audio permission the visualizer needs to hear the music; effects also run without it |
 | **Visual Effect Cycle** | Off, On, Random | On | Off leaves the current effect until changed with the remote; On cycles through the enabled effects in registry order; Random chooses randomly |
 | **Visual Profile** | Auto / Laptop / TV | Auto | Motion/light response independently of render resolution |
 | **Active Effects** | Any combination of the 42 effects | All | Selects which effects are included when cycling is On or Random; at least one must remain selected |
 | **Effect Intensity** | Levels 1 to 10 | 5 | How strongly the visuals react to the music. Each effect has its own range: 5 is its tuned default, 1 the calmest setting that still follows the music, 10 the strongest it handles well |
-| **Left/Right Buttons** | Switch effect, Skip track in the music player | Switch effect | What ← and → do while the visualizer runs; Channel +/− always switch effects |
 | **Auto-cycle Interval** | Off, 1 min, 2 min, 5 min, 10 min, 15 min | 2 min | How often the screensaver switches to the next effect |
 | **Music Genre** | Auto-detect, Any, Electronic, Rock, Classical | Any | Tunes beat-detection frequency weighting; Auto-detect analyzes the spectrum every 30 seconds and can switch visualizer family when Visual Effect Cycle is On |
 
@@ -394,16 +419,15 @@ The configured "Time per Image" is the dwell time for each displayed photo. Tran
 
 | Key | Action |
 |-----|--------|
-| **Channel −** | Previous effect |
-| **Channel +** | Next effect |
-| **←** | Previous effect, or previous track when **Left/Right Buttons** is set to skip tracks |
-| **→** | Next effect, or next track when **Left/Right Buttons** is set to skip tracks |
+| **←** | Previous effect |
+| **→** | Next effect |
+| **Channel −** / **Channel +** | Previous / next effect, on setups where the TV passes these keys to the device |
 | **↑** | Increase intensity (one of ten levels) |
 | **↓** | Decrease intensity (one of ten levels) |
 | Play/pause, next, previous and other media keys | Passed to the music player; the screensaver stays open |
 | Any other key | Dismiss the screensaver |
 
-With **Left/Right Buttons** set to *Skip track*, ← and → send previous/next track to the active music player (for example Spotify or Tidal), and effects are switched with Channel +/−. Remotes without channel buttons should keep the default, *Switch effect*.
+Media control is left to the remote's media keys: they go to the active music player (for example Spotify or Tidal) and are not used by the visualizer. Many TVs keep Channel +/− for themselves, so those keys only switch effects where they reach the device.
 
 Intensity changes made with the remote are saved and reflected in Settings. The saved level applies to every effect; each effect turns it into its own strength. A value saved by the former Off/Low/Medium/High/Max setting is converted once to its nearest level (Low, the former default, becomes 5).
 
@@ -443,6 +467,7 @@ These settings apply in **Static Image, Slideshow, and Visualizer modes**.
 | **Show Weather** | On / Off | Off | Show current weather in the corner |
 | **Weather City** | text | — | City name passed to OpenWeatherMap |
 | **OpenWeatherMap API Key** | text | — | Free API key from openweathermap.org |
+| **Show Performance Overlay** | On / Off | Off | Dev builds only: a box over the visualizer with the effect, resolution, intensity level and gain, frame time and FPS |
 
 ### General Settings
 
@@ -455,6 +480,9 @@ These settings apply in **Static Image, Slideshow, and Visualizer modes**.
 
 | Setting | Options | Default | Description |
 |---------|---------|---------|-------------|
+| **Source status** | — | — | Every source with its last successful refresh and failure details; Retry now |
+| **Saved diagnostics** | — | — | View, copy or clear saved failure reports without clearing accounts or settings |
+| **Saved images by source** | — | — | Manage offline copies, including disabled sources and older accounts |
 | **AndroSaver** (version row) | — | — | Shows installed version and automatic channel; tapping installs a newer build when one is available (checked automatically each time Settings opens) |
 
 #### Visual Effects
@@ -464,16 +492,18 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | Effect | Description |
 |--------|-------------|
 | **Yantra** | Psychedelic sacred-geometry mandala with 7 concentric polygon rings, web connections, and neon spokes; rings spin at graduated speeds and kick outward on every beat |
-| **Cube** | Fitted dual cubes with a lively tumble; beats swing the rotation and bump the size, and two satellites leave long trailing ribbons and echo cubes |
-| **TriFlux** ✨ | Antialiased triangle mosaic with two rainbow sweeps; a beat edge activates a fitted foreground tile, which returns through elapsed-time spring motion |
+| **Cube** | Fitted dual cubes with a calm tumble; beats swing the rotation and bump the size, and two satellites leave long trailing ribbons and echo cubes |
+| **TriFlux** ✨ | Antialiased triangle mosaic with two rainbow sweeps; a beat edge activates a fitted foreground tile that turns with the music (faster with bass, mids and treble, kicked by beats) and returns through elapsed-time spring motion |
 | **Lissajous** | Stable 3:2:5 knot with time-sampled trails and smooth bounded motion |
 | **Tunnel** | Forward-only ride through a curving neon tube; bass and mids raise the speed, beats send a light pulse towards the viewer |
 | **Corridor** ✨ | First-person ride down a solid neon corridor — perspective walls, neon ribs and gates, wall light bars that follow the spectrum; bass drives speed; every beat sends a pulse of light down the corridor |
 | **Nova** | Waveform kaleidoscope with 7-fold mirror symmetry across 4 spinning layers |
-| **Spiral** | Neon helix vortex with 6 arms, audio-reactive radius breathing, cross-ring connections |
+| **NovaWeave** | A sevenfold kaleidoscope of four woven rings and two star outlines; each ring's waveform follows one band and beat rises throw the rings outward on springs |
+| **SpiralWeave** | A woven vortex of logarithmic spiral arms streaming outward; bass speeds the travel, beat rises make the vortex jump and launch a ring, mids wind the arms tighter, treble sparkles |
 | **Bubbles** | Translucent full-screen rising bubbles driven by bass energy; synchronised beat pulse |
 | **Plasma** | Seven-wave full-screen plasma with slow phase, smoothed bounded domain warp and separate light accents |
 | **Branches** ✨ | Psychedelic fractal lightning tree — nine neon arms split recursively to depth 7 with glowing halos and bright cores; mid frequencies twist branch angles live; beats fire extra arms |
+| **BranchesWeave** | A woven fractal tree: seven trunks fork six times into a lattice of arches, every branch a twisted pair of threads; bass makes the tree breathe, beats send a pulse from the centre to the tips, mids open the forks, treble lights the fork nodes |
 | **Butterflies** | Neon butterfly pairs in mutual-pursuit spirals with periodic wander breaks, synchronized wing phases, and beat-fired sparkles |
 | **FlowField** | 8 000+ rainbow particles surfing a continuously evolving field; bass pulls toward center, treble scatters, and beats reshape the flow. Particles are drawn as GL points from a grid-sampled field so TV boxes keep a smooth frame rate |
 | **Fireworks** | Firework rockets arc upward, explode into glowing embers, and auto-launch in the background; beats fire extra rockets |
@@ -498,8 +528,6 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | **Lanterns** | Paper lanterns rising over a dark lake with shimmering reflections; beats release new lanterns |
 | **MandalaLoom** | A slow tunnel of woven sixfold rings travelling outward; beat rises launch a gold ring, mids speed and twist the bands, treble sparkles on the crossings; on slow GPUs the field resolution drops (down to 512x288, upscaled) until frames reach about 30 FPS |
 | **PrismTide** | Caustic light on a slow sea whose seams split into red, green and blue lines; bass deepens the swell, mids open the colour split, treble adds glints |
-| **SpiralWeave** | A woven vortex of logarithmic spiral arms streaming outward; bass speeds the travel, beat rises make the vortex jump and launch a ring, mids wind the arms tighter, treble sparkles |
-| **NovaWeave** | A sevenfold kaleidoscope of four woven rings and two star outlines; each ring's waveform follows one band and beat rises throw the rings outward on springs |
 | **HexLoom** | An endless honeycomb of woven rosettes; bass makes the cells swell, beats send a wave of light outward, treble brightens the cell seams |
 | **MoireWeave** | Two orbiting ring systems interlacing into moire fringes; bass moves the poles apart, mids speed the rings, treble lights the thread crossings |
 | **LotusBloom** | A mandala of four rings of glass petals around a jewel; bass opens the flower, beats send a bloom of light outward, treble sparkles on the outlines |
@@ -527,16 +555,16 @@ ScreensaverService (DreamService)
         │   └── VisualizerView (GLSurfaceView)
         │       └── VisualizerRenderer (OpenGL ES 2.0)
         │           └── 42 × BaseMode  ← Yantra, Cube, TriFlux, Lissajous, Tunnel,
-        │                                 Corridor, Nova, Spiral, Bubbles, Plasma,
-        │                                 Branches, Butterflies, FlowField, Fireworks,
+        │                                 Corridor, Nova, NovaWeave, SpiralWeave,
+        │                                 Bubbles, Plasma, Branches, BranchesWeave,
+        │                                 Butterflies, FlowField, Fireworks,
         │                                 Aurora, Lattice, Magnetar,
         │                                 SlimeMold, Mobius, Chromatic, Persistence,
         │                                 Synapse, Heartbeat, Hyperbolic,
         │                                 LiquidLight, Cymatica, Phason, Tesseract,
         │                                 Ferrofluid, ChromaWeave, Horizon, Caustics,
         │                                 Lanterns, MandalaLoom, PrismTide,
-        │                                 SpiralWeave, NovaWeave, HexLoom,
-        │                                 MoireWeave, LotusBloom,
+        │                                 HexLoom, MoireWeave, LotusBloom,
         │                                 Spectrum, Waterfall
         ├── Clock overlay            ← date/time updated every minute
         ├── WeatherFetcher           ← OpenWeatherMap, cached 30 min

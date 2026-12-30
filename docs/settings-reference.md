@@ -62,13 +62,18 @@ Transition effects: `crossfade`, `fade_black`, `slide_left`, `slide_right`, `zoo
 | Prefs Constant | Key | Type | Default | Notes |
 |---|---|---|---|---|
 | `VISUALIZER_MODE` | `visualizer_mode` | ListPreference | `auto` | `off` (no cycling), `auto` (cycle in order), `random` (cycle randomly) |
+| `VISUALIZER_PROFILE` | `visualizer_profile` | ListPreference | `auto` | `auto` (TV response from 2560 px surface width, otherwise Laptop), `laptop`, `tv`; sets motion scale and light accents, not render resolution |
 | `VISUALIZER_INTENSITY_LEVEL` | `visualizer_intensity_level` | ListPreference | `5` | intensity level 1–10; each effect maps it to its own gain (5 = tuned default) |
 | `VISUALIZER_INTENSITY` | `visualizer_intensity` | (legacy, no UI) | — | former five-step beat multiplier; converted once to the nearest level by `Prefs.intensityLevel` and removed |
-| `VIZ_LEFT_RIGHT_ACTION` | `viz_left_right_action` | ListPreference | `effect` | `effect`: Left/Right switch effects; `track`: Left/Right send previous/next track to the active media session. Channel +/− always switch effects |
 | `VIZ_CYCLE_INTERVAL` | `viz_cycle_interval` | ListPreference | `120000` (ms) | `0` = off; applies to both `auto` and `random` modes |
 | `VIZ_ENABLED_MODES` | `viz_enabled_modes` | MultiSelectListPreference | _(all)_ | Set of mode names included in the cycle; at least one must remain selected |
 | `VIZ_KNOWN_MODES` | `viz_known_modes` | Internal registry bookkeeping | — | Tracks mode names seen by the installed build; not shown in the UI |
 | `AUDIO_GENRE` | `audio_genre` | ListPreference | `any` | `auto` (detect from FFT spectrum every 30 s), `any`, `electronic`, `rock`, `classical` |
+| — | `visualizer_audio_access` | Preference (action) | — | **Enable audio response**: requests the Android audio permission; stores nothing. Effects also run without audio |
+
+The remote has no preference: Left/Right (and Channel −/+ where the TV passes
+them on) switch effects, Up/Down change the intensity level, and media keys
+go to the music player. See `RemoteInputPolicy`.
 
 ---
 
@@ -80,6 +85,7 @@ Transition effects: `crossfade`, `fade_black`, `slide_left`, `slide_right`, `zoo
 | `WEATHER_ENABLED` | `weather_enabled` | SwitchPreference | `false` | Summary shows ⚠ when city or API key is missing |
 | `WEATHER_CITY` | `weather_city` | EditTextPreference | — | Return key confirms (no newline) |
 | `WEATHER_API_KEY` | `weather_api_key` | EditTextPreference | — | Free key from openweathermap.org/api; Return key confirms |
+| `SHOW_PERFORMANCE_OVERLAY` | `show_performance_overlay` | SwitchPreference | `false` | Dev builds only (hidden otherwise): box over the visualizer with effect, resolution, intensity level and gain, frame time, FPS, vertices, bloom and vertex staging |
 
 ---
 
@@ -182,6 +188,15 @@ installations.
 
 ---
 
+## About rows (actions, nothing persisted)
+
+| Key | Title | What it opens |
+|---|---|---|
+| `source_status` | Source status | Every source with its last successful refresh, failure details and Retry now |
+| `saved_diagnostics` | Saved diagnostics | Saved failure and exit reports; view, copy or clear without touching accounts or settings |
+| `saved_images` | Saved images by source | Offline copies per source, including disabled sources and older accounts |
+| `about_app` | AndroSaver | Installed version and channel; installs a newer build when one is available |
+
 ## App / Update
 
 The update channel is selected automatically by build flavor (`dev` builds → dev channel, `prod` builds → stable channel). It is **not a user-facing preference** — there is no `update_channel` preference or UI for it.
@@ -198,7 +213,9 @@ encrypted copy before removing the old plaintext value. A missing or invalid
 credential is treated as “not configured” and does not enable a provider.
 
 The multi-select **Active Effects** preference is reconciled against the
-current registry when new effects are added. Unknown historical names are
+current registry when new effects are added. A saved name of a replaced or
+removed effect is mapped through `VisualizerSelection.REPLACED` (Mycelium to
+Yantra, Spiral to SpiralWeave). Other unknown historical names are
 ignored, and the app keeps at least one selectable active effect. `auto`
 visualizer mode starts with and follows the enabled subset in registry order;
 `random` starts with and chooses from that same subset. The cycle interval

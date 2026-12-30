@@ -74,4 +74,44 @@ class SessionJournalTest {
         assertFalse(File(file.parentFile, "report.txt.active").exists())
         assertNull(SessionJournal().begin(file, "blank").previousInterruption)
     }
+
+    @Test fun interruptionReportCarriesTheLastRecordedState() {
+        val file = File(temporary.root, "state.txt")
+        val first = SessionJournal()
+        val session = first.begin(file, "visualizer")
+        first.note(session.id, "visualizer, effect Cube, running 3 min")
+        val next = SessionJournal().begin(file, "visualizer")
+        assertTrue(next.previousInterruption!!.contains("effect Cube"))
+        assertTrue(next.previousState!!.endsWith("visualizer, effect Cube, running 3 min"))
+    }
+
+    @Test fun interruptionReportListsTheNewestWarningsOfTheSession() {
+        val file = File(temporary.root, "events.txt")
+        val first = SessionJournal()
+        val session = first.begin(file, "visualizer")
+        repeat(15) { first.event(session.id, "warning number $it") }
+        first.note(session.id, "visualizer, effect Cube")
+        val report = SessionJournal().begin(file, "visualizer").previousInterruption!!
+        assertFalse(report.contains("warning number 2\n"))
+        assertTrue(report.contains("warning number 3"))
+        assertTrue(report.contains("Warning: "))
+        assertTrue(report.contains("warning number 14"))
+        assertEquals(12, Regex("(?m)^Warning: ").findAll(report).count())
+    }
+
+    @Test fun aProcessEndAfterTheScreensaverStoppedShowingIsNotAnInterruption() {
+        val file = File(temporary.root, "settled.txt")
+        val first = SessionJournal()
+        val session = first.begin(file, "visualizer")
+        first.settle(session.id, true)
+        assertNull(SessionJournal().begin(file, "visualizer").previousInterruption)
+
+        // Showing again makes a later process end an interruption once more.
+        val other = File(temporary.root, "resumed.txt")
+        val second = SessionJournal()
+        val resumed = second.begin(other, "visualizer")
+        second.settle(resumed.id, true)
+        second.settle(resumed.id, false)
+        assertNotNull(SessionJournal().begin(other, "visualizer").previousInterruption)
+    }
 }

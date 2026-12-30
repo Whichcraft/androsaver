@@ -9,7 +9,13 @@ class TriFluxMode : BaseMode() {
 
     override val name = "TriFlux"
 
-    private companion object {
+    internal companion object {
+        /** Rotation of a large triangle per frame: slow when quiet, faster with the music. */
+        const val SPIN_QUIET = .005f
+        const val SPIN_KICK = .022f
+        const val SPIN_MAX = .06f
+        fun spinTarget(bass: Float, mid: Float, high: Float): Float =
+            (SPIN_QUIET + bass * .016f + mid * .006f + high * .007f).coerceIn(0f, SPIN_MAX * .7f)
         const val N_COLS        = 14
         const val GAP           = 0.88f
         const val N_FILLED      = 5
@@ -192,6 +198,9 @@ class TriFluxMode : BaseMode() {
         }
         draw.fadeBlackTimed(48f/255f,step)
         if(audio.beat>.25f && beatPrev<=.25f && beatCd<=0f){activate(W,H);beatCd=20f}
+        // Every beat rise gives the large triangles a turn of spin on top of
+        // the level-driven speed, so their rotation follows the music.
+        val spinKick=minOf(maxOf(0f,audio.beat-beatPrev),1.5f)*SPIN_KICK
         beatPrev=audio.beat;beatCd=maxOf(0f,beatCd-step)
         hue+=.003f*step;swapCd-=step;autoCd-=step
         if(swapCd<=0f){swapCd+=(70+Math.random()*50).toFloat();val choices=visibleIndices(W,H).filter{it !in filledIds};if(choices.isNotEmpty()&&filledIds.isNotEmpty())filledIds[(Math.random()*filledIds.size).toInt()]=choices.random()}
@@ -202,10 +211,12 @@ class TriFluxMode : BaseMode() {
         for((i,t) in tiles.withIndex()){
             t.hue=(t.hue+(t.hvel+.00015f)*step)%1f
             val active=i in activeIds;if(active)t.life=maxOf(0f,t.life-step)
-            val alive=active&&t.life>0f;val target=if(alive)4.5f+bass*1.2f+mid*.4f else 1f
+            val alive=active&&t.life>0f
+            if(alive&&spinKick>0f)t.rotVel=(t.rotVel+(if(t.rotVel<0f)-1f else 1f)*spinKick).coerceIn(-SPIN_MAX,SPIN_MAX)
+            val target=if(alive)4.5f+bass*1.2f+mid*.4f else 1f
             repeat(substeps){
                 t.svel+=(target-t.scale)*.14f*dt;t.svel*=.74f.pow(dt);t.scale+=t.svel*dt
-                if(alive){val targetSpeed=(if(t.rotVel<0f)-1f else 1f)*(.010f+bass*.006f+high*.003f);t.rotVel+=(targetSpeed-t.rotVel)*(1f-.96f.pow(dt))}
+                if(alive){val targetSpeed=(if(t.rotVel<0f)-1f else 1f)*spinTarget(bass,mid,high);t.rotVel+=(targetSpeed-t.rotVel)*(1f-.93f.pow(dt))}
                 else {t.rotVel+=-t.rot*.05f*dt;t.rotVel*=.85f.pow(dt)}
                 t.rot+=t.rotVel*dt
             }

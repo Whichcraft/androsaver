@@ -64,7 +64,7 @@ class ScreensaverEngine(
         private val GENRE_MODES = mapOf(
             "electronic" to listOf("FlowField", "Fireworks", "Plasma", "Tunnel"),
             "rock"       to listOf("Branches", "TriFlux", "Nova"),
-            "classical"  to listOf("Yantra", "Lissajous", "Spiral")
+            "classical"  to listOf("Yantra", "Lissajous", "SpiralWeave")
         )
         private val sessionJournal = SessionJournal()
         private val RANDOM_EFFECTS = listOf("crossfade","fade_black","slide_left","slide_right","zoom_in","zoom_out")
@@ -85,6 +85,12 @@ class ScreensaverEngine(
     private var diagnosticSession: Long? = null
     private var journalSession: Long? = null
     private var previousSessionInterrupted = false
+    /** Dev builds: one line on why and where the previous session stopped. */
+    private var previousSessionNotice: String? = null
+    private var sessionStartedAt = 0L
+    private var heartbeat: Runnable? = null
+    /** Dev builds: Android's memory warnings go into the session's warning log. */
+    private var memoryWatch: android.content.ComponentCallbacks2? = null
     private val postmortemFile get() = File(context.noBackupFilesDir, "screensaver-postmortem.txt")
 
     private fun persistDiagnostic(details: String) {
@@ -165,10 +171,23 @@ class ScreensaverEngine(
         }
         val journal = sessionJournal.begin(postmortemFile, diagnosticMode)
         journalSession = journal.id
-        previousSessionInterrupted = journal.previousInterruption != null
+        sessionStartedAt = android.os.SystemClock.elapsedRealtime()
         // Snapshot saved evidence before startup can report a new failure.
         diagnosticSession = ScreensaverPostmortem.register(postmortemFile, diagnosticMode)
-        workScope.launch(kotlinx.coroutines.Dispatchers.IO) { ProcessExitDiagnostics.collect(context.applicationContext) }
+        // Dev builds read Android's exit record first, so the report below can name
+        // the cause. Release builds show no report and collect it in the background.
+        val exit = if (BuildConfig.DEBUG_LOGGING) ProcessExitDiagnostics.collect(context.applicationContext) else {
+            workScope.launch(kotlinx.coroutines.Dispatchers.IO) { ProcessExitDiagnostics.collect(context.applicationContext) }
+            null
+        }
+        // An update or a stop by the user ends the process without a clean
+        // shutdown too; that is no failure and is not reported.
+        previousSessionInterrupted = BuildConfig.DEBUG_LOGGING &&
+            journal.previousInterruption != null && exit?.harmless != true
+        previousSessionNotice = if (previousSessionInterrupted) listOfNotNull(
+            exit?.summary ?: "Android recorded no reason",
+            journal.previousState?.let { "Last state: $it" }
+        ).joinToString(". ") else null
         val previousReport = if (BuildConfig.DEBUG_LOGGING) {
             try {
                 // Saved interruption history is not evidence that the immediately
@@ -192,6 +211,7 @@ class ScreensaverEngine(
             if (!BuildConfig.DEBUG_LOGGING) throw error
             reportTransitionFailure("mode startup", error)
         }
+        if (BuildConfig.DEBUG_LOGGING) startHeartbeat()
         if (!previousReport.isNullOrBlank()) {
             val startupReport = binding.devErrorOverlay.text?.toString().orEmpty()
             binding.devErrorOverlay.text = ""
@@ -234,15 +254,91 @@ class ScreensaverEngine(
     }
 
     /** Pause the visualizer audio + GL when the host goes to background (e.g. Home press). */
-    fun pauseVisualizer() { visualizerView?.stopVisualizer() }
+    fun pauseVisualizer() {
+        visualizerView?.stopVisualizer()
+        // From here on a process end is a normal end, not an interruption.
+        journalSession?.let { sessionJournal.settle(it, true) }
+    }
 
     /** Resume the visualizer audio + GL when the host comes back to foreground. */
-    fun resumeVisualizer() { visualizerView?.startVisualizer() }
+    fun resumeVisualizer() {
+        visualizerView?.startVisualizer()
+        journalSession?.let { sessionJournal.settle(it, false) }
+    }
+
+    /** Dev builds: what the session is doing now, for the next start's interruption report. */
+    private fun sessionState(): String {
+        val runtime = Runtime.getRuntime()
+        val heap = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024)
+        val minutes = (android.os.SystemClock.elapsedRealtime() - sessionStartedAt) / 60_000
+        val effect = visualizerView?.let { vv ->
+            "effect ${vv.renderer.modes.getOrNull(vv.renderer.modeIndex)?.name ?: "?"}, " +
+                "intensity ${vv.renderer.intensityLevel}/${com.androsaver.visualizer.Intensity.LEVELS}, "
+        }.orEmpty()
+        return "$diagnosticMode, ${effect}running $minutes min, " +
+            "app ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), " +
+            "Java heap $heap of ${runtime.maxMemory() / (1024 * 1024)} MiB"
+    }
+
+    private fun trimLevel(level: Int) = when (level) {
+        5 -> "running, memory moderately low"
+        10 -> "running, memory low"
+        15 -> "running, memory critically low"
+        20 -> "the app's screen is no longer visible"
+        40 -> "in the background, memory getting low"
+        60 -> "in the background, memory low"
+        80 -> "in the background, next in line to be removed"
+        else -> "level $level"
+    }
+
+    private fun recordSessionState() {
+        val id = journalSession ?: return
+        val state = try { sessionState() } catch (_: Exception) { return }
+        workScope.launch(kotlinx.coroutines.Dispatchers.IO) { sessionJournal.note(id, state) }
+    }
+
+    /** Dev builds: a warning for the next start's interruption report. Any thread. */
+    private fun recordSessionEvent(text: String) {
+        if (!BuildConfig.DEBUG_LOGGING) return
+        val id = journalSession ?: return
+        workScope.launch(kotlinx.coroutines.Dispatchers.IO) { sessionJournal.event(id, text) }
+    }
+
+    private fun startMemoryWatch() {
+        stopMemoryWatch()
+        val watch = object : android.content.ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                recordSessionEvent("Android memory warning: ${trimLevel(level)}")
+                recordSessionState()
+            }
+            override fun onLowMemory() { recordSessionEvent("Android reports that the device is low on memory") }
+            override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {}
+        }
+        memoryWatch = watch
+        context.applicationContext.registerComponentCallbacks(watch)
+    }
+
+    private fun stopMemoryWatch() {
+        memoryWatch?.let { context.applicationContext.unregisterComponentCallbacks(it) }
+        memoryWatch = null
+    }
+
+    /** Dev builds: refresh the recorded state once a minute; stop() removes the callback. */
+    private fun startHeartbeat() {
+        startMemoryWatch()
+        recordSessionState()
+        val beat = object : Runnable {
+            override fun run() { recordSessionState(); handler.postDelayed(this, 60_000L) }
+        }
+        heartbeat = beat
+        handler.postDelayed(beat, 60_000L)
+    }
 
     fun stop() {
         val failures = CleanupActions.run(
             "time monitoring" to { stopTimeMonitoring() },
             "session work" to { sessionWork.stop() },
+            "memory watch" to { stopMemoryWatch() },
             "callbacks" to {
                 blankMode = false
                 handler.removeCallbacksAndMessages(null)
@@ -303,15 +399,11 @@ class ScreensaverEngine(
         if (RemoteInputPolicy.passThrough(blankMode, event.keyCode, visualizer = vv != null)) return false
         if (event.action != KeyEvent.ACTION_DOWN) return true
         if (vv != null) {
-            val leftRight = com.androsaver.Prefs.get(context)
-                .getString(Prefs.VIZ_LEFT_RIGHT_ACTION, RemoteInputPolicy.LEFT_RIGHT_EFFECT)
-            when (RemoteInputPolicy.visualizerAction(event.keyCode, leftRight)) {
-                RemoteInputPolicy.VisualizerAction.NEXT_EFFECT -> { vv.nextMode(); resetIntensity(); resetVizCycleTimer() }
-                RemoteInputPolicy.VisualizerAction.PREVIOUS_EFFECT -> { vv.previousMode(); resetIntensity(); resetVizCycleTimer() }
+            when (RemoteInputPolicy.visualizerAction(event.keyCode)) {
+                RemoteInputPolicy.VisualizerAction.NEXT_EFFECT -> { vv.nextMode(); resetIntensity(); resetVizCycleTimer(); effectChanged() }
+                RemoteInputPolicy.VisualizerAction.PREVIOUS_EFFECT -> { vv.previousMode(); resetIntensity(); resetVizCycleTimer(); effectChanged() }
                 RemoteInputPolicy.VisualizerAction.INTENSITY_UP -> adjustIntensity(+1)
                 RemoteInputPolicy.VisualizerAction.INTENSITY_DOWN -> adjustIntensity(-1)
-                RemoteInputPolicy.VisualizerAction.NEXT_TRACK -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
-                RemoteInputPolicy.VisualizerAction.PREVIOUS_TRACK -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
                 RemoteInputPolicy.VisualizerAction.DISMISS -> { onRequestFinish(); return true }
             }
         } else if (sessionWork.mode == Prefs.MODE_SLIDESHOW && imageItems.isNotEmpty()) {
@@ -324,17 +416,6 @@ class ScreensaverEngine(
             onRequestFinish()
         }
         return true
-    }
-
-    /** Sends a media key press to the active media session (the music player). */
-    private fun sendMediaKey(keyCode: Int) {
-        try {
-            val audio = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
-            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
-        } catch (t: Throwable) {
-            Log.w(TAG, "Media key $keyCode was not delivered", t)
-        }
     }
 
     private fun slideshowSkip(delta: Int) {
@@ -512,14 +593,20 @@ class ScreensaverEngine(
         val visualizerSession = sessionWork.generation
         vv.onRenderError = { error ->
             if (visualizerSession == sessionWork.generation) {
+                recordSessionEvent("visualizer render error: ${error.javaClass.simpleName}")
                 reportTransitionFailure("visualizer render", error, sourceName = "visualizer", forceShow = true)
             }
         }
 
-        if (BuildConfig.DEBUG_LOGGING && prefs.getBoolean(Prefs.SHOW_PERFORMANCE_OVERLAY, false)) {
+        if (BuildConfig.DEBUG_LOGGING) {
             val performance = PerformanceOverlay()
+            val slowFrames = com.androsaver.visualizer.SlowFrameWatch()
+            val showOverlay = prefs.getBoolean(Prefs.SHOW_PERFORMANCE_OVERLAY, false)
             vv.onPerformanceUpdate = { sample ->
-                if (visualizerSession == sessionWork.generation && performance.shouldPublish(System.nanoTime())) {
+                if (visualizerSession == sessionWork.generation) {
+                    slowFrames.check(sample, System.nanoTime())?.let { recordSessionEvent(it) }
+                }
+                if (showOverlay && visualizerSession == sessionWork.generation && performance.shouldPublish(System.nanoTime())) {
                     handler.post {
                         if (visualizerSession == sessionWork.generation && visualizerView === vv &&
                             sessionWork.mode == Prefs.MODE_VISUALIZER) {
@@ -609,6 +696,7 @@ class ScreensaverEngine(
                 vizCycleRunnable = object : Runnable {
                     override fun run() {
                         if (modePref == "random") vv.randomMode() else vv.nextMode()
+                        effectChanged()
                         handler.postDelayed(this, vizCycleMs)
                     }
                 }
@@ -616,6 +704,9 @@ class ScreensaverEngine(
             }
         }
     }
+
+    /** A crash right after a switch should name the new effect, not the last heartbeat's. */
+    private fun effectChanged() { if (BuildConfig.DEBUG_LOGGING) recordSessionState() }
 
     private fun resetVizCycleTimer() {
         val runnable = vizCycleRunnable ?: return
@@ -771,7 +862,7 @@ class ScreensaverEngine(
                 details.joinToString("\n")
             }
         }.toMutableList()
-        if (previousSessionInterrupted) lines.add(0, context.getString(R.string.session_interrupted_notice))
+        previousSessionNotice?.let { lines.add(0, context.getString(R.string.session_interrupted_notice, it)) }
         if (usingCachedImages) lines.add(0, context.getString(R.string.source_health_cache))
         binding.sourceHealth.text = lines.joinToString("\n")
         binding.sourceHealth.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE

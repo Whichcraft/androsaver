@@ -1,6 +1,6 @@
 # Privacy Policy — AndroSaver
 
-_Last updated: 2026-09-23_
+_Last updated: 2026-12-30_
 
 ## 1. Overview
 
@@ -90,6 +90,8 @@ AndroSaver contains **no advertising** of any kind. No advertising SDK is includ
 ## 6. Analytics and Crash Reporting
 
 AndroSaver collects **no analytics** and sends **no crash reports**. No analytics SDK is included.
+
+The app keeps technical failure reports on the device so that problems can be diagnosed: error details, Android's record of why the app process ended, and source connection status. Web addresses are removed from these reports. They contain no photos and no credentials, are never transmitted, and can be viewed, copied or cleared under **Settings → Saved diagnostics**.
 
 ---
 

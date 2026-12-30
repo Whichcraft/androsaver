@@ -58,8 +58,8 @@
 
     <string-array name="viz_effect_entries">
         <item>Yantra</item><item>Cube</item><item>TriFlux</item><item>Lissajous</item>
-        <item>Tunnel</item><item>Corridor</item><item>Nova</item><item>Spiral</item>
-        <item>Bubbles</item><item>Plasma</item><item>Branches</item>
+        <item>Tunnel</item><item>Corridor</item><item>Nova</item><item>NovaWeave</item><item>SpiralWeave</item>
+        <item>Bubbles</item><item>Plasma</item><item>Branches</item><item>BranchesWeave</item>
         <item>Butterflies</item><item>FlowField</item><item>Fireworks</item>
         <item>Aurora</item><item>Lattice</item>
         <item>Magnetar</item><item>SlimeMold</item>
@@ -69,14 +69,14 @@
         <item>Phason</item><item>Tesseract</item><item>Ferrofluid</item>
         <item>ChromaWeave</item><item>Horizon</item><item>Caustics</item>
         <item>Lanterns</item><item>MandalaLoom</item><item>PrismTide</item>
-        <item>SpiralWeave</item><item>NovaWeave</item><item>HexLoom</item>
+        <item>HexLoom</item>
         <item>MoireWeave</item><item>LotusBloom</item>
         <item>Spectrum</item><item>Waterfall</item>
     </string-array>
     <string-array name="viz_effect_values">
         <item>Yantra</item><item>Cube</item><item>TriFlux</item><item>Lissajous</item>
-        <item>Tunnel</item><item>Corridor</item><item>Nova</item><item>Spiral</item>
-        <item>Bubbles</item><item>Plasma</item><item>Branches</item>
+        <item>Tunnel</item><item>Corridor</item><item>Nova</item><item>NovaWeave</item><item>SpiralWeave</item>
+        <item>Bubbles</item><item>Plasma</item><item>Branches</item><item>BranchesWeave</item>
         <item>Butterflies</item><item>FlowField</item><item>Fireworks</item>
         <item>Aurora</item><item>Lattice</item>
         <item>Magnetar</item><item>SlimeMold</item>
@@ -86,7 +86,7 @@
         <item>Phason</item><item>Tesseract</item><item>Ferrofluid</item>
         <item>ChromaWeave</item><item>Horizon</item><item>Caustics</item>
         <item>Lanterns</item><item>MandalaLoom</item><item>PrismTide</item>
-        <item>SpiralWeave</item><item>NovaWeave</item><item>HexLoom</item>
+        <item>HexLoom</item>
         <item>MoireWeave</item><item>LotusBloom</item>
         <item>Spectrum</item><item>Waterfall</item>
     </string-array>
@@ -109,15 +109,6 @@
         <item>zoom_in</item>
         <item>zoom_out</item>
         <item>random</item>
-    </string-array>
-
-    <string-array name="viz_left_right_entries">
-        <item>Switch effect</item>
-        <item>Skip track in the music player (Channel +/− switch effects)</item>
-    </string-array>
-    <string-array name="viz_left_right_values">
-        <item>effect</item>
-        <item>track</item>
     </string-array>
 
     <string-array name="viz_cycle_entries">

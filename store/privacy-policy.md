@@ -1,6 +1,6 @@
 # Privacy Policy — AndroSaver
 
-*Last updated: September 23, 2026*
+*Last updated: December 30, 2026*
 
 ## Overview
 
@@ -36,6 +36,7 @@ AndroSaver does not collect, transmit, or store personal data on developer-contr
 ## Data We Do Not Collect
 
 - We do not collect analytics or usage data.
+- We do not send crash reports. Technical failure reports (error details, Android's record of why the app process ended, source connection status) stay on your device, contain no photos or credentials, and can be viewed, copied or cleared under Settings → Saved diagnostics.
 - We do not serve ads.
 - We do not share any data with the developer, advertisers, or analytics providers. The app does make direct service requests to providers you configure.
 - We do not use any third-party SDKs that collect data.

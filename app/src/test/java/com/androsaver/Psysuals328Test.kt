@@ -51,8 +51,8 @@ class Psysuals328Test {
     }
 
     @Test fun levelsRiseStrictlyAndRoundTripForEveryEffect() {
-        val names = listOf("Yantra", "Cube", "TriFlux", "Lissajous", "Nova", "Spiral", "FlowField",
-            "Synapse", "ChromaWeave", "SpiralWeave", "NovaWeave", "HexLoom", "MoireWeave", "LotusBloom",
+        val names = listOf("Yantra", "Cube", "TriFlux", "Lissajous", "Nova", "FlowField",
+            "Synapse", "ChromaWeave", "BranchesWeave", "SpiralWeave", "NovaWeave", "HexLoom", "MoireWeave", "LotusBloom",
             "Spectrum", "Waterfall", "Unknown")
         for (name in names) {
             val default = if (name == "Nova") .6f else Intensity.DEFAULT_GAIN
@@ -206,7 +206,7 @@ class Psysuals328Test {
     @Test fun cubeTumblesLivelyWithinItsCapsAndKeepsABoundedSatelliteTrail() {
         val calm = CubeMode().also { it.reset() }
         repeat(600) { calm.advanceMotion(0f, 0f, 0f, 0f, 1f) }
-        assertTrue("lively steady tumble (${calm.rotationVelocity})", calm.rotationVelocity in .02f..(.03f))
+        assertTrue("steady tumble (${calm.rotationVelocity})", calm.rotationVelocity in .015f..(.022f))
 
         val kicked = CubeMode().also { it.reset() }
         var spin = 0f; var size = 0f
@@ -215,7 +215,7 @@ class Psysuals328Test {
             spin = maxOf(spin, kicked.rotationVelocity); size = maxOf(size, kicked.currentScale)
         }
         assertEquals("beat rises swing the spin up to its cap", CubeMode.SPIN_CAP_Y, spin, 1e-6f)
-        assertTrue("size is capped ($size)", size > 1.25f && size <= CubeMode.SCALE_CAP)
+        assertTrue("size is capped ($size)", size > 1.12f && size <= CubeMode.SCALE_CAP)
 
         val mode = CubeMode().also { it.reset() }
         val draw = NoOpDraw(640, 360)

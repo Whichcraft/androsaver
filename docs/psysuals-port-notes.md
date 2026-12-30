@@ -10,11 +10,36 @@ Android runtime dependency. Importing Python does not update Kotlin effects.
 The Android registry contains 42 modes in upstream order. Mycelium was removed
 in psysuals 3.24 and is removed here too; `VisualizerSelection.REPLACED` moves
 a saved Mycelium selection to Yantra, as upstream does. Horizon, Caustics,
-Lanterns, MandalaLoom and PrismTide follow ChromaWeave, then the five 3.28
-fields SpiralWeave, NovaWeave, HexLoom, MoireWeave and LotusBloom; Spectrum
-and Waterfall remain last. Android effect preferences are name-based, so the upstream
+Lanterns, MandalaLoom and PrismTide follow ChromaWeave, then the 3.28 fields
+HexLoom, MoireWeave and LotusBloom; Spectrum and Waterfall remain last. Since
+3.29 NovaWeave follows Nova, SpiralWeave takes the place of the removed
+Spiral (`REPLACED` moves a saved Spiral selection to it) and BranchesWeave
+follows Branches. Android effect preferences are name-based, so the upstream
 index-based settings migration is not needed, and `VisualizerSelection` adds
 newly known modes to a saved selection.
+
+## psysuals 3.29 ports
+
+These changes were developed on Android and upstream together; the vendored
+subtree is still 3.28.0 until 3.29.0 is imported.
+
+- Registry: NovaWeave follows Nova, SpiralWeave replaces Spiral, BranchesWeave
+  follows Branches. `SpiralMode` is deleted; `REPLACED` maps a saved Spiral
+  selection to SpiralWeave, and the classical genre family uses SpiralWeave.
+- `BranchesWeaveMode`: the upstream shader with `gl_FragColor` and a local
+  named `fork`. Seven-fold sector fold, then six fork iterations; the even and
+  odd fork rotations are computed on the CPU and passed as one `vec4`. Budgets
+  1920x1080, 1280x720 above 1080p, plus the frame-time governor. Intensity
+  range 0.15 to 1.40.
+- MoireWeave: 1280x720 above 1080p and the governor, after 11.6 FPS was
+  measured on the TV stick. Upstream gets the same large-screen budget.
+- Cube: steady tumble about a quarter slower, beat kicks about a third
+  softer, caps 0.055/0.06/0.035, size cap 1.25.
+- TriFlux: the large triangles' spin follows the music (0.005 in silence, up
+  to 0.042 with bass, mids and treble) and every beat rise adds a kick,
+  capped at 0.06.
+- Not ported because it is Android-only: the remote key mapping, the dev
+  performance box and the session report.
 
 ## psysuals 3.26 ports
 
@@ -26,11 +51,6 @@ newly known modes to a saved selection.
   `BaseMode.beatGainScale` = 6/7. Since the 3.28 port it sets Nova's level-5
   gain in `Intensity`; Android saves one intensity level for all effects, not
   a per-mode gain that is reset on every switch.
-- Spiral: 160 points per arm, every 16th a cross-ring, smoothed step-scaled
-  travel capped at 0.95 point spacings. Android keeps its larger dots; circle
-  segments scale with radius (6 to 12) so the doubled point count stays at
-  about 173k vertices at 4K under loud beats, below the 262k batch. One depth
-  row is shared by all arms and drawing allocates nothing.
 - Magnetar: rebuilt as the source/sink pair on a dark sky. Particles are
   re-emitted at the source when absorbed, escaped or randomly (0.15 %); the
   emission speed and orbit follow smoothed bass. The bodies are drawn by the
@@ -216,15 +236,21 @@ while drawing.
 Android dev commit `41c5e659ef45d3899b117d858cb0c8198fd0a1fd` passed JVM tests and
 API 29/35 emulator integration checks, then published dev 2.12.10 (391) in
 [run 43310096483](https://github.com/Whichcraft/androsaver/actions/runs/43310096483).
-This predates the 3.24 port, which awaits CI. The optional FPS survey is skipped by default. No physical-stick FPS
-result is recorded here. Android builds run in GitHub Actions, not locally.
+The latest verified dev commit is `2e1d812` (2.21.0, 404): JVM tests, API 29/35
+emulator integration and publication passed in
+[run 52772578861](https://github.com/Whichcraft/androsaver/actions/runs/52772578861).
+That covers the ports up to 3.28. The 3.29 ports have not been compiled or run
+by CI yet. The optional FPS survey is skipped by default. Physical-stick
+observations so far: MoireWeave ran at 11.6 FPS before its 3.29 budget change
+(not re-measured), and Cube at the 3.28 tuning was too wild. Android builds run in GitHub Actions, not locally.
 
 ## Measuring the actual TV stick
 
 ### Quick check with the installed dev build
 
-The dev visualizer already displays mode, actual viewport, smoothed frame time,
-FPS, vertex count and bloom state. This is observed frame cadence, including
+With **Show Performance Overlay** on, the dev visualizer displays mode, actual
+viewport, intensity level and gain, smoothed frame time, FPS, vertex count and
+bloom state. This is observed frame cadence, including
 frame pacing; it is not an isolated GPU timer. Stable builds omit this overlay.
 
 Select one effect instead of automatic rotation. Record the viewport and select

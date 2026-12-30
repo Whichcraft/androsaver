@@ -36,20 +36,22 @@ MUSIC VISUALIZER
 Forty-two real-time OpenGL ES 2.0 effects react to whatever is playing on the TV — music, games, or movies.
 
 • Yantra — sacred-geometry mandala with beat-driven ring pulses
-• Cube — dual wireframe cubes with spectrum colour cycling
+• Cube — dual wireframe cubes with a calm tumble and trailing satellites
 • Plasma — full-screen GPU sine-interference field
-• Tunnel — first-person neon tube ride with beat-spawned triangles
+• Tunnel — first-person ride through a curving neon tube with beat light pulses
 • Lissajous — 3D trefoil knot with neon trail glow
 • Nova — waveform kaleidoscope with 7-fold symmetry
-• Spiral — neon helix vortex with audio-reactive arms
+• SpiralWeave — woven vortex of rainbow spiral arms
+• BranchesWeave — woven fractal tree that breathes with the bass
 • Bubbles — translucent rising bubbles driven by bass energy
 • Spectrum — log-spaced equalizer bars with peak markers
 • Waterfall — scrolling time-frequency spectrogram
-• SpiralWeave, NovaWeave, HexLoom, MoireWeave, LotusBloom — woven kaleidoscope fields
+• NovaWeave, HexLoom, MoireWeave, LotusBloom — woven kaleidoscope fields
 • Aurora, Lattice, Magnetar, SlimeMold, Mobius, Chromatic, Persistence, Synapse, Heartbeat, Hyperbolic, LiquidLight, Cymatica, Phason, Tesseract, Ferrofluid, and more
 
 Remote control while visualizer is running:
-• ← / → or Channel +/− — switch between effects (← / → can skip tracks in your music app instead)
+• ← / → — switch between effects
+• Media keys — control your music app without closing the visualizer
 • ↑ / ↓ — adjust how strongly visuals react to the music (10 levels)
 
 Music Genre hint — tune beat detection to Auto-detect, Electronic, Rock, Classical, or Any. Auto-detect analyzes the spectrum every 30 seconds and can choose a matching visualizer family when effect cycling is On.

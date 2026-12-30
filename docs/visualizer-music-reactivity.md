@@ -1,6 +1,6 @@
 # Visualizer Music Reactivity
 
-Current native registry: psysuals 3.20, 32 effects. Fourteen effects use elapsed
+Current native registry: psysuals 3.29, 42 effects. Effects use elapsed
 render time and separate motion/light smoothing. Saved Auto/Laptop/TV profiles
 control motion and light independently of resolution. Effect changes clear all
 retained framebuffers with no outgoing crossfade.
@@ -55,7 +55,7 @@ raw `AudioData.bass` field. **High** in older descriptions means Android's
 
 ## Cube
 
-Two fitted wireframe cubes and two independent satellites. The cubes tumble at a lively steady pace; mids, bass and treble each drive one rotation axis, and the rise of a beat swings the rotation and bumps the size on a spring (capped at 1.35). The satellites leave long trailing ribbons and a few echo cubes, redrawn from their last 44 positions. Projection scales with the viewport and trail samples use 60 Hz time units.
+Two fitted wireframe cubes and two independent satellites. The cubes tumble at a calm steady pace; mids, bass and treble each drive one rotation axis, and the rise of a beat swings the rotation (capped at 0.055/0.06/0.035 per frame) and bumps the size on a spring (capped at 1.25). The satellites leave long trailing ribbons and a few echo cubes, redrawn from their last 44 positions. Projection scales with the viewport and trail samples use 60 Hz time units.
 
 ## Plasma
 
@@ -101,26 +101,6 @@ A stable 3:2:5 3-D knot with smoothed rotation/scale, 60 Hz trail sampling and b
 **Waveform source:** Nova is the only effect (besides Spectrum) that uses the raw time-domain waveform, not just FFT bins. Every layer shows the actual audio waveform shape.
 
 **Silence behaviour:** All four layers drift at their base rotation velocities (0.005–0.0088 rad/frame). Waveform amplitude collapses to near-flat. The mandala remains visible but very calm.
-
----
-
-## Spiral
-
-**What it looks like:** Six spiral arms of particles flying out of a vanishing point, rendered with three-fold rotational symmetry (18 arms total visible), plus ring connectors at regular depth intervals.
-
-**Music reactivity:**
-
-| Visual element | Reacts to |
-|----------------|-----------|
-| Particle travel speed | Bass and beat raise a smoothed travel speed, capped just under one point spacing per frame so the dots stream instead of strobing |
-| Arm radius (spiral opening) | Each particle's radial distance is pushed outward by the FFT bin corresponding to its depth — mid-frequency peaks widen the arms |
-| Overall scale | Beat inflates a spring (scale factor); the whole spiral breathes in and out |
-| Hue advance speed | Beat slightly accelerates hue cycling |
-| Beat flash | Particles very close to the camera flash bright white on strong beats (beat > 0.35) |
-
-**Particle depth mapping:** Each particle's distance from center maps to a specific FFT bin. Deep particles react to bass frequencies; close particles react to highs. This makes the spiral's width breathe at different frequencies along its length.
-
-**Silence behaviour:** Particles coast forward at base speed (0.03 per 60 Hz frame) and the spiral continues its slow inward flow. Scale spring decays to 1× between beats. The three-fold symmetry (N_SYM=3) is always on.
 
 ---
 
@@ -213,6 +193,7 @@ inputs rather than an API restriction.
 | MandalaLoom | Beat rises launch a gold ring from the centre | Travel speed and twist of the bands | Cyan sparkle on the thread crossings | — | Bands keep travelling outward slowly |
 | PrismTide | Deepens and slows the swell, widens the seams | Opens and closes the red/green/blue split | White glints where all three seams meet | — | The sea keeps drifting with a narrow split |
 | SpiralWeave | Speeds the outward travel; beat rises make the vortex jump and launch a ring | Winds the arms tighter | White-cyan sparkle on the threads | — | Arms keep streaming outward slowly |
+| BranchesWeave | Trunks lengthen, the tree breathes outward; beat rises send a pulse from the centre to the tips | Forks open wider, the twist travels faster | Fork nodes sparkle | — | The tree keeps turning and the twist keeps travelling |
 | NovaWeave | Inner ring height; beat rises throw the rings outward, outer ones later | Second ring height and spin speed | Third ring height, star brightness, sparkle | — | Rings keep turning with flat waveforms |
 | HexLoom | Cells swell; beat rises send a wave of light outward | Weave speed | Sparkle and bright cell seams | — | Lattice keeps turning and drifting |
 | MoireWeave | Poles move apart, sweeping the fringes; beats flash the lattice | Ring travel speed | Bright knots at thread crossings | — | Poles orbit and breathe slowly |

@@ -18,10 +18,24 @@
 
 ## Remote keys for effects and tracks — 2026-12-30
 
-- [x] Channel +/− switch effects; Left/Right Buttons setting can send
-  previous/next track to the music player; media keys pass through.
-- [ ] On a TV stick: confirm the channel keys reach the screensaver and that
-  Spotify/Tidal react to the track commands.
+- [x] Channel +/− switch effects; media keys pass through to the player.
+- [x] Left/Right Buttons setting removed again: a Samsung TV keeps
+  Channel +/− for itself, so Left/Right always switch effects and media
+  control is left to the media keys.
+- [ ] On a TV stick: confirm the media keys control Spotify/Tidal while the
+  visualizer stays open.
+
+## psysuals 3.29: BranchesWeave, Spiral replaced, tuning — 2026-12-30
+
+- [x] Upstream psysuals `dev` working tree: Branches Weave, Spiral removed
+  (replaced by Spiral Weave), Nova Weave after Nova, calmer Cube, TriFlux
+  spin, Moire Weave large-screen budget, version 3.29.0. Tests: 315 ran OK,
+  6 skipped (CPU; no moderngl), smoke test passed.
+- [x] Android: the same changes in Kotlin, plus the dev-only session report.
+- [ ] Commit and push upstream, merge to upstream `main`, then import
+  `psysuals/` with the squash-subtree workflow (the subtree is still 3.28.0).
+- [ ] CI for the Android changes; TV check of BranchesWeave, MoireWeave frame
+  rate, Cube and TriFlux.
 
 ## Release identity, ordering and resumption — 2026-11-11
 

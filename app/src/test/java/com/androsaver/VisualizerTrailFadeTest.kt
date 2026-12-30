@@ -4,15 +4,13 @@ import com.androsaver.visualizer.AudioData
 import com.androsaver.visualizer.GLDraw
 import com.androsaver.visualizer.VisualizerRenderTuning
 import com.androsaver.visualizer.modes.CubeMode
-import com.androsaver.visualizer.modes.SpiralMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * Trail-fade contracts for the effects whose glow was retuned for 2.13.0:
- * Cube keeps the slow psysuals 18/255 fade, Spiral fades faster than the
- * shared floor so its arms stay crisp.
+ * Cube keeps the slow psysuals 18/255 fade.
  */
 class VisualizerTrailFadeTest {
 
@@ -35,16 +33,6 @@ class VisualizerTrailFadeTest {
 
         // Two half-length frames must retain exactly as much as one full frame.
         assertEquals((1f - atSixty.fadeAlpha) * (1f - atSixty.fadeAlpha), 1f - atThirty.fadeAlpha, 1e-4f)
-    }
-
-    @Test fun spiralFadesFasterThanTheSharedFloor() {
-        val draw = FadeCaptureDraw()
-        val mode = SpiralMode()
-        mode.onSurfaceCreated()
-        mode.draw(draw, AudioData(deltaSeconds = 1f / 60f), 0)
-
-        assertTrue(draw.fadeAlpha > VisualizerRenderTuning.MIN_TRAIL_FADE)
-        assertEquals(0.28f, draw.fadeAlpha, 1e-4f)
     }
 
     /** Records the alpha of the first full-screen black quad, i.e. the trail fade. */

@@ -19,15 +19,25 @@
 | `ImagePrefetchWorker.kt` | Background worker that queries remote image sources concurrently to warm cache |
 | `SecurePreferences.kt` | SharedPreferences wrapper that uses EncryptedSharedPreferences for credentials and fails closed if encrypted storage is unavailable |
 | `SecurePreferenceDataStore.kt` | PreferenceDataStore interface bridge for Settings screen integration |
+| `RemoteInputPolicy.kt` | Which remote keys Android keeps, and what a key does in the visualizer |
+| `ScreensaverSession.kt`, `CleanupActions.kt` | Asynchronous work owned by one engine start/stop; cleanup that attempts every release |
+| `SessionJournal.kt` | Marker file per running session: detects a process that ended while the screensaver was showing and keeps its last recorded state |
+| `ProcessExitDiagnostics.kt` | Android's own exit record (API 30+): reason in plain words, Android's note, process state and memory |
+| `ScreensaverPostmortem.kt`, `DiagnosticControls.kt` | Saved failure reports with URLs redacted; remote keys of the dev diagnostics screen |
+| `SourceRefreshCoordinator.kt`, `SourceSnapshots.kt`, `SourceHealthStore.kt`, `ProgressiveSources.kt` | Source refresh orchestration, last useful snapshot per source, persisted typed health, progressive delivery |
+| `SlideshowPlayback.kt` | Slideshow order, timers and manual skips without Android dependencies |
+| `CachePlan.kt`, `CacheFileLeases.kt`, `ImageCachePolicy.kt`, `ImageModels.kt`, `StaticImageFiles.kt` | Cache capacity planning, file leases, cache policy, image-model routing and immutable static-image files |
+| `UpdateDownloadFiles.kt`, `UpdateDownloadPolicy.kt`, `UpdatePackagePolicy.kt`, `UpdateRetentionPolicy.kt` | Update staging, download and package checks, retention of staged APKs |
 
 ### Upstream visualizer source
 
 `psysuals/` is a Git subtree imported from the upstream psysuals repository.
-The source tracks main `ce702a3` (v3.28.0). Both registries contain 42
-effects; Morphogenesis, Mandelbox and Mycelium are removed.
+The vendored source is main `ce702a3` (v3.28.0); the Kotlin port already
+follows psysuals 3.29. Both registries contain 42 effects; Morphogenesis,
+Mandelbox and Mycelium are removed and SpiralWeave replaces Spiral.
 `EffectDynamics` provides elapsed time, separate motion/light smoothing and
 saved profiles; `HyperbolicMesh` builds connected sphere geometry;
-`FullscreenEffectMode` hosts the Phason/Ferrofluid GLES shaders. Effect switches
+`FullscreenEffectMode` hosts the GLES field shaders (Phason, Ferrofluid, ChromaWeave and the weave fields). Effect switches
 clear scene, bloom and presentation buffers before rendering the next effect.
 Standing mobile limits and desktop-only differences are documented in
 `docs/psysuals-port-notes.md`. To update it, add/fetch the upstream remote with
@@ -76,44 +86,75 @@ See `docs/image-sources.md` for detailed auth patterns.
 | `VisualizerRenderer.kt` | `GLSurfaceView.Renderer`; applies UI mode requests atomically on the GL thread, resets the selected mode, and exposes EMA-smoothed `frameTimeMs` |
 | `BaseMode.kt` | Abstract base: `draw(draw, audio, tick)` plus reset and EGL-context recreation hooks |
 
-### 32 active visualizer modes (`com.androsaver.visualizer.modes`)
+### 42 active visualizer modes (`com.androsaver.visualizer.modes`)
+
+Registry order, as in `VisualizerRenderer.modes` and both `viz_effect_*` arrays.
 
 | Class | Display name | Visual concept |
 |-------|-------------|----------------|
-| `YantraMode.kt` | Yantra | 7 concentric rotating polygons + web/spoke connections |
-| `CubeMode.kt` | Cube | Nested wireframe cubes + 2 orbiting satellite cubes (additive-blend trails) |
-| `TriFluxMode.kt` | TriFlux | Antialiased triangle mosaic with beat-edge activation and substepped springs |
-| `LissajousMode.kt` | Lissajous | 3D trefoil knot with neon glow; treble brightens glow |
-| `TunnelMode.kt` | Tunnel | First-person ride through a world-fixed curving tube; forward-only smoothed camera speed, beat surge and light pulse |
-| `CorridorMode.kt` | Corridor | First-person ride down a solid neon corridor with beat pulses |
+| `YantraMode.kt` | Yantra | 7 concentric polygons (triangle→nonagon) with web + spokes |
+| `CubeMode.kt` | Cube | Nested wireframe cubes + 2 orbiting satellite cubes |
+| `TriFluxMode.kt` | TriFlux | Triangle mosaic wall — tiles pop to foreground on beat |
+| `LissajousMode.kt` | Lissajous | 3D trefoil knot, neon glow |
+| `TunnelMode.kt` | Tunnel | Forward-only ride through a curving tube; rings, lines and shards fixed along the path |
+| `CorridorMode.kt` | Corridor | First-person ride down a solid neon corridor with ribs, light bars and beat pulses |
 | `NovaMode.kt` | Nova | 7-fold mirror kaleidoscope waveform |
-| `SpiralMode.kt` | Spiral | 6-arm neon helix vortex |
-| `BubblesMode.kt` | Bubbles | Rising translucent bubbles; bass-flash inflation + mega-bubble spawns |
-| `PlasmaMode.kt` | Plasma | Full-screen sine interference pattern |
-| `BranchesMode.kt` | Branches | Psychedelic fractal lightning tree, depth 7, neon glow |
-| `ButterfliesMode.kt` | Butterflies | Neon butterfly pairs in mutual pursuit spiral; orbit tightens over lifetime |
-| `FlowFieldMode.kt` | FlowField | 8 000–40 000 particles on sine/cosine noise field; bass gravity + treble scatter |
-| `FireworksMode.kt` | Fireworks | Firework rockets arcing under gravity, exploding into embers; gain-aware interval |
-| `AuroraMode.kt` | Aurora | Five horizontally undulating Northern Lights curtains |
-| `LatticeMode.kt` | Lattice | Profile-based 22x14 Laptop / 14x9 TV grid with smoothed scale and peak decay |
-| `MagnetarMode.kt` | Magnetar | Source/sink magnetar pair on a dark sky; 4 000 particles flow from source to sink |
-| `SlimeMoldMode.kt` | SlimeMold | Physarum 2 500-agent trail simulation with adaptive-grid diffusion |
-| `MobiusMode.kt` | Mobius | Solid shaded Möbius ribbon, upright in the screen plane |
+| `NovaWeaveMode.kt` | NovaWeave | Sevenfold kaleidoscope of woven, music-shaped rings |
+| `SpiralWeaveMode.kt` | SpiralWeave | Woven vortex of logarithmic spiral arms |
+| `BubblesMode.kt` | Bubbles | Rising translucent bubbles |
+| `PlasmaMode.kt` | Plasma | Full-screen sine-wave interference |
+| `BranchesMode.kt` | Branches | Recursive fractal lightning tree |
+| `BranchesWeaveMode.kt` | BranchesWeave | Woven fractal tree: seven trunks forking six times into arches |
+| `ButterfliesMode.kt` | Butterflies | Neon butterfly pairs entering, orbiting, departing |
+| `FlowFieldMode.kt` | FlowField | 8 000–40 000 particles riding a sine/cosine noise field with bass gravity + treble scatter |
+| `FireworksMode.kt` | Fireworks | Firework rockets exploding into glowing embers |
+| `AuroraMode.kt` | Aurora | Northern Lights curtains — 5 sinusoidal ribbons, additive blend |
+| `LatticeMode.kt` | Lattice | Profile-based 22×14 Laptop / 14×9 TV crystal grid |
+| `MagnetarMode.kt` | Magnetar | Source/sink magnetar pair with 4 000 flowing particles |
+| `SlimeMoldMode.kt` | SlimeMold | Physarum-style agent simulation with adaptive-grid trail diffusion |
+| `MobiusMode.kt` | Mobius | Solid shaded Mobius ribbon, upright in the screen plane |
 | `ChromaticMode.kt` | Chromatic | Raindrop ripples with clean spectral rims |
-| `PersistenceMode.kt` | Persistence | Nested rotating 3D Platonic solids wireframes with perspective and depth-fading |
-| `SynapseMode.kt` | Synapse | Living 28–90-node neural graph with safe nearest-neighbour rewiring |
-| `HeartbeatMode.kt` | Heartbeat | Expanding polygon rings with beat-driven morphing |
-| `PsysualsFieldMode.kt` | LiquidLight, Cymatica, Tesseract | Bounded native scalar fields and viewport interpolation |
-| `HyperbolicMesh.kt`, `HyperbolicMode.kt` | Hyperbolic | Connected 162-tile sphere, hinged caps and horizon clipping |
-| `FullscreenEffectMode.kt`, `PhasonMode.kt`, `FerrofluidMode.kt` | Phason, Ferrofluid | Full-resolution GLES field shaders using current framebuffer dimensions |
-| `MandalaLoomMode.kt`, `PrismTideMode.kt` | MandalaLoom, PrismTide | psysuals 3.24 field-engine shaders on `FullscreenEffectMode` |
-| `SpiralWeaveMode.kt`, `NovaWeaveMode.kt`, `HexLoomMode.kt`, `MoireWeaveMode.kt`, `LotusBloomMode.kt`, `BeatRing.kt` | SpiralWeave, NovaWeave, HexLoom, MoireWeave, LotusBloom | psysuals 3.28 field-engine shaders on `FullscreenEffectMode` and the shared beat-launched ring |
-| `Intensity.kt` | Intensity levels | Ten levels per effect: per-effect gain ranges, the beat multiplier and the mid/treble band scale |
-| `SilenceGate.kt` | Silence hysteresis | Render-side psysuals silence gate for effects that slow down in silence (Yantra) |
-| `EffectDynamics.kt`, `FieldResize.kt` | Timing, response, profiles and resampling | Elapsed-time smoothing and range-preserving resize state |
-| `VisualizerRenderTuning.kt` | Shared viewport, field-grid, and trail tuning | Keeps TV scaling and trail policy consistent across Android effect ports |
-| `BarsMode.kt` | Spectrum | Log-spaced spectrum bars + waveform overlay |
+| `PersistenceMode.kt` | Persistence | Five rigid solids with smooth axis reversals and colour drift |
+| `SynapseMode.kt` | Synapse | Living 28–150-node graph whose size follows the music, with safe rewiring and traveling signals |
+| `HeartbeatMode.kt` | Heartbeat | Expanding morphing neon rings |
+| `HyperbolicMode.kt` | Hyperbolic | Connected sphere facets with hinged caps and shaded walls |
+| `LiquidLightMode.kt` | LiquidLight | Fluorescent semi-Lagrangian-like dye waves |
+| `CymaticaMode.kt` | Cymatica | Chladni-like nodal plate with drifting particles |
+| `PhasonMode.kt` | Phason | Quasiperiodic wave interference field |
+| `TesseractMode.kt` | Tesseract | Music-reactive 4-D hypercube rotating across multiple axes |
+| `FerrofluidMode.kt` | Ferrofluid | Metallic liquid envelope and sharp magnetic peaks |
+| `ChromaWeaveMode.kt` | ChromaWeave | Eightfold iridescent ribbons and breathing petals |
+| `HorizonMode.kt` | Horizon | Spectrum-shaped mountain ridges scrolling toward a sun |
+| `CausticsMode.kt` | Caustics | Caustic light net on the floor of a pool |
+| `LanternsMode.kt` | Lanterns | Paper lanterns rising over a dark lake |
+| `MandalaLoomMode.kt` | MandalaLoom | Woven sixfold rings travelling out of a log-polar tunnel |
+| `PrismTideMode.kt` | PrismTide | Caustic sea light split into red, green and blue seams |
+| `HexLoomMode.kt` | HexLoom | Endless honeycomb of woven rosettes |
+| `MoireWeaveMode.kt` | MoireWeave | Two ring systems interlacing into moire fringes |
+| `LotusBloomMode.kt` | LotusBloom | Mandala of glass petals that opens with the bass |
+| `BarsMode.kt` | Spectrum | Log-spaced spectrum + waveform overlay |
 | `WaterfallMode.kt` | Waterfall | Scrolling time-frequency spectrogram |
+
+`CliffordMode.kt` is still in the package but is not registered.
+
+### Shared visualizer support
+
+| File | Role |
+|------|------|
+| `BaseMode.kt` | Effect contract: `draw`, reset, EGL-context hook, `beatGainScale` and the shared `prepare()` response |
+| `FullscreenEffectMode.kt` | Fragment-shader field effects: pixel budget, offscreen field upscaled to the screen, optional frame-time governor |
+| `FieldScaleGovernor.kt` | Lowers the field resolution of heavy shaders until frames reach about 30 FPS |
+| `BeatRing.kt` | Ring or pulse launched on a beat rise; used by the weave fields |
+| `SpectrumLevels.kt` | FFT band levels for effects that map the spectrum onto fixed slots |
+| `EffectDynamics.kt`, `FieldResize.kt` | Elapsed-time smoothing, Laptop/TV profiles and range-preserving resize of field state |
+| `Intensity.kt` | Ten intensity levels per effect: gain ranges, beat multiplier and mid/treble band scale |
+| `SilenceGate.kt` | Render-side silence hysteresis for effects that slow down in silence |
+| `AudioBandLevel.kt`, `AudioCaptureMonitor.kt` | Band deviation above a running average; capture status without recording audio |
+| `HyperbolicMesh.kt` | Shared pentagon/hexagon sphere mesh for Hyperbolic |
+| `VertexBatchStorage.kt` | Native staging buffers for the triangle and line batches |
+| `VisualizerRenderTuning.kt` | Shared viewport scale, field-grid sizes and minimum trail fade |
+| `VisualizerSelection.kt` | Enabled-effect reconciliation and the map of replaced effects (`REPLACED`) |
+| `PerformanceOverlay.kt` | Dev builds: throttle and text of the performance box |
 
 See `docs/visualizer-modes.md` for audio reactivity details.
 
@@ -142,12 +183,13 @@ DreamService.onAttachedToWindow()
             ├─ AudioEngine: Visualizer API → FFT → AudioData (60 fps)
             └─ VisualizerRenderer.onDrawFrame() → BaseMode.draw()  [42 active modes]
 
-DreamService.onDreamingStarted() → resume visualizer
-DreamService.onDreamingStopped() → pause visualizer
+DreamService.onDreamingStarted() → resume visualizer; session marked as showing
+DreamService.onDreamingStopped() → pause visualizer; session marked as stopped,
+                                   so a later process end is a normal end
+DreamService.onDetachedFromWindow() → ScreensaverEngine.stop(); session ended cleanly
 
 Remote control (D-pad events in ScreensaverEngine):
-  Visualizer: Channel −/+ = prev/next mode | ←/→ = prev/next mode, or prev/next
-              track with the Left/Right Buttons setting | ↑/↓ = intensity level
+  Visualizer: ←/→ or Channel −/+ = prev/next mode | ↑/↓ = intensity level
               | media keys pass through to the player | other = finish()
   Slideshow:  → = next image | ← = previous image | other = finish()
 ```
@@ -187,6 +229,21 @@ separately. Audio capture failure is non-fatal: rendering continues with zero
 audio values. A mode render failure is reported once and falls back to a dark
 frame. Surface recreation resets mode state on the GL thread; effects that
 cache viewport-sized data rebuild it when width or height changes.
+
+## Session diagnostics (dev builds)
+
+`SessionJournal` writes a marker while a session runs. Dev builds refresh it
+once a minute and on every effect switch with the current state: mode, effect,
+intensity level, running time, app version and Java heap. Warnings that can
+precede a kill are appended to the same marker (the newest twelve): Android's
+memory warnings, render errors and effects that stay below 15 FPS. If the next start
+finds a marker that was neither ended nor marked as stopped, the previous
+process ended while the screensaver was showing. Dev builds then read
+`ProcessExitDiagnostics` first and show a report with Android's exit reason
+and the last recorded state, plus a one-line banner. An exit caused by the
+user or by an app update is not reported. Release builds show neither the
+report nor the banner; they still keep Android's exit record for **Saved
+diagnostics** in Settings.
 
 ## Security and transport boundaries
 

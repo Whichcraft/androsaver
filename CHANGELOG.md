@@ -4,10 +4,22 @@
 
 ### Added
 
-- 2026-12-30: Channel +/− switch to the next/previous visualizer effect. A new
-  Left/Right Buttons setting (default: Switch effect) can make Left/Right send
-  previous/next track to the active music player instead. Slideshow keys are
-  unchanged.
+- 2026-12-30: BranchesWeave, a new effect right after Branches: a woven
+  fractal tree of seven trunks that fork six times into a lattice of arches.
+  Bass makes it breathe, beats send a pulse from the centre to the tips, mids
+  open the forks and treble lights the fork nodes. It is psysuals 3.29's
+  Branches Weave, written for both projects.
+- 2026-12-30: Dev builds record what the screensaver is doing (effect,
+  intensity, running time, app version, Java heap) once a minute and on
+  every effect switch, so a report about an interrupted session says where
+  it stopped.
+
+- 2026-12-30: The dev-build performance box shows the intensity level and the
+  gain the current effect derives from it.
+
+- 2026-12-30: Channel +/− switch to the next/previous visualizer effect, like
+  Left/Right, on setups where the TV passes these keys to the device.
+  Slideshow keys are unchanged.
 
 - 2026-12-30: Ten intensity levels per effect from psysuals 3.28. Effect
   Intensity in Settings lists levels 1 to 10 instead of Off, Low, Medium, High
@@ -44,11 +56,42 @@
 
 ### Changed
 
+- 2026-12-30: Dev builds keep a warning log for the session report: Android's
+  memory warnings, visualizer render errors and effects that stay below
+  15 FPS for five seconds are written to the session's marker file (newest
+  twelve) and listed when the next start reports an interrupted session.
+- 2026-12-30: SpiralWeave replaces Spiral, which is removed; a saved Spiral
+  selection moves to SpiralWeave. NovaWeave now follows Nova and SpiralWeave
+  takes Spiral's place in the effect order. The registry stays at 42 effects.
+- 2026-12-30: Cube is calmer: slower steady tumble, softer beat kicks, lower
+  spin and size caps.
+- 2026-12-30: The large TriFlux triangles turn with the music: slow when it
+  is quiet, faster with bass, mids and treble, with a kick on every beat.
+- 2026-12-30: The "previous session ended" report is useful and dev-only. It
+  names Android's exit reason in plain words (every reason, with Android's
+  own note and the process state), shows the last recorded state of the
+  session, and is no longer raised when the user or an app update stopped the
+  app, or when the process ended after the screensaver had already stopped
+  showing. Release builds show neither the report nor the banner.
+- 2026-12-30: Removed the Left/Right Buttons setting that dev builds 2.20.0
+  and 2.21.0 offered. Left/Right always switch effects again, and media
+  control is left to the remote's media keys, because many TVs keep
+  Channel +/− for themselves.
 - 2026-12-30: Brought README, the architecture, module, mode and port-note
   references and the store listing text in line with the 42-effect registry,
   the ten intensity levels and the new remote keys; clarified that OneDrive
   setup works with personal Microsoft accounts and needs a free app
   registration.
+- 2026-12-30: Checked every document against the code. README gains a
+  summary of the dev-channel changes since 2.12 and the missing settings
+  (image behaviour for slideshows, audio response, performance overlay,
+  source status, saved diagnostics, saved images). The architecture and
+  module references now list every source file and test, the current 42
+  effects and the session diagnostics; the settings reference gains the
+  visual profile, the performance overlay and the About rows. Corrected the
+  Immich API description, the MoireWeave budget, the Cube description and
+  the stated direction of Up/Down. Both privacy policies now say that
+  failure reports stay on the device.
 - 2026-12-30: Play/pause, next, previous and the other media keys no longer
   close the visualizer; they are passed to the music player.
 - 2026-12-30: Increased dev publication identity to 2.21.0 (404).
@@ -217,6 +260,9 @@
 
 ### Fixed
 
+- 2026-12-30: MoireWeave reached 11.6 FPS on a TV. It now uses the 720p
+  large-screen budget and the frame-time governor like the other weave
+  fields.
 - 2026-12-30: Immich Test Connection looks into the configured album and says
   whether images were found. It used to test only the library and always
   reported "Connected, but no images found", even for a working source.

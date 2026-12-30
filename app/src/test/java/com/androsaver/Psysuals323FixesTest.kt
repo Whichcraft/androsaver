@@ -8,7 +8,6 @@ import com.androsaver.visualizer.modes.BubblesMode
 import com.androsaver.visualizer.modes.ButterfliesMode
 import com.androsaver.visualizer.modes.ChromaWeaveMode
 import com.androsaver.visualizer.modes.FlowFieldMode
-import com.androsaver.visualizer.modes.SpiralMode
 import com.androsaver.visualizer.modes.WaterfallMode
 import org.junit.Assert.*
 import org.junit.Test
@@ -68,18 +67,17 @@ class Psysuals323FixesTest {
         assertTrue("vertex count per frame stays bounded (${draw.circles})", draw.circles / 60 <= 700 * 9)
     }
 
-    @Test fun spectrumWaterfallSpiralAndBubblesTolerateShortAndEmptyArrays() {
+    @Test fun spectrumWaterfallAndBubblesTolerateShortAndEmptyArrays() {
         val draw = RecordingDraw(320, 240)
         val shapes = listOf(0, 1, 7, 100, 300)
         val bars = BarsMode(); bars.reset()
         val waterfall = WaterfallMode(); waterfall.reset()
-        val spiral = SpiralMode(); spiral.reset()
         val bubbles = BubblesMode(); bubbles.reset()
         var tick = 0
         for (size in shapes) {
             val audio = AudioData(waveform = FloatArray(size), fft = FloatArray(size) { .5f }, beat = .5f, mid = .3f, treble = .3f)
             bars.draw(draw, audio, tick); waterfall.draw(draw, audio, tick)
-            spiral.draw(draw, audio, tick); bubbles.draw(draw, audio, tick)
+            bubbles.draw(draw, audio, tick)
             tick++
         }
         assertTrue(draw.rects > 0)
@@ -92,9 +90,8 @@ class Psysuals323FixesTest {
         val audio = AudioData(waveform = wave, fft = fft, beat = .5f, mid = .3f, treble = .3f)
         val bars = BarsMode(); bars.reset()
         val waterfall = WaterfallMode(); waterfall.reset()
-        val spiral = SpiralMode(); spiral.reset()
         repeat(3) {
-            bars.draw(draw, audio, it); waterfall.draw(draw, audio, it); spiral.draw(draw, audio, it)
+            bars.draw(draw, audio, it); waterfall.draw(draw, audio, it)
         }
         assertEquals(0, draw.nonFinite)
     }

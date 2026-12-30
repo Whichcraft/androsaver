@@ -52,7 +52,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 ## ImmichSource
 
 - **File:** `com.androsaver.source.ImmichSource`
-- **API:** Immich REST API (`/api/assets` with optional album filter)
+- **API:** Immich REST API: metadata search (`POST /api/search/metadata`, type `IMAGE`, optional album filter), read page by page or by cursor (`ImmichApi`, `ImmichPages`). **Test Connection** sends the same request, including the configured album, so it fails when the listing would fail
 - **Auth:** API key in `x-api-key` header (no OAuth)
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + API key + optional Album ID → `ImmichSetupActivity`
 - **Prefs keys:** `Prefs.IMMICH_HOST`, `Prefs.IMMICH_PORT`, `Prefs.IMMICH_USE_HTTPS`, `Prefs.IMMICH_ALLOW_INSECURE`, `Prefs.IMMICH_API_KEY`, `Prefs.IMMICH_ALBUM_ID`

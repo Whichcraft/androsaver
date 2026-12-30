@@ -7,9 +7,9 @@ import kotlin.math.*
 
 /**
  * Dual fitted wireframe cubes and two independent satellites. psysuals 3.28 gives
- * Cube the look of its first version back: a lively steady tumble, beat rises that
- * swing the damped, capped rotation and bump a spring on the scale (size cap 1.35),
- * and long trailing lines. The satellites' trails are redrawn every frame from their
+ * Cube the look of its first version back: a steady tumble, beat rises that
+ * swing the damped, capped rotation and bump a spring on the scale, and long
+ * trailing lines. psysuals 3.29 calms it: slower tumble, softer kicks, size cap 1.25. The satellites' trails are redrawn every frame from their
  * last [SAT_TRAIL] positions (a ribbon along each corner's path plus a few echo
  * cubes), so they end cleanly and no trail layer exists that could keep grey residue.
  * Android keeps the upstream 18/255 trail fade, its bounded main-cube echo and the
@@ -25,10 +25,10 @@ class CubeMode : BaseMode() {
         const val SAT_TRAIL = 44
         const val ECHO_STEP = 6
         // Rotation speed caps per axis (radians per 60 Hz frame) and size cap.
-        const val SPIN_CAP_X = .075f
-        const val SPIN_CAP_Y = .085f
-        const val SPIN_CAP_Z = .05f
-        const val SCALE_CAP = 1.35f
+        const val SPIN_CAP_X = .055f
+        const val SPIN_CAP_Y = .06f
+        const val SPIN_CAP_Z = .035f
+        const val SCALE_CAP = 1.25f
     }
 
     // Unit cube vertices: 8 corners of [-1,1]^3
@@ -257,7 +257,7 @@ class CubeMode : BaseMode() {
     }
 
     /**
-     * psysuals 3.28 rotation and scale physics. Rotation: a lively steady tumble
+     * psysuals 3.28 rotation and scale physics at the calmer 3.29 pace. Rotation: a steady tumble
      * plus per-band drive; only the rise of a beat kicks it (kicking on the decaying
      * beat level would hold the spin at the cap), and each kick is a visible swing
      * that the damping brings back to the steady tumble. Scale: the rise of a beat
@@ -267,11 +267,13 @@ class CubeMode : BaseMode() {
     internal fun advanceMotion(beat: Float, bass: Float, mid: Float, high: Float, step: Float) {
         val rise=maxOf(0f,beat-prevBeat); prevBeat=beat
         val damp=.94f.pow(step)
-        rvx=((rvx+(.00105f+mid*.0030f)*step+rise*.045f)*damp).coerceIn(-SPIN_CAP_X,SPIN_CAP_X)
-        rvy=((rvy+(.00150f+bass*.0036f)*step+rise*.055f)*damp).coerceIn(-SPIN_CAP_Y,SPIN_CAP_Y)
-        rvz=((rvz+(.00055f+high*.0020f)*step+rise*.025f)*damp).coerceIn(-SPIN_CAP_Z,SPIN_CAP_Z)
+        // Calmer than psysuals 3.28: on a TV the upstream tumble and beat kicks
+        // were too wild, so the steady spin, the kicks and the caps are lower.
+        rvx=((rvx+(.00080f+mid*.0018f)*step+rise*.028f)*damp).coerceIn(-SPIN_CAP_X,SPIN_CAP_X)
+        rvy=((rvy+(.00115f+bass*.0021f)*step+rise*.034f)*damp).coerceIn(-SPIN_CAP_Y,SPIN_CAP_Y)
+        rvz=((rvz+(.00042f+high*.0012f)*step+rise*.016f)*damp).coerceIn(-SPIN_CAP_Z,SPIN_CAP_Z)
         val rest=1f+bass*.08f
-        svel+=rise*.16f+(rest-scale)*.18f*step
+        svel+=rise*.11f+(rest-scale)*.18f*step
         svel*=.68f.pow(step)
         scale=(scale+svel*step).coerceIn(.5f,SCALE_CAP)
     }

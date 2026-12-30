@@ -14,7 +14,10 @@ data class VisualizerPerformance(
     val frameTimeMs: Float,
     val submittedVertices: Int,
     val bloomEnabled: Boolean,
-    val vertexStagingBytes: Int = 0
+    val vertexStagingBytes: Int = 0,
+    /** Intensity level 1–10 and the gain the active effect derives from it. */
+    val intensityLevel: Int = Intensity.DEFAULT_LEVEL,
+    val intensityGain: Float = Intensity.DEFAULT_GAIN
 )
 
 /**
@@ -68,10 +71,12 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
         TunnelMode(),
         CorridorMode(),
         NovaMode(),
-        SpiralMode(),
+        NovaWeaveMode(),
+        SpiralWeaveMode(),
         BubblesMode(),
         PlasmaMode(),
         BranchesMode(),
+        BranchesWeaveMode(),
         ButterfliesMode(),
         FlowFieldMode(),
         FireworksMode(),
@@ -96,8 +101,6 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
         LanternsMode(),
         MandalaLoomMode(),
         PrismTideMode(),
-        SpiralWeaveMode(),
-        NovaWeaveMode(),
         HexLoomMode(),
         MoireWeaveMode(),
         LotusBloomMode(),
@@ -240,7 +243,9 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
                             frameTimeMs = frameTimeMs,
                             submittedVertices = draw.lastSubmittedVertices,
                             bloomEnabled = draw.bloomEnabled,
-                            vertexStagingBytes = draw.vertexStagingBytes
+                            vertexStagingBytes = draw.vertexStagingBytes,
+                            intensityLevel = Intensity.clampLevel(intensityLevel),
+                            intensityGain = levelGain
                         )
                     )
                 }

@@ -4,11 +4,8 @@ package com.androsaver
 internal object RemoteInputPolicy {
     /** What a remote key does while the visualizer is running. */
     enum class VisualizerAction {
-        NEXT_EFFECT, PREVIOUS_EFFECT, INTENSITY_UP, INTENSITY_DOWN, NEXT_TRACK, PREVIOUS_TRACK, DISMISS
+        NEXT_EFFECT, PREVIOUS_EFFECT, INTENSITY_UP, INTENSITY_DOWN, DISMISS
     }
-
-    const val LEFT_RIGHT_EFFECT = "effect"
-    const val LEFT_RIGHT_TRACK = "track"
 
     private const val DPAD_UP = 19
     private const val DPAD_DOWN = 20
@@ -31,20 +28,15 @@ internal object RemoteInputPolicy {
         key in volume || (blank && key in blankMedia) || (visualizer && key in media)
 
     /**
-     * Channel up/down always switch effects. Left/Right switch effects too
-     * unless [leftRight] is [LEFT_RIGHT_TRACK]; then they skip tracks in the
-     * active media player.
+     * Left/Right and, where the TV lets them through, Channel down/up switch
+     * effects; Up/Down change the intensity level. Media control belongs to
+     * the media keys alone, which [passThrough] leaves to the player.
      */
-    fun visualizerAction(key: Int, leftRight: String?): VisualizerAction {
-        val tracks = leftRight == LEFT_RIGHT_TRACK
-        return when (key) {
-            CHANNEL_UP -> VisualizerAction.NEXT_EFFECT
-            CHANNEL_DOWN -> VisualizerAction.PREVIOUS_EFFECT
-            DPAD_RIGHT -> if (tracks) VisualizerAction.NEXT_TRACK else VisualizerAction.NEXT_EFFECT
-            DPAD_LEFT -> if (tracks) VisualizerAction.PREVIOUS_TRACK else VisualizerAction.PREVIOUS_EFFECT
-            DPAD_UP -> VisualizerAction.INTENSITY_UP
-            DPAD_DOWN -> VisualizerAction.INTENSITY_DOWN
-            else -> VisualizerAction.DISMISS
-        }
+    fun visualizerAction(key: Int): VisualizerAction = when (key) {
+        DPAD_RIGHT, CHANNEL_UP -> VisualizerAction.NEXT_EFFECT
+        DPAD_LEFT, CHANNEL_DOWN -> VisualizerAction.PREVIOUS_EFFECT
+        DPAD_UP -> VisualizerAction.INTENSITY_UP
+        DPAD_DOWN -> VisualizerAction.INTENSITY_DOWN
+        else -> VisualizerAction.DISMISS
     }
 }

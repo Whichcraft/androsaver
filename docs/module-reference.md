@@ -15,7 +15,7 @@ the repository root.
 | `PreviewActivity.kt` | Launches the same engine from Settings without waiting for the system dream timeout. | Stops audio/GL when paused or stopped; Back finishes preview. |
 | `ScreensaverEngine.kt` | Coordinates mode selection, slideshow/static image/blank/visualizer rendering, overlays, transitions, cache refresh, remote input, and cancellation guards. | One engine session at a time; session and sequence tokens reject late async results. |
 | `DreamInteractionPolicy.kt` | Decides whether the Dream window receives input. | Visualizer, slideshow, and blank modes are interactive; Static Image is intentionally not marked interactive. |
-| `RemoteInputPolicy.kt` | Decides which remote keys Android keeps and what a key does in the visualizer. | Volume always passes through; media keys pass through in blank mode and in the visualizer; Channel +/− switch effects; Left/Right switch effects or, with the Left/Right Buttons setting, skip tracks. |
+| `RemoteInputPolicy.kt` | Decides which remote keys Android keeps and what a key does in the visualizer. | Volume always passes through; media keys pass through in blank mode and in the visualizer; Left/Right and Channel +/− switch effects; media control is left to the media keys. |
 | `SettingsActivity.kt` | Main settings host, mode-dependent preference visibility, source browser, permissions, colors, update status, and source status summaries. | Uses `SecurePreferenceDataStore`; Android build variants hide the standard updater UI in Play Store builds. |
 | `Prefs.kt` | Central constants for every preference key and mode value. | Add keys here before using them anywhere else. |
 | `ScheduleWindow.kt` | Pure active-hours and time-until-end calculations. | Same start/end means always active; overnight ranges cross midnight. |
@@ -92,8 +92,16 @@ to the cache manifest.
 | `VisualizerRenderer.kt` | GL-thread mode registry, atomic mode requests, reset/context lifecycle, frame timing, and dark fallback after a render error. |
 | `VisualizerView.kt` | `GLSurfaceView` lifecycle plus enabled-mode filtering, next/previous/random selection, and audio start/stop. |
 | `modes/BaseMode.kt` | Effect contract: `draw`, reset, and EGL context recreation hook. |
-| `modes/PsysualsFieldMode.kt` | Shared bounded 64×36 scalar-field storage, viewport mapping, adaptive interpolation, trail clearing, and field painting for six field effects. |
-| `modes/*Mode.kt` | 34 registered effects plus dormant `CliffordMode.kt`; registry order is authoritative in `VisualizerRenderer`. |
+| `modes/FullscreenEffectMode.kt` | Fragment-shader field effects: pixel budget (`maxFieldPixels`, `largeScreenFieldPixels`), offscreen field upscaled to the screen, one- and four-float uniforms, optional `FieldScaleGovernor`. |
+| `modes/BeatRing.kt`, `modes/SpectrumLevels.kt` | A ring or pulse launched on a beat rise; FFT band levels for fixed slots. |
+| `modes/*Mode.kt` | 42 registered effects plus the unregistered `CliffordMode.kt`; registry order is authoritative in `VisualizerRenderer`. |
+| `Intensity.kt` | Ten intensity levels per effect: per-effect gain ranges, level/gain conversion, beat multiplier, mid/treble band scale and migration of the former five-step setting. |
+| `EffectDynamics.kt`, `FieldResize.kt` | Elapsed-time motion and light smoothing, Laptop/TV profiles; range-preserving resize of field state. |
+| `FieldScaleGovernor.kt` | Frame-time driven resolution scale for heavy field shaders (target about 30 FPS). |
+| `AudioBandLevel.kt`, `AudioCaptureMonitor.kt`, `SilenceGate.kt` | Band deviation above a running average; capture status without recording; render-side silence hysteresis. |
+| `HyperbolicMesh.kt`, `VertexBatchStorage.kt` | Shared sphere mesh for Hyperbolic; native staging for the vertex batches. |
+| `VisualizerSelection.kt` | Reconciles the saved Active Effects set with the registry and maps replaced effects (`REPLACED`: Mycelium to Yantra, Spiral to SpiralWeave). |
+| `PerformanceOverlay.kt` | Dev builds: throttle and text of the performance box (effect, resolution, intensity level and gain, frame time, FPS, vertices, bloom, staging). |
 
 The active registry is also mirrored in `arrays.xml` for the settings
 multi-select. A mode must be added to both lists in the same change. The
@@ -101,6 +109,46 @@ mode-level behavior and upstream deltas are documented in
 [`visualizer-modes.md`](visualizer-modes.md),
 [`visualizer-music-reactivity.md`](visualizer-music-reactivity.md), and
 [`psysuals-port-notes.md`](psysuals-port-notes.md).
+
+## Modules added after the first inventory
+
+### Sessions, diagnostics and cleanup
+
+| Module | Responsibility |
+|---|---|
+| `ScreensaverSession.kt` | Owns the asynchronous work of exactly one engine start/stop interval. |
+| `CleanupActions.kt` | Runs every release step even when an earlier one fails, and reports the failed phases. |
+| `SessionJournal.kt` | Marker file per running session. Records the last state (`note`), marks a session whose screensaver stopped showing (`settle`), and reports a process that ended while it was still showing. |
+| `ProcessExitDiagnostics.kt` | Reads Android's exit record on API 30+: every `ApplicationExitInfo` reason with a plain explanation, Android's note, process state, memory and ANR stack frames. User and update stops are harmless and not saved. |
+| `ScreensaverPostmortem.kt` | Process-wide uncaught-exception recorder and the saved report files (fatal, recoverable, exit, interrupted, sources); URLs are redacted. |
+| `DiagnosticControls.kt` | Remote keys of the dev diagnostics screen: scroll, page, dismiss. |
+
+### Sources, cache and playback
+
+| Module | Responsibility |
+|---|---|
+| `SourceRefreshCoordinator.kt`, `SourceRefreshSignals.kt` | Fetch orchestration independent of views; refresh requests from Settings and connectivity changes. |
+| `SourceSnapshots.kt`, `SourceHealthStore.kt` | Last useful listing per source; persisted typed health without URLs, messages or credentials. |
+| `ProgressiveSources.kt` | Delivers each source as soon as it is useful; the parent scope cancels every fetch. |
+| `SlideshowPlayback.kt` | Slideshow order, dwell timers and manual skips, free of Android dependencies. |
+| `CachePlan.kt`, `CacheFileLeases.kt`, `ImageCachePolicy.kt` | One shared capacity in a stable order; leases that coordinate live and prefetch caches; cache policy and legacy cleanup. |
+| `ImageModels.kt`, `StaticImageFiles.kt` | One routing boundary for cache, device, bundled and remote images; immutable static-image files published before the selection changes. |
+| `PrefetchRetryPolicy.kt` | Which source and HTTP failures the background prefetch retries. |
+| `SameOriginRedirectInterceptor.kt` | Keeps credential-bearing self-hosted requests and TLS exceptions on their origin. |
+| `CredentialMigration.kt` | Moves plaintext credentials to encrypted storage; the encrypted value is authoritative. |
+| `source/ImmichApi.kt`, `source/ImmichPages.kt` | The authenticated metadata search used by both the connection test and the listing; page and cursor responses, album or timeline filter. |
+| `source/GoogleDrivePages.kt`, `source/GraphPages.kt` | Bounded paging for Google Drive and Microsoft Graph, with validation of every authenticated page. |
+| `source/LocalPhotoQuery.kt` | MediaStore query for device photos. |
+| `source/SourceFailure.kt`, `source/SourceIdentity.kt`, `source/SourceScope.kt` | Typed failure metadata; identity tokens stored beside credentials; the non-secret scope a cache entry belongs to. |
+| `source/TemporaryLinks.kt`, `source/TransportPolicy.kt` | Temporary download links with retry information; no fallback from a failed secure connection to a weaker one. |
+
+### Authorization and updates
+
+| Module | Responsibility |
+|---|---|
+| `auth/DeviceAuthorization.kt`, `auth/DeviceAuthViewModel.kt`, `auth/DeviceAuthResponses.kt` | One in-memory device-code session that survives Activity recreation; responses validated before codes are shown. |
+| `auth/OAuthAccounts.kt`, `auth/AccountTransactions.kt` | Account tickets kept in memory; account replacement serialized with in-flight responses. |
+| `UpdateDownloadFiles.kt`, `UpdateDownloadPolicy.kt`, `UpdatePackagePolicy.kt`, `UpdateRetentionPolicy.kt` | Serialized update staging, download and package checks, and retention of staged APKs the installer may still own. |
 
 ## Resources and build modules
 
@@ -126,6 +174,20 @@ mode-level behavior and upstream deltas are documented in
 | `DreamInteractionPolicyTest.kt` | Which Dream modes receive input. |
 | `RemoteInputPolicyTest.kt` | Key pass-through and the visualizer key mapping. |
 | `VisualizerRenderTuningTest.kt` | Viewport scaling, field sizing, and trail tuning invariants. |
+| `Psysuals320Test.kt` … `Psysuals329Test.kt` | One file per ported psysuals release (320, 322, 323 fixes, 324, 326, 328, 329): motion bounds, intensity levels, field-effect state and effect replacements. |
+| `HorizonModeTest.kt`, `CausticsModeTest.kt`, `LanternsModeTest.kt`, `ChromaWeaveModeTest.kt`, `TunnelModeTest.kt`, `SynapseGrowthTest.kt` | State and bounds of single effects. |
+| `TvFieldFrameRateTest.kt`, `VisualizerPerformanceContractsTest.kt`, `VertexBatchStorageTest.kt`, `CircleGeometryTest.kt`, `VisualizerTrailFadeTest.kt` | Field pixel budgets and governor, vertex budgets, batch storage, circle segments and trail fades. |
+| `VisualizerSelectionTest.kt`, `PerformanceOverlayTest.kt` | Enabled-effect reconciliation; text and throttle of the dev performance box. |
+| `AudioBandLevelTest.kt`, `AudioCaptureMonitorTest.kt`, `AudioSnapshotTest.kt` | Band levels, capture status and audio snapshots. |
+| `SessionJournalTest.kt`, `ProcessExitDiagnosticsTest.kt`, `ScreensaverPostmortemTest.kt`, `ScreensaverSessionTest.kt`, `CleanupActionsTest.kt` | Interruption detection, recorded state, normal stops, exit-reason names, saved reports and cleanup. |
+| `ImageCacheTest.kt`, `ImageCachePolicyTest.kt`, `CachePlanTest.kt`, `StaticImageFilesTest.kt`, `SlideshowPlaybackTest.kt` | Cache integrity and capacity, static-image files and slideshow order. |
+| `SourceSnapshotsTest.kt`, `SourceRefreshCoordinatorTest.kt`, `SourceFailureTest.kt`, `SourceScopeTest.kt`, `SourceSetupValidationTest.kt`, `ProgressiveSourcesTest.kt`, `RecoveryPoliciesTest.kt` | Source state, failures, scopes, setup validation and retry policies. |
+| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `GraphPagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt` | Provider paging, the Immich connection-test payload and temporary links. |
+| `TransportPolicyTest.kt`, `SameOriginRedirectInterceptorTest.kt`, `AuthenticatedRedirectTest.kt`, `HttpCallExtensionsTest.kt` | Transport downgrade rules, same-origin redirects and bounded HTTP bodies. |
+| `DeviceAuthorizationTest.kt`, `DeviceAuthResponsesTest.kt`, `AccountTransactionsTest.kt`, `CredentialMigrationTest.kt` | Device-code sessions, response validation, account replacement and credential migration. |
+| `UpdatePolicyTest.kt`, `UpdateDownloadFilesTest.kt`, `UpdateRetentionPolicyTest.kt`, `StartupErrorFragmentTest.kt` | Update checks, staging and retention; the Settings startup-error screen. |
+| `androidTest/VisualizerBackportIntegrationTest.kt`, `androidTest/VisualizerPerformanceIntegrationTest.kt` | Emulator GLES runs: all 42 effects compile, draw visibly, survive resize and stay within frame budgets. |
+| `androidTest/ScreensaverLifecycleTest.kt`, `PlaybackTransitionsTest.kt`, `ImageIntegrationTest.kt`, `CacheIsolationIntegrationTest.kt`, `AuthorizationRecreationTest.kt`, `UpdateInstallIntegrationTest.kt` | Emulator runs of the dream lifecycle, slide transitions, image loading, account-scoped cache, authorization recreation and update install. |
 | `psysuals/tests/test_*.py` | Upstream audio, settings, config, lifecycle, rendering regression, determinism, palette, recipe, quality, benchmark, and post-processing behavior. |
 
 Android compilation/device verification is intentionally delegated to GitHub
@@ -342,8 +404,9 @@ Dev visualizers attach `onPerformanceUpdate` to `devPerformanceOverlay` only whe
 the dev-only Display Overlays switch `show_performance_overlay`
 (`Prefs.SHOW_PERFORMANCE_OVERLAY`) is on; it defaults to off.
 Samples are accepted at most once per second and posted to Main only for the
-same active visualizer session. The display includes mode, viewport, frame time,
-FPS, vertices, bloom and allocated vertex staging. It does not measure total
+same active visualizer session. The display includes mode, viewport, the intensity
+level with the gain the current effect derives from it, frame time, FPS,
+vertices, bloom and allocated vertex staging. It does not measure total
 process or GPU memory. Stop removes the callback and hides the view; release
 builds never attach the callback. The persistent error overlay stays above the
 performance display.
@@ -376,7 +439,10 @@ tickets and credential snapshots are never logged or persisted.
 Every build writes a metadata-only `screensaver-postmortem.txt.active` marker while
 an engine session is active. A leftover marker is recorded separately as
 `.interrupted`, with an explicitly unknown cause. This is evidence of an unclean
-shutdown, not proof of a crash, ANR, native fault or low-memory kill. Dev builds
+shutdown, not proof of a crash, ANR, native fault or low-memory kill. Since
+2026-12-30 the marker also carries the last recorded state, and a session whose
+screensaver had already stopped showing is not reported (see “Session state
+and exit reasons”). Dev builds
 continue to show captured fatal and recoverable exception reports separately.
 Overlapping preview/dream sessions share marker ownership.
 
@@ -482,10 +548,39 @@ Downloads stage up to 50 MiB before any committed image is evicted. Published im
 
 Provider failures carry exception class chains and HTTP status only, with dedicated TLS categories. Saved source-failure metadata is separate from fatal/recoverable reports and never activates the fatal overlay. Device-auth bodies are limited to 64 KiB; codes, expiry, verification URL and credentials are checked before use.
 
-On API 30+, startup reads available Android historical exit records for Java/native crashes, ANRs, memory pressure and excessive resources. Reports include reason, status/signal, memory metrics and bounded ANR stack frames. Raw descriptions, arbitrary trace messages and native binary protobufs are not copied. Android may have no retained trace; API 21–29 keep the session-journal fallback. Fatal Java capture is registered in every build.
+On API 30+, startup reads available Android historical exit records for Java/native crashes, ANRs, memory pressure and excessive resources. Reports include reason, status/signal, memory metrics and bounded ANR stack frames. Arbitrary trace messages and native binary protobufs are not copied (since 2026-12-30 Android's own short description of the exit is included; see “Session state and exit reasons”). Android may have no retained trace; API 21–29 keep the session-journal fallback. Fatal Java capture is registered in every build.
 
 Settings Source status retains healthy and failed refresh timestamps and typed failure details, offers Retry now, and notifies active slideshow engines. Slideshow retries after connectivity returns and unregisters network callbacks on stop. Report read errors are distinct from empty reports; cache clearing displays progress. Verified app commit `479075d8c094866818cb5e37e84febe9ee012d5e` in [GitHub run 40402500712](https://github.com/Whichcraft/androsaver/actions/runs/40402500712): JVM tests across all eight variants, all 14 integration tests on each API 29/35 emulator, signed APK build/publication and downloaded-asset integrity passed. The published manifest confirms version `2.12.0`, code `377`, and its immutable APK URL targets this commit; the `dev-channel` tag matches. XML parsing, whitespace checks and four release-script tests passed locally; no local Android build ran. Real TV/provider certificate, reconnect and process-exit checks remain manual. No effects or vendored psysuals code changed.
 
 ### psysuals 3.20 native backport
 
 The source-only boundary is superseded: Kotlin now follows the 32-mode registry and latest effect changes from `0579390`. `EffectDynamics`, `HyperbolicMesh`, `FieldResize` and `FullscreenEffectMode` provide elapsed-time response/profile, connected sphere geometry, state resampling and GLES field rendering. Settings prunes removed names and exposes Auto/Laptop/TV profiles. Scene/bloom/display buffers are explicitly cleared on mode changes with two black presentation frames. Mobile particle/grid budgets and the normalized LiquidLight adaptation remain intentional differences detailed in the rewritten port notes. Added JVM and EGL regression tests. Verified app commit `18661a1d4153d4c9ceec0591e98f31afa7fe8e8c` in [run 40414215709](https://github.com/Whichcraft/androsaver/actions/runs/40414215709): all eight JVM variants, all 16 integration tests on each API 29/35 emulator, signed APK publication and downloaded-asset integrity passed. Published `2.12.5` / code `384`; channel tag and immutable manifest target confirmed.
+
+### Session state and exit reasons (2026-12-30)
+
+The former report for an interrupted session always read the same and named no
+cause. It now carries what is known:
+
+- `SessionJournal.note` stores the last state of the session in the marker.
+  Dev builds write it at start, on every effect switch and once a minute:
+  mode, effect, intensity level, running time, app version and Java heap.
+- `SessionJournal.event` keeps the newest twelve warnings of the session in
+  the marker. Dev builds record Android's memory warnings (`onTrimMemory`,
+  `onLowMemory`), visualizer render errors and, through `SlowFrameWatch`,
+  an effect whose frames stayed below 15 FPS for five seconds (once per
+  effect). The next start lists them in the report as `Warning:` lines.
+- `SessionJournal.settle` marks a session whose screensaver stopped showing
+  (`onDreamingStopped`, preview in the background). When Android removes the
+  process after that, the next start reports nothing.
+- `ProcessExitDiagnostics.collect` returns the newest exit Android recorded,
+  for every `ApplicationExitInfo` reason, with a plain explanation, Android's
+  own short description, the process state when it ended, status/signal and
+  PSS/RSS. Exits caused by the user, a permission change or an app update
+  are harmless: they are not saved and cancel the interruption report.
+- Dev builds read the exit record before the report is shown, so the report
+  and the one-line banner name the reason and the last state. When Android
+  has no record (always below API 30) the banner says so.
+- Release builds show neither the report nor the banner. They still save a
+  non-harmless exit record for **Saved diagnostics**; nothing is uploaded.
+
+Not yet verified by CI or on a device.

@@ -22,10 +22,12 @@ import kotlin.math.sin
  */
 class MoireWeaveMode : FullscreenEffectMode() {
     override val name = "MoireWeave"
-    // Upstream AnalyticField.MAX_GL_PIXELS. The rings are fine; shading them well
-    // below the screen size would add a moire of its own, so this effect keeps the
-    // full 1080p budget and no frame-time governor.
+    // Upstream AnalyticField.MAX_GL_PIXELS. At the full 1080p budget a TV stick
+    // reached under 12 FPS, so the frame-time governor lowers the field size
+    // until the effect holds its frame rate, like the other weave fields.
     override val maxFieldPixels = 1920 * 1080
+    override val largeScreenFieldPixels = 1280 * 720
+    override val adaptiveFieldScale = true
 
     internal companion object {
         const val REST_SEPARATION = .30f

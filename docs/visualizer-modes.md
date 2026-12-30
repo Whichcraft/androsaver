@@ -1,8 +1,8 @@
 # Visualizer Modes Reference
 
 The vendored reference is psysuals main `ce702a3` (v3.28.0). The Kotlin/GLES
-backport follows its 42 active modes. Morphogenesis, Mandelbox and Mycelium are
-removed.
+backport already follows psysuals 3.29 and its 42 active modes. Morphogenesis,
+Mandelbox and Mycelium are removed; SpiralWeave replaces Spiral.
 See the port notes for mobile simulation limits and desktop-only differences.
 
 All modes extend `BaseMode` (`com.androsaver.visualizer.BaseMode`):
@@ -29,43 +29,43 @@ Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → b
 | 5 | `TunnelMode` | Tunnel | Forward-only ride through a curving tube; rings, lines and shards fixed along the path |
 | 6 | `CorridorMode` | Corridor | First-person ride down a solid neon corridor with ribs, light bars and beat pulses |
 | 7 | `NovaMode` | Nova | 7-fold mirror kaleidoscope waveform |
-| 8 | `SpiralMode` | Spiral | 6-arm neon helix |
-| 9 | `BubblesMode` | Bubbles | Rising translucent bubbles |
-| 10 | `PlasmaMode` | Plasma | Full-screen sine-wave interference |
-| 11 | `BranchesMode` | Branches | Recursive fractal lightning tree |
-| 12 | `ButterfliesMode` | Butterflies | Neon butterfly pairs entering, orbiting, departing |
-| 13 | `FlowFieldMode` | FlowField | 8 000–40 000 particles riding a sine/cosine noise field with bass gravity + treble scatter |
-| 14 | `FireworksMode` | Fireworks | Firework rockets exploding into glowing embers |
-| 15 | `AuroraMode` | Aurora | Northern Lights curtains — 5 sinusoidal ribbons, additive blend |
-| 16 | `LatticeMode` | Lattice | Profile-based 22×14 Laptop / 14×9 TV crystal grid |
-| 17 | `MagnetarMode` | Magnetar | Source/sink magnetar pair with 4 000 flowing particles |
-| 18 | `SlimeMoldMode` | SlimeMold | Physarum-style agent simulation with adaptive-grid trail diffusion |
-| 19 | `MobiusMode` | Mobius | Solid shaded Mobius ribbon, upright in the screen plane |
-| 20 | `ChromaticMode` | Chromatic | Raindrop ripples with clean spectral rims |
-| 21 | `PersistenceMode` | Persistence | Five rigid solids with smooth axis reversals and colour drift |
-| 22 | `SynapseMode` | Synapse | Living 28–150-node graph whose size follows the music, with safe rewiring and traveling signals |
-| 23 | `HeartbeatMode` | Heartbeat | Expanding morphing neon rings |
-| 24 | `HyperbolicMode` | Hyperbolic | Connected sphere facets with hinged caps and shaded walls |
-| 25 | `LiquidLightMode` | LiquidLight | Fluorescent semi-Lagrangian-like dye waves |
-| 26 | `CymaticaMode` | Cymatica | Chladni-like nodal plate with drifting particles |
-| 27 | `PhasonMode` | Phason | Quasiperiodic wave interference field |
-| 28 | `TesseractMode` | Tesseract | Music-reactive 4-D hypercube rotating across multiple axes |
-| 29 | `FerrofluidMode` | Ferrofluid | Metallic liquid envelope and sharp magnetic peaks |
-| 30 | `ChromaWeaveMode` | ChromaWeave | Eightfold iridescent ribbons and breathing petals |
-| 31 | `HorizonMode` | Horizon | Spectrum-shaped mountain ridges scrolling toward a sun |
-| 32 | `CausticsMode` | Caustics | Caustic light net on the floor of a pool |
-| 33 | `LanternsMode` | Lanterns | Paper lanterns rising over a dark lake |
-| 34 | `MandalaLoomMode` | MandalaLoom | Woven sixfold rings travelling out of a log-polar tunnel |
-| 35 | `PrismTideMode` | PrismTide | Caustic sea light split into red, green and blue seams |
-| 36 | `SpiralWeaveMode` | SpiralWeave | Woven vortex of logarithmic spiral arms |
-| 37 | `NovaWeaveMode` | NovaWeave | Sevenfold kaleidoscope of woven, music-shaped rings |
+| 8 | `NovaWeaveMode` | NovaWeave | Sevenfold kaleidoscope of woven, music-shaped rings |
+| 9 | `SpiralWeaveMode` | SpiralWeave | Woven vortex of logarithmic spiral arms |
+| 10 | `BubblesMode` | Bubbles | Rising translucent bubbles |
+| 11 | `PlasmaMode` | Plasma | Full-screen sine-wave interference |
+| 12 | `BranchesMode` | Branches | Recursive fractal lightning tree |
+| 13 | `BranchesWeaveMode` | BranchesWeave | Woven fractal tree: seven trunks forking six times into arches |
+| 14 | `ButterfliesMode` | Butterflies | Neon butterfly pairs entering, orbiting, departing |
+| 15 | `FlowFieldMode` | FlowField | 8 000–40 000 particles riding a sine/cosine noise field with bass gravity + treble scatter |
+| 16 | `FireworksMode` | Fireworks | Firework rockets exploding into glowing embers |
+| 17 | `AuroraMode` | Aurora | Northern Lights curtains — 5 sinusoidal ribbons, additive blend |
+| 18 | `LatticeMode` | Lattice | Profile-based 22×14 Laptop / 14×9 TV crystal grid |
+| 19 | `MagnetarMode` | Magnetar | Source/sink magnetar pair with 4 000 flowing particles |
+| 20 | `SlimeMoldMode` | SlimeMold | Physarum-style agent simulation with adaptive-grid trail diffusion |
+| 21 | `MobiusMode` | Mobius | Solid shaded Mobius ribbon, upright in the screen plane |
+| 22 | `ChromaticMode` | Chromatic | Raindrop ripples with clean spectral rims |
+| 23 | `PersistenceMode` | Persistence | Five rigid solids with smooth axis reversals and colour drift |
+| 24 | `SynapseMode` | Synapse | Living 28–150-node graph whose size follows the music, with safe rewiring and traveling signals |
+| 25 | `HeartbeatMode` | Heartbeat | Expanding morphing neon rings |
+| 26 | `HyperbolicMode` | Hyperbolic | Connected sphere facets with hinged caps and shaded walls |
+| 27 | `LiquidLightMode` | LiquidLight | Fluorescent semi-Lagrangian-like dye waves |
+| 28 | `CymaticaMode` | Cymatica | Chladni-like nodal plate with drifting particles |
+| 29 | `PhasonMode` | Phason | Quasiperiodic wave interference field |
+| 30 | `TesseractMode` | Tesseract | Music-reactive 4-D hypercube rotating across multiple axes |
+| 31 | `FerrofluidMode` | Ferrofluid | Metallic liquid envelope and sharp magnetic peaks |
+| 32 | `ChromaWeaveMode` | ChromaWeave | Eightfold iridescent ribbons and breathing petals |
+| 33 | `HorizonMode` | Horizon | Spectrum-shaped mountain ridges scrolling toward a sun |
+| 34 | `CausticsMode` | Caustics | Caustic light net on the floor of a pool |
+| 35 | `LanternsMode` | Lanterns | Paper lanterns rising over a dark lake |
+| 36 | `MandalaLoomMode` | MandalaLoom | Woven sixfold rings travelling out of a log-polar tunnel |
+| 37 | `PrismTideMode` | PrismTide | Caustic sea light split into red, green and blue seams |
 | 38 | `HexLoomMode` | HexLoom | Endless honeycomb of woven rosettes |
 | 39 | `MoireWeaveMode` | MoireWeave | Two ring systems interlacing into moire fringes |
 | 40 | `LotusBloomMode` | LotusBloom | Mandala of glass petals that opens with the bass |
 | 41 | `BarsMode` | Spectrum | Log-spaced spectrum + waveform overlay |
 | 42 | `WaterfallMode` | Waterfall | Scrolling time-frequency spectrogram |
 
-Remote: **Channel +/−** and, by default, **←/→** cycle modes. **↑/↓** changes the intensity level (1–10). With Left/Right Buttons set to skip tracks, **←/→** send previous/next track to the music player instead; media keys always pass through to the player.
+Remote: **←/→** cycle modes, as do **Channel +/−** where the TV passes them on. **↑/↓** changes the intensity level (1–10). Media keys always pass through to the music player.
 Auto-cycle: configurable interval (Off / 1 / 2 / 5 / 10 / 15 min). It rotates
 through the enabled subset in registry order; Random mode chooses randomly
 from that same subset. The current registry contains 42 active modes. The
@@ -80,11 +80,11 @@ Seven concentric polygons (3→9 sides). Rings rotate at graduated per-ring spee
 
 ## CubeMode
 
-Two fitted wireframe cubes and two independent satellites, with the psysuals 3.24 (v1.4.2-style) bump: beats kick the damped, capped rotation, and each beat rise springs the scale outward (capped at 1.25) and brightens and widens the main lines. Satellites are drawn directly, without a trail. Android keeps the 18/255 fade, its bounded main-cube echo and the profile motion scale. Projection scales with the viewport and trail samples use 60 Hz time units.
+Two fitted wireframe cubes and two independent satellites. The cubes tumble at a calm steady pace; mids, bass and treble each drive one rotation axis. A beat rise swings the damped rotation (caps 0.055/0.06/0.035 per frame), springs the scale outward (capped at 1.25) and brightens and widens the main lines. The satellites' trails are redrawn every frame from their last 44 positions: a ribbon along each corner's path plus an echo cube at every sixth position. Android keeps the 18/255 fade, its bounded main-cube echo (14 frames) and the profile motion scale. Projection scales with the viewport and trail samples use 60 Hz time units. psysuals 3.29 made the cube calmer than 3.28: the steady tumble is about a quarter slower and beat kicks about a third softer.
 
 ## TriFluxMode
 
-A triangle mosaic with two rainbow sweeps. One interior tile activates per rising beat edge with a cooldown; elapsed-time lifetimes and substepped springs return it to the grid. Active triangles fit inside the viewport and retain state on resize. All outlines use antialiased alpha-fringe geometry.
+A triangle mosaic with two rainbow sweeps. One interior tile activates per rising beat edge with a cooldown; elapsed-time lifetimes and substepped springs return it to the grid. Active triangles fit inside the viewport and retain state on resize. All outlines use antialiased alpha-fringe geometry. Since psysuals 3.29 the large triangles turn with the music: 0.005 per frame in silence, up to 0.042 with bass, mids and treble, plus a kick on every beat rise (capped at 0.06).
 
 ## PlasmaMode
 
@@ -105,10 +105,6 @@ First-person ride down a solid neon corridor. Wall, floor and ceiling panels are
 ## NovaMode
 
 Waveform rendered with 7-fold rotational symmetry. Each spoke mirrors waveform amplitude. Beat expands radius. Layers spin at different speeds. High energy → more layers active. Silence: slow spin, minimal amplitude.
-
-## SpiralMode
-
-6 helical arms. Bass controls radius breathing. Beat triggers brightness flash and arm thickness pulse. Mid controls spiral tightness (pitch). Arms fade toward center. Silence: arms collapse to thin dim lines; restores pre-session radius on mode exit.
 
 ## BubblesMode
 
@@ -249,6 +245,20 @@ seams split into red, green and blue lines. Bass deepens and slows the swell,
 mids open and close the colour split, treble adds white glints where all three
 seams meet.
 
+## BranchesWeaveMode
+
+psysuals 3.29, on `FullscreenEffectMode` like the fields below. Seven trunks
+leave the centre and fork six times. The shader folds the plane at every fork
+(mirror across the branch, rotate by the fork angle, scale by 1/0.66), so six
+loop steps shade the whole tree. Each branch is a pair of threads twisted
+around each other; where neighbouring forks meet they close into arches.
+Smoothed bass lengthens the trunks (0.38 to 0.45), a beat rise launches a
+`BeatRing` whose position is a path length from the centre to the tips, mids
+open the forks and speed up the twist, treble lights the fork nodes. Even and
+odd fork levels sway against each other; their rotations are computed once
+per frame and passed as one `vec4`. It uses the 1080p/720p pixel budget and
+the frame-time governor.
+
 ## SpiralWeaveMode, NovaWeaveMode, HexLoomMode, MoireWeaveMode, LotusBloomMode
 
 GLES2 ports of the five psysuals 3.28 field-engine effects on
@@ -268,9 +278,9 @@ ring (Spiral Weave, Hex Loom, Lotus Bloom).
   lowers the zoom so the cells swell; a beat sends a wave of light outward;
   the drift wraps at the lattice period.
 - **MoireWeave**: two orbiting poles send out fine rings. Bass moves the
-  poles apart, mids speed the rings, treble lights the crossings. It keeps
-  the full 1080p budget and has no frame-time governor, because shading fine
-  rings at a lower resolution would add a moire of its own.
+  poles apart, mids speed the rings, treble lights the crossings. It shades
+  at most 1920x1080, 1280x720 on screens above 1080p, and uses the frame-time
+  governor: at the full 1080p budget the TV stick reached only 11.6 FPS.
 - **LotusBloom**: four rings of pointed petals around a jewel. Smoothed bass
   opens the petals, a beat sends a bloom of light outward, mids move the
   veins, treble sparkles on the outlines.
@@ -301,7 +311,10 @@ Vertical bars on log-frequency scale. Bar height = FFT magnitude. Peak markers d
 4. Register the mode in `VisualizerRenderer.modes` in the intended rotation
    order.
 5. Add the same display name to both `viz_effect_entries` and
-   `viz_effect_values` in `res/values/arrays.xml`.
+   `viz_effect_values` in `res/values/arrays.xml`, and give the effect its
+   intensity range in `Intensity.kt` (without one it uses the default range).
+   When the mode replaces another, add the old name to
+   `VisualizerSelection.REPLACED` and update the mode counts in the tests.
 6. Update `docs/visualizer-modes.md`,
    `docs/visualizer-music-reactivity.md`, and, for an upstream delta,
    `docs/psysuals-port-notes.md`.

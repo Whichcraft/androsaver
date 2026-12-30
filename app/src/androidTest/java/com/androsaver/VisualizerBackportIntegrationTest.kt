@@ -143,7 +143,7 @@ class VisualizerBackportIntegrationTest {
             repeat(3){renderer.onDrawFrame(null)}
             assertNull("${mode.name} failed",failure)
             assertEquals("${mode.name} GL error",GLES20.GL_NO_ERROR,GLES20.glGetError())
-            if(mode.name in setOf("Ferrofluid","Phason","Hyperbolic","ChromaWeave","Caustics","MandalaLoom","PrismTide","SpiralWeave","NovaWeave","HexLoom","MoireWeave","LotusBloom"))assertTrue("${mode.name} invisible",pixel().any{it>0})
+            if(mode.name in setOf("Ferrofluid","Phason","Hyperbolic","ChromaWeave","Caustics","MandalaLoom","PrismTide","SpiralWeave","NovaWeave","HexLoom","MoireWeave","LotusBloom","BranchesWeave"))assertTrue("${mode.name} invisible",pixel().any{it>0})
             if(mode.name in setOf("Cymatica","LiquidLight"))assertTrue("${mode.name} invisible",anyBrightPixel())
             renderer.onSurfaceChanged(null,240,180);repeat(4){renderer.onDrawFrame(null)}
             assertNull("${mode.name} resize failed",failure)

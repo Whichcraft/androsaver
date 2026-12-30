@@ -8,7 +8,6 @@ import com.androsaver.visualizer.modes.CubeMode
 import com.androsaver.visualizer.modes.FullscreenEffectMode
 import com.androsaver.visualizer.modes.MagnetarMode
 import com.androsaver.visualizer.modes.NovaMode
-import com.androsaver.visualizer.modes.SpiralMode
 import org.junit.Assert.*
 import org.junit.Test
 import kotlin.math.abs
@@ -19,7 +18,7 @@ class Psysuals326Test {
     @Test fun cubeOnlyKicksOnBeatRisesAndAHeldBeatDoesNotPinTheSpin() {
         val calm = CubeMode().also { it.reset() }
         repeat(600) { calm.advanceMotion(0f, 0f, 0f, 0f, 1f) }
-        // psysuals 3.28 made the steady tumble livelier again (about 0.024 per frame).
+        // The steady tumble is about 0.018 per frame.
         assertTrue("steady spin stays well below the caps (${calm.rotationVelocity})", calm.rotationVelocity < .03f)
 
         val held = CubeMode().also { it.reset() }
@@ -28,26 +27,6 @@ class Psysuals326Test {
         assertTrue("the spin is capped ($peak)", peak <= CubeMode.SPIN_CAP_Y + 1e-6f)
         // Upstream used to kick on the beat level every frame and sat at the cap.
         assertTrue("a held beat settles below the cap (${held.rotationVelocity})", held.rotationVelocity < CubeMode.SPIN_CAP_Y - .003f)
-    }
-
-    @Test fun spiralTravelStaysUnderOnePointSpacingAndIsSmoothed() {
-        val mode = SpiralMode().also { it.reset() }
-        val first = mode.advance(40f, 40f, 1f)
-        assertTrue("one loud frame eases in ($first)", first < SpiralMode.SPACING * .95f)
-        var travel = 0f
-        repeat(120) { travel = mode.advance(40f, 40f, 1f) }
-        assertEquals(SpiralMode.SPACING * .95f, travel, 1e-4f)
-        assertTrue(travel < SpiralMode.SPACING)
-        // Travel follows the frame step: a 30 Hz frame moves twice as far.
-        assertEquals(2f * travel, mode.advance(40f, 40f, 2f), 1e-4f)
-    }
-
-    @Test fun spiralFitsTheVertexBatchAt4kUnderLoudBeats() {
-        val draw = CountingDraw(3840, 2160)
-        val mode = SpiralMode().also { it.reset() }
-        val loud = AudioData(fft = FloatArray(512) { 2f }, beat = 1.5f, deltaSeconds = 1f / 60f)
-        repeat(30) { draw.vertices = 0; mode.draw(draw, loud, it) }
-        assertTrue("vertices per frame ${draw.vertices}", draw.vertices < 200_000)
     }
 
     @Test fun magnetarSinkAttractsSourceRepelsAndCountStaysFixed() {
