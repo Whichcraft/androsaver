@@ -254,6 +254,13 @@ class SettingsActivity : AppCompatActivity() {
                         updateWeatherSummary(enabled = newValue as Boolean)
                         true
                     }
+                findPreference<SwitchPreferenceCompat>(Prefs.SHOW_CLOCK)
+                    ?.setOnPreferenceChangeListener { _, newValue ->
+                        val enabled = newValue as Boolean
+                        updatePhotoLocationPermission(enabled)
+                        if (enabled) requestPhotoLocationPermission()
+                        true
+                    }
                 updateWeatherSummary()
                 updatePhotoLocationPermission()
                 if (BuildConfig.PLAY_STORE) findPreference<Preference>("about_app")?.isVisible = false
@@ -290,8 +297,8 @@ class SettingsActivity : AppCompatActivity() {
         override fun onPreferenceTreeClick(preference: Preference): Boolean {
             return when (preference.key) {
                 "photo_location_permission" -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        photoLocationPermissionLauncher.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
+                    if (Prefs.get(requireContext()).getBoolean(Prefs.SHOW_CLOCK, false)) {
+                        requestPhotoLocationPermission()
                     }
                     true
                 }
@@ -638,18 +645,30 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        private fun updatePhotoLocationPermission() {
+        private fun updatePhotoLocationPermission(
+            showClock: Boolean = Prefs.get(requireContext()).getBoolean(Prefs.SHOW_CLOCK, false)
+        ) {
             findPreference<Preference>("photo_location_permission")?.apply {
-                isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val granted = ContextCompat.checkSelfPermission(
-                        requireContext(), Manifest.permission.ACCESS_MEDIA_LOCATION
-                    ) == PackageManager.PERMISSION_GRANTED
+                val available = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                isVisible = available && showClock
+                if (available) {
+                    val granted = hasPhotoLocationPermission()
                     isEnabled = !granted
                     setSummary(if (granted) R.string.photo_location_permission_granted else R.string.photo_location_permission_summary)
                 }
             }
         }
+
+        private fun requestPhotoLocationPermission() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !hasPhotoLocationPermission()) {
+                photoLocationPermissionLauncher.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
+            }
+        }
+
+        private fun hasPhotoLocationPermission() =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || ContextCompat.checkSelfPermission(
+                requireContext(), Manifest.permission.ACCESS_MEDIA_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
 
         private fun hasAudioPermission() =
             ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

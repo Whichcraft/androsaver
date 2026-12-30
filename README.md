@@ -457,13 +457,13 @@ These settings apply in **Static Image, Slideshow, and Visualizer modes**.
 | Setting | Options | Default | Description |
 |---------|---------|---------|-------------|
 | **Show Clock** | On / Off | Off | Display the time, date, and photo details in the corner |
-| **Allow Device Photo Locations** | Android 10+ | — | Allow reading GPS metadata from device photos |
+| **Allow Device Photo Locations** | Android 10+ | — | Shown after Show Clock is enabled; allows reading GPS metadata from device photos |
 | **Show Weather** | On / Off | Off | Show current weather in the corner |
 | **City** | text | — | City name passed to OpenWeatherMap |
 | **OpenWeatherMap API Key** | text | — | Free API key from openweathermap.org |
 | **Show Performance Overlay** | On / Off | Off | Dev builds only: a box over the visualizer with the effect, resolution, intensity level and gain, frame time and FPS |
 
-When **Show Clock** is enabled, the photo's EXIF date and time appear with the clock in the bottom-right corner, or show as unavailable if the photo has no readable EXIF date. If GPS coordinates are present, the nearest city within 20 km and country are shown; otherwise only the country is shown when known. Location lookup is offline and approximate. On Android 10 and later, use **Allow Device Photo Locations** to permit reading GPS metadata from device photos. City data is from [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); country boundaries are from [Natural Earth](https://www.naturalearthdata.com/). The generated datasets are vendored under `app/geodata`, documented in `app/geodata/README.md`, and checksum-verified by the build.
+When **Show Clock** is enabled, the photo's EXIF date and time appear with the clock in the bottom-right corner, or show as unavailable if the photo has no readable EXIF date. If GPS coordinates are present, the nearest city within 20 km and country are shown; otherwise only the country is shown when known. Location lookup is offline and approximate. On Android 10 and later, enabling **Show Clock** asks for **Allow Device Photo Locations** to permit reading GPS metadata from device photos. City data is from [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); country boundaries are from [Natural Earth](https://www.naturalearthdata.com/). The generated datasets are vendored under `app/geodata`, documented in `app/geodata/README.md`, and checksum-verified by the build.
 
 ### General Settings
 
