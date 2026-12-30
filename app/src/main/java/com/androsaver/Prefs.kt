@@ -8,6 +8,21 @@ object Prefs {
         return SecurePreferences.wrap(context)
     }
 
+    /**
+     * Saved intensity level (1..10). A value saved by the former five-step
+     * setting is converted to its nearest level once and then removed.
+     */
+    fun intensityLevel(prefs: SharedPreferences): Int {
+        val stored = prefs.getString(VISUALIZER_INTENSITY_LEVEL, null)
+        if (stored != null) return com.androsaver.visualizer.Intensity.parseLevel(stored)
+        val legacy = prefs.getString(VISUALIZER_INTENSITY, null)?.toFloatOrNull()
+            ?: return com.androsaver.visualizer.Intensity.DEFAULT_LEVEL
+        val level = com.androsaver.visualizer.Intensity.levelFromLegacyMultiplier(legacy)
+        prefs.edit().putString(VISUALIZER_INTENSITY_LEVEL, level.toString())
+            .remove(VISUALIZER_INTENSITY).apply()
+        return level
+    }
+
 
     // Google Drive
     const val ENABLE_GOOGLE_DRIVE = "source_google_drive"
@@ -91,7 +106,10 @@ object Prefs {
     // Visualizer
     const val VISUALIZER_MODE      = "visualizer_mode"
     const val VISUALIZER_PROFILE = "visualizer_profile"
+    /** Former five-step beat multiplier (0.0..2.0); read once by [intensityLevel]. */
     const val VISUALIZER_INTENSITY = "visualizer_intensity"
+    /** Intensity level 1..10 (psysuals 3.28); 5 is each effect's tuned default. */
+    const val VISUALIZER_INTENSITY_LEVEL = "visualizer_intensity_level"
     const val VIZ_CYCLE_INTERVAL   = "viz_cycle_interval"
     const val VIZ_ENABLED_MODES    = "viz_enabled_modes"
     const val VIZ_KNOWN_MODES      = "viz_known_modes"

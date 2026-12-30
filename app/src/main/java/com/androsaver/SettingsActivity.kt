@@ -189,6 +189,9 @@ class SettingsActivity : AppCompatActivity() {
                 prefs.edit().putStringSet(Prefs.VIZ_ENABLED_MODES, selectedEffects)
                     .putStringSet(Prefs.VIZ_KNOWN_MODES, availableEffects).apply()
                 findPreference<MultiSelectListPreference>(Prefs.VIZ_ENABLED_MODES)?.values = selectedEffects
+                // Shows a level converted from the former five-step setting, or 5.
+                findPreference<ListPreference>(Prefs.VISUALIZER_INTENSITY_LEVEL)?.value =
+                    Prefs.intensityLevel(prefs).toString()
                 val currentMode = prefs.getString(Prefs.SCREENSAVER_MODE, Prefs.MODE_SLIDESHOW) ?: Prefs.MODE_SLIDESHOW
                 updateModeVisibility(currentMode)
                 cleanupLegacyStaticImageUrl()

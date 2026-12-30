@@ -15,7 +15,9 @@ import kotlin.math.*
  * background stays black: only the two bodies and the particle streams glow.
  *
  *   Bass   → emission speed and orbit speed (smoothed, moderate)
- *   Treble → slight particle lightness lift
+ *   Beat   → both magnetars pulsate (psysuals 3.28): they swell and flare, the
+ *            sink a moment after the source, then settle
+ *   Treble → slight particle lightness lift, a fine shimmer on the bodies
  *
  * Android: 4 000 particles drawn as small additive quads at full resolution
  * (upstream plots single pixels into a half-resolution trail). The bodies are
@@ -34,6 +36,8 @@ class MagnetarMode : FullscreenEffectMode() {
         const val RESEED = 0.0015f  // share of particles re-emitted per frame regardless
         const val SOFT = 0.004f     // field softening, in half-heights squared
         const val BODY_R = 0.16f    // body radius, in half-heights of the output
+        const val PULSE_GROW = 0.55f // extra body size at a full pulse (share of the rest size)
+        const val PULSE_MAX = 1.0f   // the pulse is clipped here, so bodies stay bounded
         const val FADE_ALPHA = 40f / 255f
         private const val TAU = (2.0 * PI).toFloat()
     }
@@ -46,6 +50,12 @@ class MagnetarMode : FullscreenEffectMode() {
     private var rng   = kotlin.random.Random(0x3A67)
     internal var rot  = 0f; private set
     internal var bass = 0f; private set
+    /** Fast body pulse, follows the beat. */
+    internal var pulse = 0f; private set
+    /** The pulse a moment earlier; the sink answers with it. */
+    internal var pulsePrev = 0f; private set
+    /** Treble flicker on the bodies. */
+    internal var shimmer = 0f; private set
     private var initialized = false
     private var firstFrame = true
     private var lastW = 0f
@@ -55,12 +65,31 @@ class MagnetarMode : FullscreenEffectMode() {
     private val bodySource = FloatArray(2)
     private val bodySink = FloatArray(2)
     private val bodyIntensity = FloatArray(1)
+    /** Source and sink size relative to rest, and their additive flare. */
+    private val bodyScales = FloatArray(2)
+    private val bodyFlares = FloatArray(2)
     private val bodyUniforms = mapOf(
         "u_source" to bodySource,
         "u_sink" to bodySink,
         "u_radius" to floatArrayOf(.5f * BODY_R),
-        "u_intensity" to bodyIntensity
+        "u_intensity" to bodyIntensity,
+        "u_scale" to bodyScales,
+        "u_flare" to bodyFlares
     )
+
+    /**
+     * Current size of a body relative to its rest size. The sink answers a
+     * moment later and a little weaker, so the pair reads as one pulse
+     * travelling from the source to the sink.
+     */
+    internal fun bodyScale(sink: Boolean = false): Float =
+        1f + PULSE_GROW * (if (sink) pulsePrev * .8f else pulse) + .05f * shimmer
+
+    /** A pulse also flares: extra brightness of a body at [scale], 0 below 4 %. */
+    internal fun bodyFlare(scale: Float): Float {
+        val flare = minOf(1f, (scale - 1f) / PULSE_GROW)
+        return if (flare > .04f) flare * (200f / 255f) else 0f
+    }
 
     override fun onSurfaceCreated() {
         super.onSurfaceCreated()
@@ -69,6 +98,7 @@ class MagnetarMode : FullscreenEffectMode() {
 
     override fun reset() {
         rot = 0f; bass = 0f; initialized = false; firstFrame = true
+        pulse = 0f; pulsePrev = 0f; shimmer = 0f
         lastW = 0f; lastH = 0f
         rng = kotlin.random.Random(0x3A67)
     }
@@ -97,6 +127,12 @@ class MagnetarMode : FullscreenEffectMode() {
         if (!initialized || w != lastW || h != lastH) scatter(w, h)
         val level = if (beat.isFinite()) beat.coerceIn(0f, 1f) else 0f
         bass += (level - bass) * (1f - .94f.pow(step))
+        // Body pulse: jumps up with the beat and falls back within a few
+        // frames, so the two bodies visibly throb with the music.
+        pulsePrev += (pulse - pulsePrev) * (1f - .70f.pow(step))
+        val target = minOf(PULSE_MAX, level)
+        val rate = if (target > pulse) .55f else .14f
+        pulse += (target - pulse) * (1f - (1f - rate).pow(step))
         rot = (rot + (.0035f + bass * .004f) * step) % TAU
 
         val half = minOf(w, h) * .5f
@@ -143,6 +179,8 @@ class MagnetarMode : FullscreenEffectMode() {
         val step = prepare(draw, audio).step
         val high = if (audio.treble.isFinite()) audio.treble else 0f
         advance(W, H, audio.beat, step)
+        val treble = high.coerceIn(0f, 1f)
+        shimmer += (treble * (.5f + .5f * sin(tick * .9f)) - shimmer) * (1f - .7f.pow(step))
 
         draw.fadeBlackTimed(FADE_ALPHA, step)
         draw.setAdditiveBlend()
@@ -150,7 +188,9 @@ class MagnetarMode : FullscreenEffectMode() {
             // Warm near the source, cool near the sink; dimmer far from both.
             val prog = ds[i] / (ds[i] + dk[i])
             val h = ((.07f - prog * .47f) % 1f + 1f) % 1f
-            val light = .08f + .42f * exp(-minOf(ds[i], dk[i]) * 2.5f) + .05f * bass + .03f * high
+            // The stream leaving the source flares with the body pulse.
+            val light = .08f + .42f * exp(-minOf(ds[i], dk[i]) * 2.5f) + .05f * bass + .03f * high +
+                .16f * pulse * exp(-ds[i] * 5f)
             GLDraw.hsl(h, 1f, light.coerceIn(0f, 1f), 1f, particleColour)
             val c = particleColour
             draw.particle(px[i], py[i], 1.5f, c[0], c[1], c[2], 0.7f)
@@ -164,12 +204,14 @@ class MagnetarMode : FullscreenEffectMode() {
         bodyIntensity[0] = if (firstFrame) 1f else
             1f - exp(ln(1f - FADE_ALPHA) * step.coerceIn(0f, 6f))
         firstFrame = false
+        bodyScales[0] = bodyScale(); bodyScales[1] = bodyScale(sink = true)
+        bodyFlares[0] = bodyFlare(bodyScales[0]); bodyFlares[1] = bodyFlare(bodyScales[1])
         renderField(draw, bodyUniforms)
         draw.setNormalBlend()
     }
 
     override val fragmentShader = """
-        uniform vec2 u_resolution, u_source, u_sink;
+        uniform vec2 u_resolution, u_source, u_sink, u_scale, u_flare;
         uniform float u_radius, u_intensity;
 
         vec3 source(float d) {
@@ -193,11 +235,12 @@ class MagnetarMode : FullscreenEffectMode() {
         void main() {
             float radius = max(4.0, min(u_resolution.x, u_resolution.y) * u_radius);
             vec2 p = gl_FragCoord.xy;
-            float ds = length(p - u_source * u_resolution) / radius;
-            float dk = length(p - u_sink * u_resolution) / radius;
+            // Each body swells with its pulse and flares on top.
+            float ds = length(p - u_source * u_resolution) / (radius * u_scale.x);
+            float dk = length(p - u_sink * u_resolution) / (radius * u_scale.y);
             vec3 colour = vec3(0.0);
-            if (ds < 1.0) colour += source(ds) * pow(1.0 - ds, 1.5);
-            if (dk < 1.0) colour += sink(dk) * pow(1.0 - dk, 1.5);
+            if (ds < 1.0) colour += source(ds) * pow(1.0 - ds, 1.5) * (1.0 + u_flare.x);
+            if (dk < 1.0) colour += sink(dk) * pow(1.0 - dk, 1.5) * (1.0 + u_flare.y);
             gl_FragColor = vec4(clamp(colour, 0.0, 1.0), u_intensity);
         }
     """.trimIndent()

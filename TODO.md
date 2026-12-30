@@ -1,5 +1,21 @@
 # TODO
 
+## psysuals 3.28 Android backport — 2026-12-30
+
+- [x] Import upstream main `ce702a3` (v3.28.0) as a squashed subtree and verify
+  the tree against upstream.
+- [x] Port the ten intensity levels (renderer, remote keys, Settings list and
+  one-time conversion of the former five-step value).
+- [x] Port SpiralWeave, NovaWeave, HexLoom, MoireWeave and LotusBloom and
+  register them before Spectrum and Waterfall in the renderer and both arrays.
+- [x] Port the Cube, Magnetar, Synapse and Tesseract changes.
+- [ ] GitHub builder: compile and run the JVM tests (`Psysuals328Test` and the
+  adjusted 3.24/3.26/Synapse tests) and the API 29/35 GLES integration tests;
+  nothing was compiled or run locally.
+- [ ] Check the five new shaders and the pulsing Magnetar bodies on a TV stick
+  (frame rate with the field governor, GLSL ES 1.0 driver acceptance).
+- [ ] Increase `versionCode`/`versionName` before publishing.
+
 ## Release identity, ordering and resumption — 2026-11-11
 
 - [x] Own version `2.12.9` / code `390` explicitly in app/build.gradle;

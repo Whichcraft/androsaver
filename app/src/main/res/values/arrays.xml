@@ -69,6 +69,8 @@
         <item>Phason</item><item>Tesseract</item><item>Ferrofluid</item>
         <item>ChromaWeave</item><item>Horizon</item><item>Caustics</item>
         <item>Lanterns</item><item>MandalaLoom</item><item>PrismTide</item>
+        <item>SpiralWeave</item><item>NovaWeave</item><item>HexLoom</item>
+        <item>MoireWeave</item><item>LotusBloom</item>
         <item>Spectrum</item><item>Waterfall</item>
     </string-array>
     <string-array name="viz_effect_values">
@@ -84,6 +86,8 @@
         <item>Phason</item><item>Tesseract</item><item>Ferrofluid</item>
         <item>ChromaWeave</item><item>Horizon</item><item>Caustics</item>
         <item>Lanterns</item><item>MandalaLoom</item><item>PrismTide</item>
+        <item>SpiralWeave</item><item>NovaWeave</item><item>HexLoom</item>
+        <item>MoireWeave</item><item>LotusBloom</item>
         <item>Spectrum</item><item>Waterfall</item>
     </string-array>
 
@@ -182,18 +186,28 @@
     </string-array>
 
     <string-array name="visualizer_intensity_entries">
-        <item>Off</item>
-        <item>Low</item>
-        <item>Medium</item>
-        <item>High</item>
-        <item>Max</item>
+        <item>1 / 10 (calmest)</item>
+        <item>2 / 10</item>
+        <item>3 / 10</item>
+        <item>4 / 10</item>
+        <item>5 / 10 (default)</item>
+        <item>6 / 10</item>
+        <item>7 / 10</item>
+        <item>8 / 10</item>
+        <item>9 / 10</item>
+        <item>10 / 10 (strongest)</item>
     </string-array>
     <string-array name="visualizer_intensity_values">
-        <item>0.0</item>
-        <item>0.5</item>
-        <item>1.0</item>
-        <item>1.5</item>
-        <item>2.0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
     </string-array>
     <string-array name="visual_profile_entries"><item>Auto (resolution)</item><item>Laptop (gentle)</item><item>TV (stronger light)</item></string-array>
     <string-array name="visual_profile_values"><item>auto</item><item>laptop</item><item>tv</item></string-array>

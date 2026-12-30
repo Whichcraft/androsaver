@@ -34,7 +34,7 @@ class SynapseGrowthTest {
             assertTrue(mode.sparkCount <= SynapseMode.MAX_SPARKS)
         }
         val grown = mode.nNodes
-        assertTrue("grown to $grown", grown > SynapseMode.QUIET_NODES + 10)
+        assertTrue("grown to $grown", grown > SynapseMode.QUIET_NODES + 30)
         assertTrue(grown <= SynapseMode.MAX_NODES)
         assertTrue(mode.sparkCount > 0 && draw.rings > 0)
         assertTrue(mode.signalEdgesValid())

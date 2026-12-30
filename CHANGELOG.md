@@ -4,6 +4,22 @@
 
 ### Added
 
+- 2026-12-30: Ten intensity levels per effect from psysuals 3.28. Effect
+  Intensity in Settings lists levels 1 to 10 instead of Off, Low, Medium, High
+  and Max, and Up/Down on the remote move one level. Each effect has its own
+  range: level 5 is its tuned default and behaves as the former default
+  (Low), level 1 is the calmest setting that still follows the music, level 10
+  the strongest it handles well. The level also scales the mid and treble
+  response gently. A saved Off/Low/Medium/High/Max value is converted once to
+  its nearest level (1, 5, 9, 10, 10).
+- 2026-12-30: Added five effects from psysuals 3.28, placed before Spectrum
+  and Waterfall: SpiralWeave (a woven vortex of spiral arms), NovaWeave (a
+  sevenfold kaleidoscope of woven rings and stars), HexLoom (an endless
+  honeycomb of woven rosettes), MoireWeave (two ring systems interlacing into
+  moire fringes) and LotusBloom (a mandala of glass petals that opens with the
+  bass). The registry now has 42 effects; new effects are enabled in saved
+  selections automatically.
+
 - 2026-12-07: Dev builds have a "Show Performance Overlay" switch under
   Display Overlays. It is off by default and brings back the visualizer
   performance box (effect, resolution, frame time, FPS and vertex count);
@@ -23,10 +39,22 @@
 
 ### Changed
 
+- 2026-12-30: Cube has the look of its first version back (psysuals 3.28): a
+  lively steady tumble, beat rises that swing the rotation, a size cap of
+  1.35, and satellites that orbit faster and leave long trailing ribbons and
+  echo cubes drawn from their last 44 positions.
+- 2026-12-30: Both Magnetar bodies pulsate with the beat: they swell by up to
+  about half their size and flare, the sink a moment after the source, and
+  the particle stream beside the source flares with them.
+- 2026-12-30: Synapse's size follows the music in both directions: from 48
+  dots in silence (previously 70) to 150 in busy passages. Missing dots sprout
+  at up to six per second, each with a flash and a small ring at its parent;
+  surplus dots fade and retire about twice per second.
+- 2026-12-30: Tesseract leaves more trailing lines: eight echoes reaching back
+  24 frames (previously three over six) and a ribbon along the path of every
+  vertex.
 - 2026-12-30: Imported psysuals upstream `main` `ce702a3` (v3.28.0) into
-  `psysuals/` as a squashed subtree from `ebfe77c`. Reference source only;
-  the Android port of its intensity levels, five weave effects and Cube
-  trails is pending.
+  `psysuals/` as a squashed subtree from `ebfe77c`.
 - 2026-12-07: Imported psysuals upstream `main` `ebfe77c` (v3.27.0) into
   `psysuals/` as a squashed subtree from `3ec6bc9`.
 - 2026-12-07: Chromatic drops land as far as possible from the live ripples
@@ -165,6 +193,8 @@
 
 ### Removed
 
+- 2026-12-30: Removed the Off intensity setting (no beat reaction), as
+  psysuals 3.28 does; a saved Off becomes level 1.
 - 2026-12-07: Removed the Mycelium effect, as psysuals 3.24 does. A saved
   effect selection that included Mycelium now includes Yantra instead.
 - 2026-11-12: Removed fully merged local pre-2.11 checkpoint and remote

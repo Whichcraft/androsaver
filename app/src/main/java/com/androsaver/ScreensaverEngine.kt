@@ -68,7 +68,6 @@ class ScreensaverEngine(
         )
         private val sessionJournal = SessionJournal()
         private val RANDOM_EFFECTS = listOf("crossfade","fade_black","slide_left","slide_right","zoom_in","zoom_out")
-        val INTENSITY_STEPS = floatArrayOf(0.0f, 0.5f, 1.0f, 1.5f, 2.0f)
         // [startScale, endScale, startTxFrac, startTyFrac, endTxFrac, endTyFrac]
         // All presets end at (0,0) so the image is always centered at rest.
         // Keep the motion subtle so fitCenter still shows nearly all of the photo.
@@ -534,7 +533,7 @@ class ScreensaverEngine(
         vv.selectInitialMode(selectedMode)
 
         vv.renderer.visualProfile = prefs.getString(Prefs.VISUALIZER_PROFILE, "auto") ?: "auto"
-        vv.renderer.beatGain = prefs.getString(Prefs.VISUALIZER_INTENSITY, "0.5")?.toFloatOrNull() ?: 0.5f
+        vv.renderer.intensityLevel = Prefs.intensityLevel(prefs)
         val genre = prefs.getString(Prefs.AUDIO_GENRE, "any") ?: "any"
         if (genre == "auto") {
             vv.audio.setGenreDetectionEnabled(true)
@@ -1441,18 +1440,17 @@ class ScreensaverEngine(
         val vv = visualizerView ?: return
         val prefs = com.androsaver.Prefs.get(context)
         vv.renderer.visualProfile = prefs.getString(Prefs.VISUALIZER_PROFILE, "auto") ?: "auto"
-        vv.renderer.beatGain = prefs.getString(Prefs.VISUALIZER_INTENSITY, "0.5")?.toFloatOrNull() ?: 0.5f
+        vv.renderer.intensityLevel = Prefs.intensityLevel(prefs)
     }
 
     fun adjustIntensity(delta: Int) {
         val vv = visualizerView ?: return
-        val current = vv.renderer.beatGain
-        val idx = INTENSITY_STEPS.indexOfFirst { it >= current - 0.01f }.takeIf { it >= 0 } ?: 2
-        val newIdx = (idx + delta).coerceIn(0, INTENSITY_STEPS.lastIndex)
-        val newGain = INTENSITY_STEPS[newIdx]
-        vv.renderer.beatGain = newGain
+        // One of ten levels per step (psysuals 3.28); the level is saved and
+        // the renderer turns it into the current effect's own gain.
+        val level = com.androsaver.visualizer.Intensity.clampLevel(vv.renderer.intensityLevel + delta)
+        vv.renderer.intensityLevel = level
         com.androsaver.Prefs.get(context).edit()
-            .putString(Prefs.VISUALIZER_INTENSITY, newGain.toString()).apply()
+            .putString(Prefs.VISUALIZER_INTENSITY_LEVEL, level.toString()).apply()
     }
 
     // ── Transitions ───────────────────────────────────────────────────────────

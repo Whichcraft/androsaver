@@ -16,7 +16,7 @@ mid, treble, and beat-derived signals from the system audio:
 | **FFT** | Smoothed 512-bin spectrum supplied directly to spectrum-oriented effects | normalized magnitudes |
 | **Waveform** | Time-domain capture, 512 samples | -1.0 – 1.0 |
 
-The **Effect Intensity** setting (Off / Low / Medium / High / Max) is a multiplier applied only to the beat signal before it reaches the effect. FFT values are always unscaled. At **Low** (default) the beat multiplier is 0.5×; at **Max** it is 2.0×.
+The **Effect Intensity** setting is a level from 1 to 10. Each effect has its own gain range: level 5 (default) is the effect's tuned default, with a beat multiplier of 0.5×; level 1 is the calmest setting that still follows the music and level 10 the strongest the effect handles well (between about 0.1× and 1.4× depending on the effect). The gain multiplies the beat signal; the mid and treble levels are scaled more gently, by the square root of the gain relative to the default (0.5× to 1.5×, exactly 1× at level 5). FFT values are always unscaled.
 
 The first beat after startup or a genre change is suppressed while the rolling
 baseline is initialized. Mid and treble are deviation signals, not raw
@@ -55,7 +55,7 @@ raw `AudioData.bass` field. **High** in older descriptions means Android's
 
 ## Cube
 
-Two fitted wireframe cubes and two independent satellites. Smoothed audio drives gentle angular speeds and a small scale change; fast light accents change brightness. Projection scales with the viewport and trail samples use 60 Hz time units.
+Two fitted wireframe cubes and two independent satellites. The cubes tumble at a lively steady pace; mids, bass and treble each drive one rotation axis, and the rise of a beat swings the rotation and bumps the size on a spring (capped at 1.35). The satellites leave long trailing ribbons and a few echo cubes, redrawn from their last 44 positions. Projection scales with the viewport and trail samples use 60 Hz time units.
 
 ## Plasma
 
@@ -138,7 +138,7 @@ A stable 3:2:5 3-D knot with smoothed rotation/scale, 60 Hz trail sampling and b
 | Colour spread | Higher beat = wider hue spread across newly spawned bubbles (more colour variety) |
 | All bubbles' size per frame | A global pulse spring driven by beat and bass makes every bubble on screen swell in unison |
 | Per-bubble beat flash | When beat > 0.5, each bubble gains a bright outer ring scaled by beat strength |
-| Extra neon rings | Only visible when beat > 1.0 (requires Effect Intensity above Low); up to two extra expanding rings per bubble |
+| Extra neon rings | Only visible when beat > 1.0 (requires an Effect Intensity level well above 5); up to two extra expanding rings per bubble |
 | Mid-frequency size modulation | Mid energy adds a small per-frame size boost to all visible bubbles |
 
 **Silence behaviour:** The baseline spawn rate continues, but no audio-driven extra bubbles or mega-bubbles appear. Existing bubbles continue rising with their individual velocities and drift with wobble, while the global pulse spring decays to zero.
@@ -200,18 +200,23 @@ inputs rather than an API restriction.
 | Fireworks | Beat launches extra rockets; `audio.gain` changes background launch interval | — | Ember count/brightness and explosion variation | Gravity/drag are constant | Rockets continue auto-launching at the gain-scaled interval |
 | Aurora | Low billows curtain amplitude; beat flashes bloom and nudges hue | Ribbon height/thickness | Shimmer speed | — | Curtains drift at base shimmer speed |
 | Lattice | Low drives whole-grid scale breath; beat fires center shockwave | Peak-normalized grid activity | Edge/column activity and beam brightness | Smoothed FFT maps frequency to nodes | Dim base grid and hue rotation; no shockwave |
-| Magnetar | Smoothed beat raises emission and orbit speed | — | Slight particle lightness lift | Source/sink pair orbiting the centre | The pair keeps orbiting and the stream keeps flowing |
+| Magnetar | Smoothed beat raises emission and orbit speed; both bodies swell and flare with the beat, the sink a moment later | — | Slight particle lightness lift and a fine shimmer on the bodies | Source/sink pair orbiting the centre | The pair keeps orbiting and the stream keeps flowing |
 | SlimeMold | Low controls agent speed; beat returns a fraction toward center | — | — | Diffusing trail buffer | Agents continue slow motion while trails decay |
 | Mobius | Smoothed low raises spin, wobble and twist; fast response flares ribbon and rim | Spin contribution and hue drift | Spin contribution | Upright solid ribbon, depth-sorted shading | Strip spins at its base speed |
 | Chromatic | Low drives expansion and drop strength; beat edges spawn drops | Hue drift and idle drops | Width of the spectral band | Ring age controls expansion/fade | Existing rings expand and expire; idle drops only |
 | Persistence | Beat raises the nested-solid boost and edge brightness | — | — | Independent 3-D orbital speeds | Solids continue slow rotation with long persistence |
-| Synapse | Strong beat adds nodes and launches signal cascades | Signal/arrival variation | — | Periodic mutation adds or sheds nodes | Graph wanders and existing signals decay |
+| Synapse | Strong beat launches signal cascades; bass and mids raise the size the network aims for (up to 150 nodes) | Signal/arrival variation; with bass, the target size | Node wander speed | Periodic turnover replaces the oldest node | Graph shrinks to about 48 nodes, wanders and keeps a few signals |
 | Heartbeat | Beat spawns rings; low level morphs circle ↔ polygon | — | — | Ring age controls expansion and fade | Rings continue; periodic low-energy auto-spawn keeps motion alive |
 | Horizon | Low lifts the ridges and brightens the sun | Raises the ride speed | Glitter on the ridges and star twinkle | Spectrum shapes each ridge row | Ridges keep scrolling under twinkling stars |
 | Caustics | Low raises the waves and sharpens the light net; beat edges drop ripples | Wind: the waves travel faster | Glints on the brightest crossings and a cool shimmer | — | Waves keep drifting with a dim net |
 | Lanterns | Low flickers the flames and swells the glow; beat edges release new lanterns | Wind and sway | Sparks rise from the flames; reflections shimmer | — | A slow stream of lanterns keeps rising |
 | MandalaLoom | Beat rises launch a gold ring from the centre | Travel speed and twist of the bands | Cyan sparkle on the thread crossings | — | Bands keep travelling outward slowly |
 | PrismTide | Deepens and slows the swell, widens the seams | Opens and closes the red/green/blue split | White glints where all three seams meet | — | The sea keeps drifting with a narrow split |
+| SpiralWeave | Speeds the outward travel; beat rises make the vortex jump and launch a ring | Winds the arms tighter | White-cyan sparkle on the threads | — | Arms keep streaming outward slowly |
+| NovaWeave | Inner ring height; beat rises throw the rings outward, outer ones later | Second ring height and spin speed | Third ring height, star brightness, sparkle | — | Rings keep turning with flat waveforms |
+| HexLoom | Cells swell; beat rises send a wave of light outward | Weave speed | Sparkle and bright cell seams | — | Lattice keeps turning and drifting |
+| MoireWeave | Poles move apart, sweeping the fringes; beats flash the lattice | Ring travel speed | Bright knots at thread crossings | — | Poles orbit and breathe slowly |
+| LotusBloom | Petals open; beat rises send a bloom of light outward | Vein movement and turning speed | Sparkle on the outlines, brighter jewel | — | The flower breathes slowly by itself |
 
 The eight field/geometry effects added with the current upstream integration
 are documented individually below because their bounded scalar-field or

@@ -96,6 +96,11 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
         LanternsMode(),
         MandalaLoomMode(),
         PrismTideMode(),
+        SpiralWeaveMode(),
+        NovaWeaveMode(),
+        HexLoomMode(),
+        MoireWeaveMode(),
+        LotusBloomMode(),
         BarsMode(),
         WaterfallMode()
     )
@@ -104,8 +109,11 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
 
     /** Saved display profile, independent of framebuffer resolution. */
     @Volatile var visualProfile = "auto"
-    /** Beat-response gain (0.0 = no reaction, 1.0 = normal, 2.0 = intense). */
-    @Volatile var beatGain: Float = 1.0f
+    /**
+     * Intensity level 1..10 (psysuals 3.28). Each effect turns the level into
+     * its own beat gain; level 5 is the effect's tuned default.
+     */
+    @Volatile var intensityLevel: Int = Intensity.DEFAULT_LEVEL
 
     // ── GLSurfaceView.Renderer ─────────────────────────────────────────────────
 
@@ -186,11 +194,20 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
             val mode  = modes[activeModeIndex]
             val originalBeat = snapshot.beat
             val originalGain = snapshot.gain
-            val effectiveGain = beatGain * mode.beatGainScale
+            val originalMid = snapshot.mid
+            val originalTreble = snapshot.treble
+            val defaultGain = Intensity.DEFAULT_GAIN * mode.beatGainScale
+            val levelGain = Intensity.levelGain(mode.name, intensityLevel, defaultGain)
+            val effectiveGain = Intensity.beatMultiplier(levelGain)
             if (effectiveGain != 1.0f) {
                 snapshot.beat = (originalBeat * effectiveGain).coerceIn(0f, 2f)
                 snapshot.gain = effectiveGain
             }
+            // Intensity also scales the mid and treble levels, more gently
+            // than the beat (factor 1 at the effect's default level).
+            val bands = Intensity.bandScale(levelGain, defaultGain)
+            snapshot.mid = originalMid * bands
+            snapshot.treble = originalTreble * bands
             try {
                 val clear = clearFrameCount > 0
                 draw.beginFrame(clear)
@@ -229,6 +246,8 @@ class VisualizerRenderer(private val audio: AudioEngine) : GLSurfaceView.Rendere
                 }
                 snapshot.beat = originalBeat
                 snapshot.gain = originalGain
+                snapshot.mid = originalMid
+                snapshot.treble = originalTreble
             }
         }
         tick++

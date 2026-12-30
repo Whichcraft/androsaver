@@ -1,7 +1,7 @@
 # Visualizer Modes Reference
 
-The vendored reference is psysuals main `1f9cfd8` (v3.25.0). The Kotlin/GLES
-backport follows its 37 active modes. Morphogenesis, Mandelbox and Mycelium are
+The vendored reference is psysuals main `ce702a3` (v3.28.0). The Kotlin/GLES
+backport follows its 42 active modes. Morphogenesis, Mandelbox and Mycelium are
 removed.
 See the port notes for mobile simulation limits and desktop-only differences.
 
@@ -14,7 +14,7 @@ abstract fun draw(draw: GLDraw, audio: AudioData, tick: Int)
 
 Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → band extraction + beat detection → `AudioData` delivered at ~60 fps. Recent runtime backports also warm-start FFT smoothing/band averages, skip the first computed beat frame, and reset beat-detection state on stop to avoid startup phantom beats and unstable first-frame spikes.
 
-**Effect Intensity setting** multiplies only `beat` (not FFT values): Off=0×, Low=0.5×, Medium=1×, High=1.5×, Max=2×.
+**Effect Intensity setting** is a level from 1 to 10 (psysuals 3.28, `Intensity.kt`). The renderer turns the level into the active effect's own gain: level 5 is the effect's tuned default (beat × 0.5, as before; Nova × 0.43), levels 1 and 10 are the ends of the range measured upstream for that effect, and the levels are spaced geometrically. The gain multiplies `beat`; `mid` and `treble` are scaled by the square root of the gain relative to the default (0.5 to 1.5, exactly 1 at level 5). FFT values are not scaled.
 
 ---
 
@@ -43,7 +43,7 @@ Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → b
 | 19 | `MobiusMode` | Mobius | Solid shaded Mobius ribbon, upright in the screen plane |
 | 20 | `ChromaticMode` | Chromatic | Raindrop ripples with clean spectral rims |
 | 21 | `PersistenceMode` | Persistence | Five rigid solids with smooth axis reversals and colour drift |
-| 22 | `SynapseMode` | Synapse | Living 28–90-node graph with safe rewiring and traveling signals |
+| 22 | `SynapseMode` | Synapse | Living 28–150-node graph whose size follows the music, with safe rewiring and traveling signals |
 | 23 | `HeartbeatMode` | Heartbeat | Expanding morphing neon rings |
 | 24 | `HyperbolicMode` | Hyperbolic | Connected sphere facets with hinged caps and shaded walls |
 | 25 | `LiquidLightMode` | LiquidLight | Fluorescent semi-Lagrangian-like dye waves |
@@ -57,13 +57,18 @@ Audio pipeline: Android `Visualizer` API → `AudioEngine` → 512-bin FFT → b
 | 33 | `LanternsMode` | Lanterns | Paper lanterns rising over a dark lake |
 | 34 | `MandalaLoomMode` | MandalaLoom | Woven sixfold rings travelling out of a log-polar tunnel |
 | 35 | `PrismTideMode` | PrismTide | Caustic sea light split into red, green and blue seams |
-| 36 | `BarsMode` | Spectrum | Log-spaced spectrum + waveform overlay |
-| 37 | `WaterfallMode` | Waterfall | Scrolling time-frequency spectrogram |
+| 36 | `SpiralWeaveMode` | SpiralWeave | Woven vortex of logarithmic spiral arms |
+| 37 | `NovaWeaveMode` | NovaWeave | Sevenfold kaleidoscope of woven, music-shaped rings |
+| 38 | `HexLoomMode` | HexLoom | Endless honeycomb of woven rosettes |
+| 39 | `MoireWeaveMode` | MoireWeave | Two ring systems interlacing into moire fringes |
+| 40 | `LotusBloomMode` | LotusBloom | Mandala of glass petals that opens with the bass |
+| 41 | `BarsMode` | Spectrum | Log-spaced spectrum + waveform overlay |
+| 42 | `WaterfallMode` | Waterfall | Scrolling time-frequency spectrogram |
 
-Remote: **←/→** cycles modes. **↑/↓** changes intensity.
+Remote: **←/→** cycles modes. **↑/↓** changes the intensity level (1–10).
 Auto-cycle: configurable interval (Off / 1 / 2 / 5 / 10 / 15 min). It rotates
 through the enabled subset in registry order; Random mode chooses randomly
-from that same subset. The current registry contains 37 active modes. The
+from that same subset. The current registry contains 42 active modes. The
 source file `CliffordMode.kt` is intentionally dormant and is not in the
 registry.
 
@@ -243,6 +248,35 @@ per colour channel and slightly offset, drift across the frame, so the caustic
 seams split into red, green and blue lines. Bass deepens and slows the swell,
 mids open and close the colour split, treble adds white glints where all three
 seams meet.
+
+## SpiralWeaveMode, NovaWeaveMode, HexLoomMode, MoireWeaveMode, LotusBloomMode
+
+GLES2 ports of the five psysuals 3.28 field-engine effects on
+`FullscreenEffectMode`; the shaders carry the upstream field equations and the
+Kotlin classes the same state updates. `BeatRing` is the shared beat-launched
+ring (Spiral Weave, Hex Loom, Lotus Bloom).
+
+- **SpiralWeave**: three layers of logarithmic spiral arms in log-polar
+  coordinates. Bass speeds the outward travel, a beat rise throws the vortex
+  outward on a spring (scale 0.85–1.30) and launches a ring, mids wind the
+  arms tighter, treble adds sparkle.
+- **NovaWeave**: four rings mirrored seven times, each bent into a waveform
+  that follows one band (bass, mids, treble, their mean), plus two star
+  outlines. Beat rises throw the rings outward on springs, the outer ones a
+  moment later. The four per-ring values are `vec4` uniforms.
+- **HexLoom**: hexagonal cells, each folded twelve times. Smoothed bass
+  lowers the zoom so the cells swell; a beat sends a wave of light outward;
+  the drift wraps at the lattice period.
+- **MoireWeave**: two orbiting poles send out fine rings. Bass moves the
+  poles apart, mids speed the rings, treble lights the crossings. It keeps
+  the full 1080p budget and has no frame-time governor, because shading fine
+  rings at a lower resolution would add a moire of its own.
+- **LotusBloom**: four rings of pointed petals around a jewel. Smoothed bass
+  opens the petals, a beat sends a bloom of light outward, mids move the
+  veins, treble sparkles on the outlines.
+
+All but MoireWeave shade at most 1280x720 on screens above 1080p and use the
+frame-time governor, as ChromaWeave does.
 
 ## BarsMode (Spectrum)
 

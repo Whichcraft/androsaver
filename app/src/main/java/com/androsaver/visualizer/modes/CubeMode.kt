@@ -6,16 +6,30 @@ import com.androsaver.visualizer.fftMean
 import kotlin.math.*
 
 /**
- * Dual fitted wireframe cubes and two independent satellites. psysuals 3.24 restores the
- * v1.4.2 bump: beats kick the damped, capped rotation and a spring on the scale, with
- * the 1.25 size cap from v2.0.4; 3.26 kicks the spin only on beat rises and lowers the
- * steady spin and caps, so it stays calm. Satellites are drawn straight onto the frame without
- * a trail, so they leave no grey residue. Android keeps the upstream 18/255 trail fade,
- * its bounded main-cube echo and the profile motion scale on all rotation.
+ * Dual fitted wireframe cubes and two independent satellites. psysuals 3.28 gives
+ * Cube the look of its first version back: a lively steady tumble, beat rises that
+ * swing the damped, capped rotation and bump a spring on the scale (size cap 1.35),
+ * and long trailing lines. The satellites' trails are redrawn every frame from their
+ * last [SAT_TRAIL] positions (a ribbon along each corner's path plus a few echo
+ * cubes), so they end cleanly and no trail layer exists that could keep grey residue.
+ * Android keeps the upstream 18/255 trail fade, its bounded main-cube echo and the
+ * profile motion scale on all rotation.
  */
 class CubeMode : BaseMode() {
 
     override val name = "Cube"
+
+    internal companion object {
+        // Satellite trail: positions kept, and every ECHO_STEP-th one is also
+        // redrawn as a dim wireframe cube.
+        const val SAT_TRAIL = 44
+        const val ECHO_STEP = 6
+        // Rotation speed caps per axis (radians per 60 Hz frame) and size cap.
+        const val SPIN_CAP_X = .075f
+        const val SPIN_CAP_Y = .085f
+        const val SPIN_CAP_Z = .05f
+        const val SCALE_CAP = 1.35f
+    }
 
     // Unit cube vertices: 8 corners of [-1,1]^3
     private val vertsBase = arrayOf(
@@ -53,6 +67,13 @@ class CubeMode : BaseMode() {
     private var trailHead  = 0
     private var trailCount = 0
 
+    // Satellite trail ring buffer, oldest first from (satHead - satCount)
+    private val satTrail = Array(SAT_TRAIL) { Array(2) { FloatArray(16) } }
+    private var satHead = 0
+    internal var satTrailCount = 0; private set
+    private val trailColour = FloatArray(4)
+    private val echoColour = FloatArray(4)
+
     override fun reset() {
         rx = 0f; ry = 0f; rz = 0f
         fadeHue = 0f
@@ -62,6 +83,7 @@ class CubeMode : BaseMode() {
         prevBeat = 0f
         satRx = 0f; satRy = 0f
         trailHead = 0; trailCount = 0
+        satHead = 0; satTrailCount = 0
     }
 
     override fun draw(draw: GLDraw, audio: AudioData, tick: Int) {
@@ -73,6 +95,8 @@ class CubeMode : BaseMode() {
         if(lastW>0 && (lastW!=draw.W || lastH!=draw.H)) {
             val sx=draw.W.toFloat()/lastW;val sy=draw.H.toFloat()/lastH
             for(frame in trailProj) for(p in frame) for(i in 0..7){p[i*2]*=sx;p[i*2+1]*=sy}
+            // Old satellite positions belong to another canvas size.
+            satHead=0;satTrailCount=0
         }
         lastW=draw.W;lastH=draw.H
         val samples=(sampleCredit+step+1e-6f).toInt();sampleCredit=maxOf(0f,sampleCredit+step-samples)
@@ -150,10 +174,10 @@ class CubeMode : BaseMode() {
         // ── Orbiting satellite cubes (v2.0.0: always 2, independent rotation) ─
         val satScale = minOf(scale * 0.28f, 0.55f)
         val ORB_R    = 2.6f
-        orbAngle += (.005f + beat * .006f) * step * motionScale
+        orbAngle += (.010f + beat * .012f) * step * motionScale
 
         // Independent rotation
-        satRx += .008f*step*motionScale; satRy += .011f*step*motionScale
+        satRx += .014f*step*motionScale; satRy += .020f*step*motionScale
 
         // Compute current satellite projections (2 sats, 180° apart)
         for (si in 0..1) {
@@ -175,10 +199,46 @@ class CubeMode : BaseMode() {
             projectSat(tempVerts3d, ox, oy, satScale, draw.W, draw.H, fov, currentSatProj[si])
         }
 
-        // Satellites are drawn straight onto the frame, above the main cubes.
+        repeat(samples) {
+            for (si in 0..1) System.arraycopy(currentSatProj[si], 0, satTrail[satHead][si], 0, 16)
+            if (satTrailCount < SAT_TRAIL) satTrailCount++
+            satHead = (satHead + 1) % SAT_TRAIL
+        }
+
+        // Trailing lines, oldest and dimmest first so newer ones stay on top:
+        // a ribbon along each corner's path and a few echo cubes. They are
+        // opaque dim lines, redrawn from stored positions every frame, so they
+        // neither pile up in the retained frame nor leave residue.
+        val count = satTrailCount
+        for (k in 0 until count - 1) {
+            val ageSteps = count - 1 - k                    // 0 = newest
+            val age = ageSteps.toFloat() / SAT_TRAIL
+            val fade = (1f - age).pow(1.6f)
+            val start = satTrail[(satHead - count + k + SAT_TRAIL * 2) % SAT_TRAIL]
+            val end = satTrail[(satHead - count + k + 1 + SAT_TRAIL * 2) % SAT_TRAIL]
+            for (si in 0..1) {
+                val h = (fadeHue + si * .5f + age * .35f) % 1f
+                GLDraw.hsl(h, 1f, (.05f + .30f * fade) * (.8f + pulse * .4f), 1f, trailColour)
+                val from = start[si]; val to = end[si]
+                for (v in 0..7) {
+                    draw.line(from[v * 2], from[v * 2 + 1], to[v * 2], to[v * 2 + 1],
+                        trailColour[0], trailColour[1], trailColour[2], 1f)
+                }
+                if (ageSteps % ECHO_STEP == 0) {
+                    GLDraw.hsl((h + .08f) % 1f, 1f, .04f + .16f * fade, 1f, echoColour)
+                    for ((a, b) in edges) {
+                        draw.line(from[a * 2], from[a * 2 + 1], from[b * 2], from[b * 2 + 1],
+                            echoColour[0], echoColour[1], echoColour[2], 1f)
+                    }
+                }
+            }
+        }
+
+        // The live satellites, drawn last, above their trails.
         draw.setAdditiveBlend()
 
-        val satL = .38f + pulse * .20f
+        val satL = .42f + pulse * .22f
+        val satWide = minOf(draw.W, draw.H) >= 1400
         for (si in 0..1) {
             val hOff = si.toFloat() * 0.5f
             val proj = currentSatProj[si]
@@ -186,7 +246,9 @@ class CubeMode : BaseMode() {
                 val (a, b) = edge
                 val h     = (fadeHue + hOff + ei.toFloat() / edges.size * 0.4f) % 1f
                 val color = GLDraw.hsl(h, 1f, satL)
-                draw.line(proj[a * 2], proj[a * 2 + 1], proj[b * 2], proj[b * 2 + 1],
+                if (satWide) draw.antiAliasedLine(proj[a * 2], proj[a * 2 + 1], proj[b * 2], proj[b * 2 + 1],
+                    color[0], color[1], color[2], 1f, 2f)
+                else draw.line(proj[a * 2], proj[a * 2 + 1], proj[b * 2], proj[b * 2 + 1],
                     color[0], color[1], color[2], 1f)
             }
         }
@@ -195,23 +257,23 @@ class CubeMode : BaseMode() {
     }
 
     /**
-     * psysuals 3.26 rotation and 3.24 scale physics. Rotation: a slow steady spin
+     * psysuals 3.28 rotation and scale physics. Rotation: a lively steady tumble
      * plus per-band drive; only the rise of a beat kicks it (kicking on the decaying
-     * beat level pinned the spin at the cap), and damping and low caps make the kick
-     * a short bump. Scale: only the rise of the
-     * slowly decaying beat kicks the spring, which pulls back to a rest size that
-     * bass lifts slightly; the cap stops it growing too large.
+     * beat level would hold the spin at the cap), and each kick is a visible swing
+     * that the damping brings back to the steady tumble. Scale: the rise of a beat
+     * kicks the spring outward, which pulls back to a rest size that bass lifts
+     * slightly; [SCALE_CAP] stops it growing too large.
      */
     internal fun advanceMotion(beat: Float, bass: Float, mid: Float, high: Float, step: Float) {
         val rise=maxOf(0f,beat-prevBeat); prevBeat=beat
         val damp=.94f.pow(step)
-        rvx=((rvx+(.00035f+mid*.0008f)*step+rise*.020f)*damp).coerceIn(-.03f,.03f)
-        rvy=((rvy+(.00045f+bass*.0010f)*step+rise*.025f)*damp).coerceIn(-.03f,.03f)
-        rvz=((rvz+(.00015f+high*.0005f)*step+rise*.010f)*damp).coerceIn(-.02f,.02f)
+        rvx=((rvx+(.00105f+mid*.0030f)*step+rise*.045f)*damp).coerceIn(-SPIN_CAP_X,SPIN_CAP_X)
+        rvy=((rvy+(.00150f+bass*.0036f)*step+rise*.055f)*damp).coerceIn(-SPIN_CAP_Y,SPIN_CAP_Y)
+        rvz=((rvz+(.00055f+high*.0020f)*step+rise*.025f)*damp).coerceIn(-SPIN_CAP_Z,SPIN_CAP_Z)
         val rest=1f+bass*.08f
-        svel+=rise*.12f+(rest-scale)*.18f*step
+        svel+=rise*.16f+(rest-scale)*.18f*step
         svel*=.68f.pow(step)
-        scale=(scale+svel*step).coerceIn(.5f,1.25f)
+        scale=(scale+svel*step).coerceIn(.5f,SCALE_CAP)
     }
 
     internal val currentScale: Float get() = scale

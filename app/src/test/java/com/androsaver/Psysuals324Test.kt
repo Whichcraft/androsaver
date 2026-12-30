@@ -81,8 +81,9 @@ class Psysuals324Test {
         var peak = 0f
         repeat(300) { mode.advanceMotion(2f, 1f, 1f, 1f, 1f); peak = maxOf(peak, mode.currentScale) }
         assertTrue("the beat rise bumps the scale ($peak)", peak > 1.1f)
-        assertTrue(peak <= 1.25f)
-        assertTrue(mode.rotationVelocity <= .08f)
+        // psysuals 3.28 raised the size cap to 1.35 and the spin caps.
+        assertTrue(peak <= CubeMode.SCALE_CAP)
+        assertTrue(mode.rotationVelocity <= CubeMode.SPIN_CAP_Y)
         assertEquals("a held beat settles at the bass rest size", 1.08f, mode.currentScale, 1e-3f)
     }
 

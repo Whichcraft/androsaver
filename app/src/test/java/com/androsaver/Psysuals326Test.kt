@@ -19,14 +19,15 @@ class Psysuals326Test {
     @Test fun cubeOnlyKicksOnBeatRisesAndAHeldBeatDoesNotPinTheSpin() {
         val calm = CubeMode().also { it.reset() }
         repeat(600) { calm.advanceMotion(0f, 0f, 0f, 0f, 1f) }
-        assertTrue("slow steady spin (${calm.rotationVelocity})", calm.rotationVelocity < .01f)
+        // psysuals 3.28 made the steady tumble livelier again (about 0.024 per frame).
+        assertTrue("steady spin stays well below the caps (${calm.rotationVelocity})", calm.rotationVelocity < .03f)
 
         val held = CubeMode().also { it.reset() }
         var peak = 0f
         repeat(300) { held.advanceMotion(2f, 1f, 1f, 1f, 1f); peak = maxOf(peak, held.rotationVelocity) }
-        assertTrue("caps are lower ($peak)", peak <= .03f + 1e-6f)
+        assertTrue("the spin is capped ($peak)", peak <= CubeMode.SPIN_CAP_Y + 1e-6f)
         // Upstream used to kick on the beat level every frame and sat at the cap.
-        assertTrue("a held beat settles below the cap (${held.rotationVelocity})", held.rotationVelocity < .025f)
+        assertTrue("a held beat settles below the cap (${held.rotationVelocity})", held.rotationVelocity < CubeMode.SPIN_CAP_Y - .003f)
     }
 
     @Test fun spiralTravelStaysUnderOnePointSpacingAndIsSmoothed() {

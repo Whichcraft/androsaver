@@ -7,11 +7,12 @@ The `psysuals/` subtree matches upstream main
 `1f9cfd8` with the squash-subtree workflow. It is reference source, not an
 Android runtime dependency. Importing Python does not update Kotlin effects.
 
-The Android registry contains 37 modes in upstream order. Mycelium was removed
+The Android registry contains 42 modes in upstream order. Mycelium was removed
 in psysuals 3.24 and is removed here too; `VisualizerSelection.REPLACED` moves
 a saved Mycelium selection to Yantra, as upstream does. Horizon, Caustics,
-Lanterns, MandalaLoom and PrismTide follow ChromaWeave; Spectrum and Waterfall
-remain last. Android effect preferences are name-based, so the upstream
+Lanterns, MandalaLoom and PrismTide follow ChromaWeave, then the five 3.28
+fields SpiralWeave, NovaWeave, HexLoom, MoireWeave and LotusBloom; Spectrum
+and Waterfall remain last. Android effect preferences are name-based, so the upstream
 index-based settings migration is not needed, and `VisualizerSelection` adds
 newly known modes to a saved selection.
 
@@ -59,12 +60,51 @@ newly known modes to a saved selection.
   Path distance is a `Double` so long sessions keep ring positions precise.
   pygame stroke widths are drawn as concentric one-pixel outlines.
 - `FullscreenEffectMode.maxFieldPixels` mirrors `AnalyticField.MAX_GL_PIXELS`:
-  ChromaWeave, MandalaLoom and PrismTide fill at most a 1920x1080 offscreen
+  ChromaWeave, MandalaLoom, PrismTide and the five 3.28 fields fill at most a 1920x1080 offscreen
   texture that is stretched over larger screens with linear filtering (a 4K
   TV draws a quarter of the pixels). If the framebuffer cannot be created the
   mode falls back to the full-size draw. Android has no frame governor, so the
   upstream `quality_scale` coupling (also added to Phason and Ferrofluid) has
   no Android equivalent and those two stay at full resolution.
+
+## psysuals 3.28 ports
+
+- Intensity is a level from 1 to 10 (`Intensity.kt`, upstream
+  `effects/intensity.py`) with the upstream per-effect gain ranges. Upstream
+  gains are relative to a default of 0.7; Android's audio path was tuned with
+  a beat multiplier of 0.5 at that default, so the renderer applies
+  `gain / 0.7 * 0.5`. Level 5 therefore behaves exactly as the former default
+  (Low). Mid and treble are scaled by `sqrt(gain / default)` within 0.5–1.5.
+  The level is saved under `visualizer_intensity_level`; a value saved by the
+  former five-step `visualizer_intensity` setting is converted to its nearest
+  level once (Off 1, Low 5, Medium 9, High 10, Max 10) and removed. The
+  former Off setting (no beat reaction) no longer exists, as upstream. Android
+  has no HUD, so the level is shown in Settings only.
+- `SpiralWeaveMode`, `NovaWeaveMode`, `HexLoomMode`, `MoireWeaveMode` and
+  `LotusBloomMode` carry the upstream shaders on `FullscreenEffectMode` with
+  the same state updates; `BeatRing` mirrors `field_engine.BeatRing`. For
+  GLSL ES 1.0, Nova Weave reads its `vec4` uniforms through a small selector
+  function instead of indexing them, one Hex Loom local was renamed from
+  `distance` and one Spiral Weave local from `near`. The NumPy fallbacks are
+  desktop-only. The four layered fields also use the Android frame-time
+  governor; Moire Weave does not, as upstream gives it the full budget.
+- Cube: upstream spin drive, kicks, caps (0.075/0.085/0.05) and the 1.35 size
+  cap; satellites orbit and turn about twice as fast. Their trail is redrawn
+  each frame from 44 stored positions as opaque dim lines (a ribbon per corner
+  and an echo cube every sixth position) in normal blending, so it does not
+  pile up in the retained frame; the trail is dropped on a resize. Android
+  keeps its own 14-frame echo of the main cubes.
+- Magnetar: both bodies pulse with the beat. The body shader takes a size
+  factor and a flare per body instead of scaling sprites. Because the bodies
+  are blended into the retained frame at the fade fraction, the pulse appears
+  a few frames softer than upstream.
+- Synapse: the size aims at a target between 48 and 150 nodes that follows
+  the smoothed energy; missing nodes sprout at 0.6 to 6 per second with a
+  flash and a small ring at the parent, surplus nodes fade in 22 frames and
+  retire about twice per second. The upstream treble-variable fix did not
+  apply: the Kotlin code already used the treble level.
+- Tesseract: 24 stored frames, eight echoes (every third frame) and a ribbon
+  along every vertex path.
 
 ## psysuals 3.24 ports
 
@@ -198,7 +238,7 @@ smoothed average cannot establish p95 or expose every individual dropped frame.
 ### Repeatable render survey over ADB
 
 The existing `VisualizerPerformanceIntegrationTest.reportAllModeFrameTimesAt1080p`
-runs all 37 effects at 1920×1080 with synthetic audio, 32 warmup frames and 16
+runs all 42 effects at 1920×1080 with synthetic audio, 32 warmup frames and 16
 measured frames per effect. It synchronizes GL completion and reports renderer,
 profile, bloom, median/p95/max milliseconds and uncapped FPS as `FPS_SURVEY`
 lines. This is an offscreen render-throughput survey, not TV presentation FPS

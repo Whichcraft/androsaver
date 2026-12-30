@@ -23,7 +23,7 @@
 ### Upstream visualizer source
 
 `psysuals/` is a Git subtree imported from the upstream psysuals repository.
-The source tracks main `1f9cfd8` (v3.25.0). Both registries contain 37
+The source tracks main `ce702a3` (v3.28.0). Both registries contain 42
 effects; Morphogenesis, Mandelbox and Mycelium are removed.
 `EffectDynamics` provides elapsed time, separate motion/light smoothing and
 saved profiles; `HyperbolicMesh` builds connected sphere geometry;
@@ -107,6 +107,8 @@ See `docs/image-sources.md` for detailed auth patterns.
 | `HyperbolicMesh.kt`, `HyperbolicMode.kt` | Hyperbolic | Connected 162-tile sphere, hinged caps and horizon clipping |
 | `FullscreenEffectMode.kt`, `PhasonMode.kt`, `FerrofluidMode.kt` | Phason, Ferrofluid | Full-resolution GLES field shaders using current framebuffer dimensions |
 | `MandalaLoomMode.kt`, `PrismTideMode.kt` | MandalaLoom, PrismTide | psysuals 3.24 field-engine shaders on `FullscreenEffectMode` |
+| `SpiralWeaveMode.kt`, `NovaWeaveMode.kt`, `HexLoomMode.kt`, `MoireWeaveMode.kt`, `LotusBloomMode.kt`, `BeatRing.kt` | SpiralWeave, NovaWeave, HexLoom, MoireWeave, LotusBloom | psysuals 3.28 field-engine shaders on `FullscreenEffectMode` and the shared beat-launched ring |
+| `Intensity.kt` | Intensity levels | Ten levels per effect: per-effect gain ranges, the beat multiplier and the mid/treble band scale |
 | `SilenceGate.kt` | Silence hysteresis | Render-side psysuals silence gate for effects that slow down in silence (Yantra) |
 | `EffectDynamics.kt`, `FieldResize.kt` | Timing, response, profiles and resampling | Elapsed-time smoothing and range-preserving resize state |
 | `VisualizerRenderTuning.kt` | Shared viewport, field-grid, and trail tuning | Keeps TV scaling and trail policy consistent across Android effect ports |

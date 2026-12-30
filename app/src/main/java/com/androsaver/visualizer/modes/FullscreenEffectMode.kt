@@ -165,7 +165,7 @@ abstract class FullscreenEffectMode : BaseMode() {
         for ((key,value) in uniforms) {
             if (key == "u_resolution") continue
             val loc = locations.getOrPut(key) { GLES20.glGetUniformLocation(program,key) }
-            when(value.size) { 1 -> GLES20.glUniform1f(loc,value[0]); 2 -> GLES20.glUniform2f(loc,value[0],value[1]); 3 -> GLES20.glUniform3f(loc,value[0],value[1],value[2]) }
+            when(value.size) { 1 -> GLES20.glUniform1f(loc,value[0]); 2 -> GLES20.glUniform2f(loc,value[0],value[1]); 3 -> GLES20.glUniform3f(loc,value[0],value[1],value[2]); 4 -> GLES20.glUniform4f(loc,value[0],value[1],value[2],value[3]) }
         }
         drawQuad(position)
     }

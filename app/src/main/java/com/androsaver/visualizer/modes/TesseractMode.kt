@@ -8,8 +8,9 @@ import kotlin.math.*
 /**
  * Audio-reactive wireframe projection of a rotating four-dimensional cube.
  *
- * psysuals 3.24: the frame is cleared every frame and the only trail is three faint,
- * spaced echoes. The shape is zoomed so it fills about [TARGET_EXTENT] of half the
+ * The frame is cleared every frame (psysuals 3.24); the trail is redrawn from stored
+ * geometry. psysuals 3.28: eight spaced echoes reaching back [TRAIL_FRAMES] frames
+ * and a ribbon along the path of every vertex. The shape is zoomed so it fills about [TARGET_EXTENT] of half the
  * shorter screen side; the size estimate excludes the beat pulse and adapts over about
  * two seconds, so beats still bump it. Edges are shaded by depth in the fourth
  * dimension: far ones dim and thin, near ones bright and thick.
@@ -21,14 +22,15 @@ class TesseractMode : BaseMode() {
         const val VERTICES = 16
         const val EDGES = 32
         // Frames kept, and the spacing of the echoes replayed from them.
-        const val TRAIL_FRAMES = 6
-        const val TRAIL_STRIDE = 2
+        const val TRAIL_FRAMES = 24
+        const val TRAIL_STRIDE = 3
         const val TARGET_EXTENT = 0.78f
         private const val MARGIN = 0.02f
         private const val PULSE_SIZE = 0.08f
     }
 
     private val projected = FloatArray(VERTICES * 2)
+    private val colour = FloatArray(4)
     private val wDepth = FloatArray(VERTICES)
     private var angleXY = 0f
     private var angleXW = 0f
@@ -147,23 +149,42 @@ class TesseractMode : BaseMode() {
             order[j + 1] = current
         }
 
-        // Sparse echo trail: a few dim, thin, colour-shifted copies spaced apart
-        // in time, drawn first so the live wireframe stays on top.
+        // Echo trail: dim, thin, colour-shifted copies spaced apart in time,
+        // oldest first so newer lines and the live wireframe stay on top.
         System.arraycopy(projected, 0, trailPts[trailHead], 0, VERTICES * 2)
         trailHead = (trailHead + 1) % trailPts.size
         if (trailCount < trailPts.size) trailCount++
-        var age = 1
-        while (age * TRAIL_STRIDE < trailCount) {
+        val echoCount = TRAIL_FRAMES / TRAIL_STRIDE
+        var age = (trailCount - 1) / TRAIL_STRIDE
+        while (age >= 1) {
             val frame = trailPts[(trailHead - 1 - age * TRAIL_STRIDE + trailPts.size * 2) % trailPts.size]
-            val fade = .30f / age
+            val fade = .50f * (1f - (age - 1f) / echoCount).pow(1.5f)
             for (k in 0 until EDGES) {
                 val e = order[k]
-                val edgeHue = ((hue + (near[e] - .5f) * .28f + age * .05f) % 1f + 1f) % 1f
-                val color = GLDraw.hsl(edgeHue, 1f, (.30f + near[e] * .25f) * fade)
+                val edgeHue = ((hue + (near[e] - .5f) * .28f + age * .035f) % 1f + 1f) % 1f
+                GLDraw.hsl(edgeHue, 1f, (.26f + near[e] * .26f) * fade, 1f, colour)
                 draw.line(frame[edgeA[e] * 2], frame[edgeA[e] * 2 + 1], frame[edgeB[e] * 2], frame[edgeB[e] * 2 + 1],
-                    color[0], color[1], color[2], 1f)
+                    colour[0], colour[1], colour[2], 1f)
             }
-            age++
+            age--
+        }
+
+        // Vertex ribbons: the path each corner travelled, fading with age.
+        val steps = trailCount - 1
+        if (steps > 0) {
+            val oldest = (trailHead - trailCount + trailPts.size * 2) % trailPts.size
+            for (k in 1..steps) {
+                val previous = trailPts[(oldest + k - 1) % trailPts.size]
+                val current = trailPts[(oldest + k) % trailPts.size]
+                val fade = (k.toFloat() / steps).let { it * it }
+                for (i in 0 until VERTICES) {
+                    val d = ((wDepth[i] / wMax + 1f) * .5f).coerceIn(0f, 1f)
+                    val vertexHue = ((hue + .5f + (d - .5f) * .28f) % 1f + 1f) % 1f
+                    GLDraw.hsl(vertexHue, 1f, (.10f + d * .30f) * fade, 1f, colour)
+                    draw.line(previous[i * 2], previous[i * 2 + 1], current[i * 2], current[i * 2 + 1],
+                        colour[0], colour[1], colour[2], 1f)
+                }
+            }
         }
 
         val viewport = VisualizerRenderTuning.viewportScale(draw.W, draw.H)

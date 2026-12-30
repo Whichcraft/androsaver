@@ -62,7 +62,8 @@ Transition effects: `crossfade`, `fade_black`, `slide_left`, `slide_right`, `zoo
 | Prefs Constant | Key | Type | Default | Notes |
 |---|---|---|---|---|
 | `VISUALIZER_MODE` | `visualizer_mode` | ListPreference | `auto` | `off` (no cycling), `auto` (cycle in order), `random` (cycle randomly) |
-| `VISUALIZER_INTENSITY` | `visualizer_intensity` | ListPreference | `0.5` | beat multiplier: Off=0×, Low=0.5×, Med=1×, High=1.5×, Max=2× |
+| `VISUALIZER_INTENSITY_LEVEL` | `visualizer_intensity_level` | ListPreference | `5` | intensity level 1–10; each effect maps it to its own gain (5 = tuned default) |
+| `VISUALIZER_INTENSITY` | `visualizer_intensity` | (legacy, no UI) | — | former five-step beat multiplier; converted once to the nearest level by `Prefs.intensityLevel` and removed |
 | `VIZ_CYCLE_INTERVAL` | `viz_cycle_interval` | ListPreference | `120000` (ms) | `0` = off; applies to both `auto` and `random` modes |
 | `VIZ_ENABLED_MODES` | `viz_enabled_modes` | MultiSelectListPreference | _(all)_ | Set of mode names included in the cycle; at least one must remain selected |
 | `VIZ_KNOWN_MODES` | `viz_known_modes` | Internal registry bookkeeping | — | Tracks mode names seen by the installed build; not shown in the UI |

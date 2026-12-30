@@ -8,8 +8,10 @@ import kotlin.math.*
  * psysuals living graph: gradual parent-linked births and oldest-node retirement;
  * surviving edge signals are remapped rather than discarded.
  *
- * Music grows the network: busy passages sprout visible branches from recently
- * fired nodes (up to 150 points) and quiet passages prune it back to 70. Firing
+ * The network breathes with the music (psysuals 3.28). Its size follows the
+ * energy of the track: busy passages sprout new dots from recently fired nodes
+ * (up to 150 points), each arriving with a flash and a small ring at its parent,
+ * and calmer passages shrink it again, down to a sparse 48 points in silence. Firing
  * nodes send out rings, arriving signals burst into sparks, signals shift
  * colour along their path, and strong beats add red/blue RGB-split fringes.
  */
@@ -21,10 +23,14 @@ class SynapseMode : BaseMode() {
         const val INITIAL_NODES = 55
         const val MIN_NODES = 28
         const val MAX_NODES = 150
-        /** Without music the turnover stops growing here; quiet prunes back to it. */
-        const val QUIET_NODES = 70
+        /** Network size without music; activity grows it beyond this, quiet shrinks it back. */
+        const val QUIET_NODES = 48
+        /** Growth drive below this (motion units, 0..1.5) counts as quiet. */
         const val GROWTH_FLOOR = .12f
-        const val GROWTH_RATE = 2.4f      // sprouts per second per unit of drive above the floor
+        /** Drive above the floor at which the network aims for its full size. */
+        const val GROWTH_SPAN = .55f
+        const val GROWTH_RATE = .11f      // sprouts per second per missing node (0.6..6 per second)
+        const val SHRINK_MARGIN = 3       // nodes above the target before the network shrinks
         const val EDGES_PER_NODE = 3
         const val MAX_SIGNALS = 240
         const val MAX_RINGS = 60
@@ -69,6 +75,9 @@ class SynapseMode : BaseMode() {
     internal var split = 0f
         private set
     private var growth = 0f
+    /** Size the network currently aims for. */
+    internal var targetNodes = QUIET_NODES.toFloat()
+        private set
     private var hue = 0f
     private var beatPrev = 0f
     private var autoFireCd = 30f
@@ -95,7 +104,7 @@ class SynapseMode : BaseMode() {
         glow.clear()
         signals.clear()
         ringCount = 0; sparkCount = 0
-        energy = 0f; growth = 0f; split = 0f
+        energy = 0f; growth = 0f; split = 0f; targetNodes = QUIET_NODES.toFloat()
         hue = 0f
         beatPrev = 0f
         autoFireCd = 30f
@@ -139,9 +148,14 @@ class SynapseMode : BaseMode() {
         wanderPhase.add(Math.random().toFloat() * TAU)
         wanderSpeed.add(0.006f + Math.random().toFloat() * 0.012f)
         wanderAmp.add((0.012f + Math.random().toFloat() * 0.033f) * minOf(W, H))
-        glow.add(0f)
+        // A new dot arrives with a flash and a small ring at its parent.
+        glow.add(if (parent >= 0) 1f else 0f)
         outgoing.add(ArrayList())
         nNodes = nodeX.size
+        if (parent >= 0) {
+            glow[parent] = 1f
+            ring(parent, .035f, (hue + parent.toFloat() / nNodes * .4f) % 1f)
+        }
     }
 
     private fun rebuildEdges(removed:Int?=null) {
@@ -280,19 +294,23 @@ class SynapseMode : BaseMode() {
         val span = minOf(W, H)
 
         hue=(hue+(.003f+mid*.002f)*step)%1f
-        for(i in nodeX.indices) visibility[i]=(visibility[i]+if(i==0&&retiring)-step/60f else step/75f).coerceIn(0f,1f)
-        val quiet = energy < GROWTH_FLOOR
+        // The network size aims at a target that follows the music.
+        val growthDrive = maxOf(0f, energy - GROWTH_FLOOR) / GROWTH_SPAN
+        val target = QUIET_NODES + (MAX_NODES - QUIET_NODES) * minOf(1f, growthDrive)
+        val shrinking = nNodes > target + SHRINK_MARGIN
+        targetNodes = target
+
+        // Fade the oldest node out before retiring it. While the network is
+        // larger than the music calls for, nodes fade and retire quickly.
+        val retireTime = if (shrinking) 22f else 60f
+        for(i in nodeX.indices) visibility[i]=(visibility[i]+if(i==0&&retiring)-step/retireTime else step/75f).coerceIn(0f,1f)
         if(retiring && visibility[0]<=1e-8f) {
             mutateTopology(W,H,false);retiring=false
-            // Below the quiet size the turnover still grows the graph by one;
-            // above it, quiet passages only prune.
-            if(nNodes<QUIET_NODES || !quiet) {
-                mutateTopology(W,H,true)
-                if(nNodes<QUIET_NODES) mutateTopology(W,H,true)
-            }
+            // Ordinary turnover replaces the retired node; a shrinking network does not.
+            if(!shrinking) mutateTopology(W,H,true)
         }
         topologyCd-=step
-        if(topologyCd<=0f && !retiring){retiring=true;topologyCd+=if(quiet && nNodes>QUIET_NODES)45f else 180f}
+        if(topologyCd<=0f && !retiring){retiring=true;topologyCd=if(shrinking)8f else 180f}
 
         val minX = minOf(4f, W / 2f)
         val maxX = maxOf(minX, W - minX)
@@ -344,12 +362,13 @@ class SynapseMode : BaseMode() {
             fire(idx, fanout = 1 + (mid * 2f).toInt(), ringSize = if (Math.random() < .08) .05f else 0f)
         }
 
-        // Music grows the graph: sprouts appear on recently fired nodes at a
-        // rate that follows the bass/mid drive and the signal traffic.
+        // Music grows the graph: sprouts appear on recently fired nodes, the
+        // faster the further the network is below its target size.
         val drive = minOf(1.5f, .5f * (bass + mid) + firedNodes.size * .015f)
         energy += (drive - energy) * (1f - .97f.pow(step))
-        if (energy > GROWTH_FLOOR && nNodes < MAX_NODES) {
-            growth += (energy - GROWTH_FLOOR) * GROWTH_RATE * step / 60f
+        val missing = target - nNodes
+        if (missing >= 1f && nNodes < MAX_NODES) {
+            growth += (missing * GROWTH_RATE).coerceIn(.6f, 6f) * step / 60f
             if (growth >= 1f) { growth -= 1f; mutateTopology(W, H, true) }
         } else growth = 0f
 

@@ -2,9 +2,9 @@
 
 An Android TV screensaver app for the Huawei TV Stick, Amazon Fire TV Stick, and any Android TV device. Choose between a **photo slideshow** (Google Drive, OneDrive, Dropbox, Immich, Nextcloud, Synology NAS, or device storage), a **static image**, a fullscreen **music visualizer**, or a **blank black screen**. Put on some music, let the screen go idle, and AndroSaver turns your TV into an audio-reactive light show that pulses and morphs in real time.
 
-The vendored `psysuals/` reference source is upstream `main` **d8ddfee**
-(psysuals 3.24.0).
-The native Kotlin/GLES backport follows its 37-mode registry, elapsed-time
+The vendored `psysuals/` reference source is upstream `main` **ce702a3**
+(psysuals 3.28.0).
+The native Kotlin/GLES backport follows its 42-mode registry, elapsed-time
 motion, visual profiles and effect refinements. Scene, bloom and presentation
 buffers are cleared on effect changes.
 
@@ -99,7 +99,7 @@ choose a random provider image.
 ### Music Visualizer
 Designed for listening sessions: start playing music in any app, let the screen idle, and AndroSaver takes over with a fullscreen light show that reacts to every beat.
 
-- Thirty-seven audio-reactive OpenGL ES 2.0 effects: **Yantra**, **Cube**, **TriFlux**, **Lissajous**, **Tunnel**, **Corridor**, **Nova**, **Spiral**, **Bubbles**, **Plasma**, **Branches**, **Butterflies**, **FlowField**, **Fireworks**, **Aurora**, **Lattice**, **Magnetar**, **SlimeMold**, **Mobius**, **Chromatic**, **Persistence**, **Synapse**, **Heartbeat**, **Hyperbolic**, **LiquidLight**, **Cymatica**, **Phason**, **Tesseract**, **Ferrofluid**, **ChromaWeave**, **Horizon**, **Caustics**, **Lanterns**, **MandalaLoom**, **PrismTide**, **Spectrum**, **Waterfall**
+- Forty-two audio-reactive OpenGL ES 2.0 effects: **Yantra**, **Cube**, **TriFlux**, **Lissajous**, **Tunnel**, **Corridor**, **Nova**, **Spiral**, **Bubbles**, **Plasma**, **Branches**, **Butterflies**, **FlowField**, **Fireworks**, **Aurora**, **Lattice**, **Magnetar**, **SlimeMold**, **Mobius**, **Chromatic**, **Persistence**, **Synapse**, **Heartbeat**, **Hyperbolic**, **LiquidLight**, **Cymatica**, **Phason**, **Tesseract**, **Ferrofluid**, **ChromaWeave**, **Horizon**, **Caustics**, **Lanterns**, **MandalaLoom**, **PrismTide**, **SpiralWeave**, **NovaWeave**, **HexLoom**, **MoireWeave**, **LotusBloom**, **Spectrum**, **Waterfall**
 - Reacts to system audio — works with any music or streaming app on the TV
 - **Remote control** — use the TV remote while the visualizer is running:
   - **←** / **→** — previous / next visual effect
@@ -380,8 +380,8 @@ The configured "Time per Image" is the dwell time for each displayed photo. Tran
 |---------|---------|---------|-------------|
 | **Visual Effect Cycle** | Off, On, Random | On | Off leaves the current effect until changed with the remote; On cycles through the enabled effects in registry order; Random chooses randomly |
 | **Visual Profile** | Auto / Laptop / TV | Auto | Motion/light response independently of render resolution |
-| **Active Effects** | Any combination of the 37 effects | All | Selects which effects are included when cycling is On or Random; at least one must remain selected |
-| **Effect Intensity** | Off, Low, Medium, High, Max | Low | How strongly the visuals react to the beat |
+| **Active Effects** | Any combination of the 42 effects | All | Selects which effects are included when cycling is On or Random; at least one must remain selected |
+| **Effect Intensity** | Levels 1 to 10 | 5 | How strongly the visuals react to the music. Each effect has its own range: 5 is its tuned default, 1 the calmest setting that still follows the music, 10 the strongest it handles well |
 | **Auto-cycle Interval** | Off, 1 min, 2 min, 5 min, 10 min, 15 min | 2 min | How often the screensaver switches to the next effect |
 | **Music Genre** | Auto-detect, Any, Electronic, Rock, Classical | Any | Tunes beat-detection frequency weighting; Auto-detect analyzes the spectrum every 30 seconds and can switch visualizer family when Visual Effect Cycle is On |
 
@@ -391,11 +391,11 @@ The configured "Time per Image" is the dwell time for each displayed photo. Tran
 |-----|--------|
 | **←** | Previous effect |
 | **→** | Next effect |
-| **↑** | Increase intensity (one step) |
-| **↓** | Decrease intensity (one step) |
+| **↑** | Increase intensity (one of ten levels) |
+| **↓** | Decrease intensity (one of ten levels) |
 | Any other key | Dismiss the screensaver |
 
-Intensity changes made with the remote are saved and reflected in Settings. Switching effects (← / →) resets intensity to the last saved value.
+Intensity changes made with the remote are saved and reflected in Settings. The saved level applies to every effect; each effect turns it into its own strength. A value saved by the former Off/Low/Medium/High/Max setting is converted once to its nearest level (Low, the former default, becomes 5).
 
 #### Music Genre Hint
 
@@ -454,7 +454,7 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | Effect | Description |
 |--------|-------------|
 | **Yantra** | Psychedelic sacred-geometry mandala with 7 concentric polygon rings, web connections, and neon spokes; rings spin at graduated speeds and kick outward on every beat |
-| **Cube** | Fitted dual cubes and satellites with smoothed angular motion and light accents |
+| **Cube** | Fitted dual cubes with a lively tumble; beats swing the rotation and bump the size, and two satellites leave long trailing ribbons and echo cubes |
 | **TriFlux** ✨ | Antialiased triangle mosaic with two rainbow sweeps; a beat edge activates a fitted foreground tile, which returns through elapsed-time spring motion |
 | **Lissajous** | Stable 3:2:5 knot with time-sampled trails and smooth bounded motion |
 | **Tunnel** | Forward-only ride through a curving neon tube; bass and mids raise the speed, beats send a light pulse towards the viewer |
@@ -469,18 +469,18 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | **Fireworks** | Firework rockets arc upward, explode into glowing embers, and auto-launch in the background; beats fire extra rockets |
 | **Aurora** | Five layered Northern Lights curtains with additive glow; bass billows amplitude, treble drives shimmer speed, and beats trigger bloom flashes |
 | **Lattice** | Profile-based crystal grid with smoothed scale and elapsed-time decay |
-| **Magnetar** | Two magnetars on a dark sky: 4 000 particles stream from a warm source into a cool, ringed sink |
+| **Magnetar** | Two magnetars on a dark sky: 4 000 particles stream from a warm source into a cool, ringed sink; both bodies swell and flare with the beat |
 | **SlimeMold** | Physarum-style agent simulation with trail diffusion and a finer TV-size grid; beats teleport part of the colony back toward center |
 | **Mobius** | Solid shaded Mobius ribbon standing upright in the screen plane, fitted to the viewport, with a light shiver on beats |
 | **Chromatic** | Raindrop ripples whose rims split into a clean spectral band; treble widens the band |
 | **Persistence** | Five rigid solids with smooth axis reversals, speed accents and colour drift |
-| **Synapse** | Gradual branch births and oldest-node retirement with surviving signals; music grows new branches (up to 150 points) and quiet prunes them, with firing rings, spark bursts and red/blue beat fringes |
+| **Synapse** | Gradual branch births and oldest-node retirement with surviving signals; the network size follows the music (48 points in silence, up to 150 in busy passages) and new dots arrive with a flash, with firing rings, spark bursts and red/blue beat fringes |
 | **Heartbeat** | Expanding morphing rings that swing between circular and polygonal forms and pulse in layered neon glows |
 | **Hyperbolic** | Connected sphere facets that lift, hinge and sink with shaded walls |
 | **LiquidLight** | Fluorescent dye-like interference waves |
 | **Cymatica** | Smoothly weighted Chladni modes and gradient-following sand |
 | **Phason** | Seven-wave full-resolution GLES interference with slow bounded pulse |
-| **Tesseract** | Projected rotating 4-D hypercube wireframe |
+| **Tesseract** | Projected rotating 4-D hypercube wireframe with eight trailing echoes and a ribbon along every vertex path |
 | **Ferrofluid** | Metallic liquid envelope with sharp magnetic peaks and surface lighting |
 | **ChromaWeave** | Eightfold iridescent ribbons and breathing petals; bass opens the weave, treble lights fine cyan glints; on slow GPUs the field resolution drops (down to 512x288, upscaled) until frames reach about 30 FPS |
 | **Horizon** | Spectrum-shaped mountain ridges scroll toward the camera through a valley, toward a sun under a starry sky |
@@ -488,6 +488,11 @@ See [docs/visualizer-music-reactivity.md](docs/visualizer-music-reactivity.md) f
 | **Lanterns** | Paper lanterns rising over a dark lake with shimmering reflections; beats release new lanterns |
 | **MandalaLoom** | A slow tunnel of woven sixfold rings travelling outward; beat rises launch a gold ring, mids speed and twist the bands, treble sparkles on the crossings; on slow GPUs the field resolution drops (down to 512x288, upscaled) until frames reach about 30 FPS |
 | **PrismTide** | Caustic light on a slow sea whose seams split into red, green and blue lines; bass deepens the swell, mids open the colour split, treble adds glints |
+| **SpiralWeave** | A woven vortex of logarithmic spiral arms streaming outward; bass speeds the travel, beat rises make the vortex jump and launch a ring, mids wind the arms tighter, treble sparkles |
+| **NovaWeave** | A sevenfold kaleidoscope of four woven rings and two star outlines; each ring's waveform follows one band and beat rises throw the rings outward on springs |
+| **HexLoom** | An endless honeycomb of woven rosettes; bass makes the cells swell, beats send a wave of light outward, treble brightens the cell seams |
+| **MoireWeave** | Two orbiting ring systems interlacing into moire fringes; bass moves the poles apart, mids speed the rings, treble lights the thread crossings |
+| **LotusBloom** | A mandala of four rings of glass petals around a jewel; bass opens the flower, beats send a bloom of light outward, treble sparkles on the outlines |
 | **Spectrum** | Log-spaced spectrum analyser with peak markers and waveform overlay |
 | **Waterfall** | Scrolling time-frequency spectrogram; beat flashes the leading edge |
 
@@ -511,7 +516,7 @@ ScreensaverService (DreamService)
         │   ├── AudioEngine          ← Android Visualizer API, FFT + beat detection
         │   └── VisualizerView (GLSurfaceView)
         │       └── VisualizerRenderer (OpenGL ES 2.0)
-        │           └── 37 × BaseMode  ← Yantra, Cube, TriFlux, Lissajous, Tunnel,
+        │           └── 42 × BaseMode  ← Yantra, Cube, TriFlux, Lissajous, Tunnel,
         │                                 Corridor, Nova, Spiral, Bubbles, Plasma,
         │                                 Branches, Butterflies, FlowField, Fireworks,
         │                                 Aurora, Lattice, Magnetar,
@@ -520,6 +525,8 @@ ScreensaverService (DreamService)
         │                                 LiquidLight, Cymatica, Phason, Tesseract,
         │                                 Ferrofluid, ChromaWeave, Horizon, Caustics,
         │                                 Lanterns, MandalaLoom, PrismTide,
+        │                                 SpiralWeave, NovaWeave, HexLoom,
+        │                                 MoireWeave, LotusBloom,
         │                                 Spectrum, Waterfall
         ├── Clock overlay            ← date/time updated every minute
         ├── WeatherFetcher           ← OpenWeatherMap, cached 30 min
