@@ -417,9 +417,10 @@ class ScreensaverEngine(
             }
         }
         val item = displayedItem
-        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && vv == null) {
-            if (item != null && event.repeatCount == 0 &&
-                Prefs.get(context).getBoolean(Prefs.PHOTO_SHARING_ENABLED, false)) sharePhoto(item)
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && vv == null &&
+            item != null && event.repeatCount == 0 &&
+            Prefs.get(context).getBoolean(Prefs.PHOTO_SHARING_ENABLED, false)) {
+            sharePhoto(item)
             return true
         }
         if (vv != null) {

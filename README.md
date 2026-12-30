@@ -455,7 +455,7 @@ If the visuals feel sluggish or fire on every bass rumble, try switching genre t
 |-----|--------|
 | **→** | Skip to next image |
 | **←** | Go back to previous image |
-| **↓ Down** | Show or hide a QR code when QR Photo Download is enabled; otherwise do nothing |
+| **↓ Down** | Show or hide a QR code when QR Photo Download is enabled; otherwise uses the default screensaver key behavior (dismisses the screensaver) |
 | Any other key | Dismiss the screensaver |
 
 Manually skipping resets the auto-advance timer so the new image gets a full display duration.

@@ -82,7 +82,7 @@ class PhotoSharingPreferenceTest {
     }
 
     @Test
-    fun downWithoutSharingEnabledDoesNotOpenOverlayOrFinish() {
+    fun downWithoutSharingEnabledFallsBackToDefaultDismiss() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val prefs = Prefs.get(instrumentation.targetContext)
         val hadValue = prefs.contains(Prefs.PHOTO_SHARING_ENABLED)
@@ -105,7 +105,7 @@ class PhotoSharingPreferenceTest {
                     val binding = PreviewActivity::class.java.getDeclaredField("binding")
                         .apply { isAccessible = true }.get(activity) as DreamLayoutBinding
                     assertEquals(View.GONE, binding.shareOverlay.visibility)
-                    assertFalse(activity.isFinishing)
+                    assertTrue(activity.isFinishing)
                 }
             } finally {
                 scenario.close()
