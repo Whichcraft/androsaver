@@ -186,6 +186,8 @@ open class GLDraw(var W: Int, var H: Int) {
         triCount = 0; lineCount = 0
 
         program = buildProgram(VERT_SRC, FRAG_SRC)
+        // Without the basic program nothing can be drawn; report it instead of a black screen.
+        check(program != 0) { "Visualizer shader program could not be built" }
         aPos   = GLES20.glGetAttribLocation(program, "aPos")
         aColor = GLES20.glGetAttribLocation(program, "aColor")
         uProj  = GLES20.glGetUniformLocation(program, "uProj")
@@ -319,6 +321,8 @@ open class GLDraw(var W: Int, var H: Int) {
     }
 
     private fun presentSceneWithoutBloom() {
+        // Copy the scene as it is: an effect may leave additive blending on.
+        GLES20.glDisable(GLES20.GL_BLEND)
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
         GLES20.glViewport(0, 0, W, H)
         GLES20.glUseProgram(compProg)

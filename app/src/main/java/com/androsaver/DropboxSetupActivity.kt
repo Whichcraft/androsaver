@@ -27,6 +27,12 @@ class DropboxSetupActivity : AppCompatActivity() {
         binding.revokeButton.setOnClickListener { revokeAuth() }
     }
 
+    /** Copies of a signed-out or replaced account, or of a former folder, are not shown again. */
+    override fun onStop() {
+        super.onStop()
+        SavedImageCleanup.request(this)
+    }
+
     override fun onResume() {
         super.onResume()
         updateAuthStatus()

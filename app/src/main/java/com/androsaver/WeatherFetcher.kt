@@ -22,11 +22,20 @@ class WeatherFetcher(context: Context) {
         private const val KEY_TS   = "ts"
         private const val KEY_CITY = "city"
         private const val OWM_URL  = "https://api.openweathermap.org/data/2.5/weather"
+
+        /** Temperature and description of an OpenWeatherMap answer; null if it carries no temperature. */
+        internal fun parse(json: String): WeatherData? {
+            return try {
+                val obj  = Gson().fromJson(json, JsonObject::class.java)
+                val temp = obj.getAsJsonObject("main")?.get("temp")?.asFloat ?: return null
+                val desc = obj.getAsJsonArray("weather")?.firstOrNull()?.asJsonObject?.get("description")?.asString ?: ""
+                WeatherData(temp, desc.replaceFirstChar { it.uppercase() })
+            } catch (_: Exception) { null }
+        }
     }
 
     data class WeatherData(val tempC: Float, val description: String)
 
-    private val gson = Gson()
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
@@ -79,12 +88,5 @@ class WeatherFetcher(context: Context) {
         }
     }
 
-    private fun parseJson(json: String): WeatherData? {
-        return try {
-            val obj  = gson.fromJson(json, JsonObject::class.java)
-            val temp = obj.getAsJsonObject("main")?.get("temp")?.asFloat ?: return null
-            val desc = obj.getAsJsonArray("weather")?.firstOrNull()?.asJsonObject?.get("description")?.asString ?: ""
-            WeatherData(temp, desc.replaceFirstChar { it.uppercase() })
-        } catch (_: Exception) { null }
-    }
+    private fun parseJson(json: String): WeatherData? = parse(json)
 }

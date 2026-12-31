@@ -167,6 +167,32 @@ class ImageCacheTest {
         } finally { client.dispatcher.executorService.shutdown(); client.connectionPool.evictAll() }
     }
 
+    @Test fun copiesOfASignedOutOrReplacedAccountAreDeletedAndOthersKept() = runBlocking {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body("image".toResponseBody()).build()
+        }.build()
+        try {
+            val cache = ImageCache(temporary.newFolder(), { it.length() > 0 }, { client })
+            val former = com.androsaver.source.SourceScope.create("dropbox", "account-one", emptyList())
+            val current = com.androsaver.source.SourceScope.create("dropbox", "account-two", emptyList())
+            val other = com.androsaver.source.SourceScope.create("immich", "server", emptyList())
+            val base = ImageItem("https://example.invalid/same-path", stableId = "dropbox:/photo.jpg")
+            cache.saveImages(listOf(com.androsaver.source.SourceScope.bind(base, former),
+                com.androsaver.source.SourceScope.bind(base, current),
+                com.androsaver.source.SourceScope.bind(base.copy(stableId = "immich:a"), other),
+                base.copy(stableId = "legacy")), "test")
+            assertEquals(1, cache.clearStaleScopes(setOf(current, other)))
+            cache.acquireSnapshot(setOf(former, current, other)).use { snapshot ->
+                assertEquals(setOf(current, other), snapshot.items.map { it.sourceScope }.toSet())
+            }
+            assertEquals(0, cache.clearStaleScopes(setOf(current, other)))
+            // A credential reset leaves no signed-in source; copies without a scope are not touched.
+            assertEquals(2, cache.clearStaleScopes(emptySet()))
+            assertEquals(listOf("legacy"), cache.sourceUsage().map { it.provider })
+        } finally { client.dispatcher.executorService.shutdown(); client.connectionPool.evictAll() }
+    }
+
     @Test fun fallbackNeverIncludesDisabledPreviousAccountOrLegacyImages() = runBlocking {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")

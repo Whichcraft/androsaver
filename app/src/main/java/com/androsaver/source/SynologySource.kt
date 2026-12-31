@@ -27,7 +27,8 @@ class SynologySource(private val context: Context) : ImageSource {
         val username: String,
         val password: String,
         val useHttps: Boolean,
-        val allowInsecure: Boolean
+        val allowInsecure: Boolean,
+        val folder: String = ""
     )
 
     override fun isConfigured(): Boolean {
@@ -37,7 +38,12 @@ class SynologySource(private val context: Context) : ImageSource {
                !prefs.getString(Prefs.SYNOLOGY_PASSWORD, null).isNullOrEmpty()
     }
 
-    internal suspend fun probeConnection(config: ConnectionConfig): Boolean = withContext(Dispatchers.IO) {
+    /**
+     * Signs in and lists the folder as a refresh would. Returns the number of
+     * displayable photos found (at most 2000), or null when no folder is
+     * entered and only the sign-in was checked.
+     */
+    internal suspend fun probeConnection(config: ConnectionConfig): Int? = withContext(Dispatchers.IO) {
         val host = com.androsaver.SourceSetupValidation.host(config.host) ?: throw java.io.IOException("Invalid configured host")
         val port = config.port
         val user = config.username
@@ -48,7 +54,17 @@ class SynologySource(private val context: Context) : ImageSource {
         val base = "${if (https) "https" else "http"}://$host:$port".toHttpUrlOrNull()
             ?.takeIf { it.encodedPath == "/" && it.query == null }?.toString()?.removeSuffix("/")
             ?: throw java.io.IOException("Invalid Synology host or port")
-        loginWithPolicy(host, base, user, password, insecure).sid.isNotBlank()
+        val session = loginWithPolicy(host, base, user, password, insecure)
+        if (session.sid.isBlank()) throw java.io.IOException("Synology login returned no session")
+        val folder = folderPath(config.folder)
+        if (folder.isEmpty()) return@withContext null
+        try {
+            listImages(session.client, session.baseUrl, folder, session.sid, if (session.insecure) session.baseUrl else null).size
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw java.io.IOException("signed in, but the folder $folder could not be listed (${e.message ?: e::class.java.simpleName})", e)
+        }
     }
 
     override suspend fun getImageUrls(): List<ImageItem> = withContext(Dispatchers.IO) {
@@ -61,6 +77,7 @@ class SynologySource(private val context: Context) : ImageSource {
         val username = prefs.getString(Prefs.SYNOLOGY_USERNAME, null) ?: return@withContext emptyList()
         val password = prefs.getString(Prefs.SYNOLOGY_PASSWORD, null) ?: return@withContext emptyList()
         val folder = folderPath(prefs.getString(Prefs.SYNOLOGY_FOLDER, null))
+        if (folder.isEmpty()) throw java.io.IOException("No Synology image folder set; edit source settings")
 
         TransportPolicy.requireAllowed(useHttps, allowInsecure)
         val scheme = if (useHttps) "https" else "http"
@@ -175,11 +192,14 @@ class SynologySource(private val context: Context) : ImageSource {
     }
 
     companion object {
-        /** File Station paths start with a slash and the shared folder; a typed "photo/2024" gets its slash. */
+        /**
+         * File Station paths start with a slash and the shared folder; a typed "photo/2024" gets its slash.
+         * There is no default: shared folder names differ per NAS, so an unset folder is empty.
+         */
         internal fun folderPath(saved: String?): String {
             val folder = saved?.trim().orEmpty().trimEnd('/')
             return when {
-                folder.isEmpty() -> "/photos"
+                folder.isEmpty() -> ""
                 folder.startsWith("/") -> folder
                 else -> "/$folder"
             }

@@ -88,7 +88,7 @@ go to the music player. See `RemoteInputPolicy`.
 | `WEATHER_API_KEY` | `weather_api_key` | EditTextPreference | — | Free key from openweathermap.org/api; Return key confirms |
 | `SHOW_PERFORMANCE_OVERLAY` | `show_performance_overlay` | SwitchPreference | `false` | Dev builds only (hidden otherwise): box over the visualizer with effect, resolution, intensity level and gain, frame time, FPS, vertices, bloom and vertex staging |
 
-When `SHOW_PHOTO_DETAILS` is enabled, the displayed photo's EXIF date and approximate offline location are shown in the corner; `SHOW_CLOCK` is unchanged. On Android 10 and later, enabling `SHOW_PHOTO_DETAILS` requests `ACCESS_MEDIA_LOCATION`; the **Allow Device Photo Locations** preference appears while `SHOW_PHOTO_DETAILS` is enabled so GPS metadata can be read from device photos. Location lookup uses GeoNames cities15000 (CC BY 4.0) and Natural Earth 110m country boundaries. Those datasets are not bundled in the APK: the **Photo Location Data** preference (shown while `SHOW_PHOTO_DETAILS` is enabled, or whenever the data is installed) downloads them from GitHub over HTTPS and verifies their checksums before use. Without the download only the date appears. A photo without readable EXIF data shows nothing; the app reads the first 128 KiB of a remote photo for this and does not query Immich photos, whose previews carry no EXIF data. After download, tapping the **Photo Location Data** row shows the attribution and source links for GeoNames (CC BY 4.0) and Natural Earth (public domain). Provenance, generator and checksums are documented in `app/geodata/README.md`.
+When `SHOW_PHOTO_DETAILS` is enabled, the displayed photo's EXIF date and approximate offline location are shown in the corner; `SHOW_CLOCK` is unchanged. On Android 10 and later, enabling `SHOW_PHOTO_DETAILS` requests `ACCESS_MEDIA_LOCATION` if the Device Photos source is enabled (cloud photos need no permission); the **Allow Device Photo Locations** preference appears while `SHOW_PHOTO_DETAILS` and Device Photos are enabled so GPS metadata can be read from device photos. Location lookup uses GeoNames cities15000 (CC BY 4.0) and Natural Earth 110m country boundaries. Those datasets are not bundled in the APK: the **Photo Location Data** preference (shown while `SHOW_PHOTO_DETAILS` is enabled, or whenever the data is installed) downloads them from GitHub over HTTPS and verifies their checksums before use. Without the download only the date appears. A photo without readable EXIF data shows nothing; the app reads the first 128 KiB of a remote photo for this and does not query Immich photos, whose previews carry no EXIF data. After download, tapping the **Photo Location Data** row shows the attribution and source links for GeoNames (CC BY 4.0) and Natural Earth (public domain). Provenance, generator and checksums are documented in `app/geodata/README.md`.
 
 ---
 
@@ -194,7 +194,7 @@ fallback: a failed secure connection is never retried as a weaker one
 | `SYNOLOGY_ALLOW_INSECURE` | `synology_allow_insecure` (default: `false`) |
 | `SYNOLOGY_USERNAME` | `synology_username` |
 | `SYNOLOGY_PASSWORD` | `synology_password` |
-| `SYNOLOGY_FOLDER` | `synology_folder` (default: `/photos`) |
+| `SYNOLOGY_FOLDER` | `synology_folder` (no default; required) |
 
 ---
 
@@ -209,20 +209,23 @@ fallback: a failed secure connection is never retried as a weaker one
 | `google_drive_setup`, `onedrive_setup`, `dropbox_setup`, `immich_setup`, `nextcloud_setup`, `synology_setup` | *Provider* Setup | Open the provider's setup screen |
 
 The keys `cat_static`, `cat_slideshow`, `cat_visualizer`, `cat_schedule`,
-`cat_display` and `cat_about` are category headers; the mode-specific ones are
+`cat_display`, `cat_advanced` and `cat_about` are category headers; the mode-specific ones are
 shown only for the selected screensaver mode.
 
 The bundled example photos have no setting. They are shown while no enabled
 source is configured, and as a last resort when the sources list no photos and
 the offline cache is empty.
 
-## About rows (actions, nothing persisted)
+## Advanced and About rows (actions, nothing persisted)
+
+The first four rows are in **Advanced**, `about_app` is alone in **About**.
 
 | Key | Title | What it opens |
 |---|---|---|
 | `source_status` | Source status | Every source with its last successful refresh, failure details and Retry now |
 | `saved_diagnostics` | Saved diagnostics | Saved failure and exit reports; view, copy or clear without touching accounts or settings |
-| `saved_images` | Saved images by source | Offline copies per source, including disabled sources and older accounts |
+| `saved_images` | Saved images by source | Offline copies per source, including disabled sources; copies of signed-out or replaced accounts are removed by `SavedImageCleanup` |
+| `reset_credentials` | Reset stored credentials | `SecurePreferences.resetCredentials`: deletes the encrypted store, its master key and legacy plaintext credential values, then opens an empty store; invalidates the three OAuth accounts and removes the offline copies (`SavedImageCleanup`) |
 | `about_app` | AndroSaver | Installed version and channel; installs a newer build when one is available |
 
 ## App / Update

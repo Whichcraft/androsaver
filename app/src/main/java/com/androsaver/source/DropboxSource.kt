@@ -39,13 +39,7 @@ class DropboxSource(private val context: Context) : ImageSource {
         val accessToken = authManager.getValidAccessToken()
             ?: throw ImageSourceAuthenticationException("Dropbox authentication failed")
         val prefs = com.androsaver.Prefs.get(context)
-        val folder = prefs.getString(Prefs.DROPBOX_FOLDER, "")?.trim() ?: ""
-        // Dropbox root must be empty string "", not "/"
-        val dropboxPath = when {
-            folder.isEmpty() || folder == "/" -> ""
-            folder.startsWith("/") -> folder
-            else -> "/$folder"
-        }
+        val dropboxPath = folderPath(prefs.getString(Prefs.DROPBOX_FOLDER, ""))
 
         val files = listImageFiles(accessToken, dropboxPath)
         fetchTempLinks(accessToken, files)
@@ -99,35 +93,6 @@ class DropboxSource(private val context: Context) : ImageSource {
         return files
     }
 
-    private data class ListResult(
-        val entries: List<Pair<String, String>>,
-        val cursor: String?,
-        val hasMore: Boolean,
-        val scannedEntries: Int
-    )
-
-    private fun parseListResponse(json: String): ListResult {
-        val obj = gson.fromJson(json, JsonObject::class.java)
-        val entries = mutableListOf<Pair<String, String>>()
-        val allEntries = obj.getAsJsonArray("entries")
-        allEntries?.forEach { el ->
-            val entry = el.asJsonObject
-            if (entry.get(".tag")?.asString == "file") {
-                val name = entry.get("name")?.asString ?: return@forEach
-                if (DisplayableImages.isDisplayable(null, name)) {
-                    val path = entry.get("path_lower")?.asString ?: return@forEach
-                    entries.add(path to name)
-                }
-            }
-        }
-        return ListResult(
-            entries  = entries,
-            cursor   = obj.get("cursor")?.asString,
-            hasMore  = obj.get("has_more")?.asBoolean ?: false,
-            scannedEntries = allEntries?.size() ?: 0
-        )
-    }
-
     private suspend fun fetchTempLinks(
         accessToken: String,
         files: List<Pair<String, String>>
@@ -152,6 +117,46 @@ class DropboxSource(private val context: Context) : ImageSource {
 
     companion object {
         private const val TAG = "DropboxSource"
+
+        /** Dropbox wants the root as an empty string and every other folder with a leading slash. */
+        internal fun folderPath(saved: String?): String {
+            val folder = saved?.trim() ?: ""
+            return when {
+                folder.isEmpty() || folder == "/" -> ""
+                folder.startsWith("/") -> folder
+                else -> "/$folder"
+            }
+        }
+
+        internal data class ListResult(
+            val entries: List<Pair<String, String>>,
+            val cursor: String?,
+            val hasMore: Boolean,
+            val scannedEntries: Int
+        )
+
+        /** The displayable files of one listing page; folders and other formats only count as scanned. */
+        internal fun parseListResponse(json: String): ListResult {
+            val obj = Gson().fromJson(json, JsonObject::class.java)
+            val entries = mutableListOf<Pair<String, String>>()
+            val allEntries = obj.getAsJsonArray("entries")
+            allEntries?.forEach { el ->
+                val entry = el.asJsonObject
+                if (entry.get(".tag")?.asString == "file") {
+                    val name = entry.get("name")?.asString ?: return@forEach
+                    if (DisplayableImages.isDisplayable(null, name)) {
+                        val path = entry.get("path_lower")?.asString ?: return@forEach
+                        entries.add(path to name)
+                    }
+                }
+            }
+            return ListResult(
+                entries  = entries,
+                cursor   = obj.get("cursor")?.asString,
+                hasMore  = obj.get("has_more")?.asBoolean ?: false,
+                scannedEntries = allEntries?.size() ?: 0
+            )
+        }
         private const val MAX_PAGES = 100
         private const val MAX_SCANNED_ENTRIES = 20_000
         private const val MAX_RESPONSE_BYTES = 8L * 1024 * 1024

@@ -103,10 +103,13 @@ internal object PhotoShare {
 
     /**
      * False for sources whose pictures never carry EXIF, so they are not asked
-     * at all. Immich delivers re-encoded previews; the stable ID also marks
-     * such a photo when it is shown from the offline cache.
+     * at all. Immich delivers re-encoded previews. The source scope names the
+     * provider, also for a photo shown from the offline cache; the registry
+     * puts that scope in front of the stable ID as well.
      */
-    fun carriesExif(item: ImageItem): Boolean = !item.stableId.startsWith("immich:")
+    fun carriesExif(item: ImageItem): Boolean =
+        com.androsaver.source.SourceScope.provider(item.sourceScope) != "immich" &&
+            !item.stableId.startsWith("immich:") && !item.stableId.startsWith("source:immich:")
 
     /**
      * Reads the EXIF header without copying the photo: local files and content

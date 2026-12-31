@@ -4,9 +4,33 @@
 
 ### Fixed
 
+- 2026-12-31: Show Photo Details still queried Immich photos: the check
+  looked at the start of the photo's ID, but the source registry puts the
+  source scope in front of it. The provider is now read from the scope, also
+  for photos from the offline cache.
+- 2026-12-31: The date and place of a photo stayed on screen after the photo
+  itself was taken off (source refresh removed it, slideshow stopped).
+- 2026-12-31: A source refresh could change the photo underneath an open
+  OneDrive QR code. The photo now stays until the code is closed.
+- 2026-12-31: Synology has no default image folder any more. The former
+  default `/photos` exists on few NAS devices (DSM names its shared folder
+  `photo`). The setup screen asks for the folder before saving, and a
+  source without one reports it instead of listing a missing folder. A
+  saved folder, including a saved `/photos`, is kept.
+- 2026-12-31: Visualizer on devices that cannot create the bloom buffers:
+  the picture is copied to the screen without blending, so an effect that
+  ends its frame with additive blending no longer brightens it frame by
+  frame. A basic shader that cannot be built is reported as a render error
+  instead of a black screen.
+- 2026-12-31: The Show Photo Details summary now says that it applies to
+  the slideshow; the switch is listed for every mode.
+- 2026-12-31: Show Photo Details asked for the device photo location
+  permission even when only cloud sources are used. It is requested, and
+  its row shown, only while the Device Photos source is on.
 - 2026-12-31: Build failure of 2.30.0: the summary of Show Photo Details
   contained an apostrophe that Android's resource compiler rejects. The
-  text is reworded without one; 2.30.0 was never published.
+  text is reworded without one. The first 2.30.0 commit did not build; the
+  published 2.30.0 (415) already has the apostrophe escaped.
 - 2026-12-31: Photos shown from the offline cache could not use QR Open or
   QR Download because the cache dropped their OneDrive Graph endpoints.
   The cache manifest now keeps the stable endpoints (not tokens or
@@ -96,6 +120,14 @@
 
 ### Documentation
 
+- 2026-12-31: Both privacy policies: credential reset, the folder listing
+  of Test Connection, Immich without photo details; the short store text
+  now also covers Dropbox, Immich, Nextcloud, background refresh and the
+  media location permission.
+- 2026-12-31: README, OneDrive: what to do when a personal Microsoft
+  account is refused the app registration ("create applications outside of
+  a directory"): sign up for Azure once to get a directory, then register.
+  Closes issue #1.
 - 2026-12-31: Documentation pass for the photo details and the OneDrive QR
   codes. `docs/architecture.md`: `PhotoShare.kt`, `OfflineGeocoder.kt`,
   `PhotoLocationData.kt` and the `ACCESS_MEDIA_LOCATION` permission.
@@ -126,6 +158,21 @@
   alike, only by explicit switch, never as an automatic fallback.
 
 ### Added
+
+- 2026-12-31: Settings, Advanced: **Reset stored credentials**. After a
+  confirmation it deletes every saved password, token, client ID and API
+  key, the encrypted store and its master key, and opens an empty store.
+  For a device whose keystore lost the key, where until now only clearing
+  the app data helped. The offline copies of the photos are deleted as
+  well; other settings are kept.
+- 2026-12-31: Offline copies that no source can show any more are deleted
+  when a source setup screen is left: after a sign-out, a new sign-in, a
+  changed server, account or folder. Until now they stayed on disk until
+  newer photos pushed them out. Copies of a source that is only switched
+  off are kept (`SavedImageCleanup`, `ImageCache.clearStaleScopes`).
+- 2026-12-31: Test Connection for Nextcloud and Synology lists the folder
+  and reports the number of photos found, an empty folder or the listing
+  error, instead of checking the sign-in alone.
 
 - 2026-12-31: Photo date and approximate offline location details behind a
   new **Show Photo Details** switch (off by default), so Show Clock is
@@ -212,6 +259,14 @@
 
 ### Changed
 
+- 2026-12-31: Settings has an **Advanced** category with Source status,
+  Saved diagnostics, Saved images by source and Reset stored credentials.
+  About keeps the version and update row. No setting changed its key.
+- 2026-12-31: Unit tests for code that had none: the Dropbox listing page
+  and folder rule (`DropboxSourceTest`), the OpenWeatherMap answer
+  (`WeatherFetcherTest`) and which photos are asked for EXIF data
+  (`PhotoShareTest`). The parsers moved into companion objects for this;
+  their behaviour is unchanged.
 - 2026-12-31: Provider set-up steps in the README checked against the
   providers' current documentation. Google: Google Auth Platform (Branding,
   Audience, Clients), the client type's current name and the 7-day refresh

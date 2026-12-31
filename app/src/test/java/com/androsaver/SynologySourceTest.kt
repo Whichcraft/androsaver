@@ -10,9 +10,14 @@ class SynologySourceTest {
     fun aFolderTypedWithoutItsSlashStillStartsAtTheSharedFolder() {
         assertEquals("/photo/2024", SynologySource.folderPath("photo/2024"))
         assertEquals("/photo/2024", SynologySource.folderPath(" /photo/2024/ "))
-        assertEquals("/photos", SynologySource.folderPath(""))
-        assertEquals("/photos", SynologySource.folderPath(null))
-        assertEquals("/photos", SynologySource.folderPath("/"))
+    }
+
+    @Test
+    fun thereIsNoDefaultFolder() {
+        assertEquals("", SynologySource.folderPath(""))
+        assertEquals("", SynologySource.folderPath(null))
+        assertEquals("", SynologySource.folderPath("  "))
+        assertEquals("", SynologySource.folderPath("/"))
     }
 
     @Test

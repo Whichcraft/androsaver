@@ -36,7 +36,11 @@ class NextcloudSource(private val context: Context) : ImageSource {
                !prefs.getString(Prefs.NEXTCLOUD_PASSWORD, null).isNullOrEmpty()
     }
 
-    internal suspend fun probeConnection(config: ConnectionConfig): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    /**
+     * Checks the sign-in and the folder, then lists the folder as a refresh
+     * would. Returns the number of displayable photos found (at most 2000).
+     */
+    internal suspend fun probeConnection(config: ConnectionConfig): Int = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val host = com.androsaver.SourceSetupValidation.host(config.host) ?: throw java.io.IOException("Invalid configured host")
         val port = config.port
         val user = config.username
@@ -51,14 +55,22 @@ class NextcloudSource(private val context: Context) : ImageSource {
         val davUrl = buildDavUrl(base, user, folder)
         val body = """<?xml version="1.0" encoding="UTF-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>"""
             .toRequestBody("application/xml".toMediaType())
-        HttpClients.forHost(context, host, insecure).newCall(
-            Request.Builder().url(davUrl).header("Authorization", Credentials.basic(user, password))
+        val client = HttpClients.forHost(context, host, insecure)
+        val credential = Credentials.basic(user, password)
+        client.newCall(
+            Request.Builder().url(davUrl).header("Authorization", credential)
                 .header("Depth", "0").method("PROPFIND", body).build()
         ).awaitResponse().use { response ->
             if (!response.isSuccessful) throw ImageSourceHttpException(response.code)
             response.body?.readLimited(MAX_RESPONSE_BYTES)?.isNotBlank() ?: throw java.io.IOException("Empty WebDAV response")
         }
-        true
+        try {
+            listImages(client, davUrl, credential, base, if (insecure) base.toString() else null).size
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw java.io.IOException("signed in, but the folder $folder could not be listed (${e.message ?: e::class.java.simpleName})", e)
+        }
     }
 
     override suspend fun getImageUrls(): List<ImageItem> =

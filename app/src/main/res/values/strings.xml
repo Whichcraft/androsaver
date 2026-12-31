@@ -16,7 +16,7 @@
     <string name="onedrive_reauth_required">Re-authorization is required: QR Open in OneDrive changed the OneDrive permission. Tap Authorize with Microsoft to sign in again.</string>
     <string name="show_clock_summary">Display the time and date over the screensaver</string>
     <string name="show_photo_details_title">Show Photo Details</string>
-    <string name="show_photo_details_summary">Display the EXIF date and approximate offline location of the photo in the corner</string>
+    <string name="show_photo_details_summary">Slideshow: display the EXIF date and approximate offline location of the photo in the corner</string>
     <string name="photo_location_data_title">Photo Location Data</string>
     <string name="photo_location_data_summary">Tap to download offline city and country data (%1$s). Cities: GeoNames (CC BY 4.0); country boundaries: Natural Earth</string>
     <string name="photo_location_data_downloading">Downloading photo location data…</string>
@@ -140,7 +140,8 @@
     <string name="nas_password_label">Password</string>
     <string name="nas_password_hint">Synology DSM password</string>
     <string name="nas_folder_label">Image Folder Path</string>
-    <string name="nas_folder_hint">e.g. /photos or /homes/user/Pictures</string>
+    <string name="nas_folder_hint">e.g. /photo/Holidays or /homes/user/Pictures</string>
+    <string name="synology_folder_required">Enter the image folder path. It starts with a shared folder name, e.g. /photo/Holidays.</string>
 
     <!-- Connection test -->
     <string name="testing_connection">Testing connection…</string>
@@ -198,6 +199,9 @@
     <string name="source_health_examples">No images found, showing example photos</string>
     <string name="session_interrupted_notice">Dev build: the previous screensaver session did not end cleanly. %1$s</string>
     <string name="connection_transport_success">Connected using %1$s.</string>
+    <string name="connection_photos_found">Photos found in the folder: %1$s</string>
+    <string name="connection_no_photos">The folder exists, but holds no photos the slideshow can show. Subfolders are not read.</string>
+    <string name="connection_folder_not_checked">Sign-in works. Enter the image folder path to check it for photos.</string>
     <string name="connection_http">HTTP (unencrypted, explicitly allowed)</string>
     <string name="connection_https_unverified">HTTPS (certificate verification explicitly disabled)</string>
     <string name="connection_https_verified">HTTPS (certificate verified)</string>
@@ -220,7 +224,14 @@
     <string name="diagnostics_cleared">Saved reports cleared.</string>
     <string name="diagnostics_clear_failed">Some reports could not be cleared.</string>
     <string name="saved_images">Saved images by source</string>
-    <string name="saved_images_summary">Manage offline copies, including disabled sources and older accounts</string>
+    <string name="saved_images_summary">Manage offline copies, including those of disabled sources</string>
+    <string name="advanced_settings">Advanced</string>
+    <string name="reset_credentials">Reset stored credentials</string>
+    <string name="reset_credentials_summary">Sign out of every source and delete all saved passwords, tokens and keys</string>
+    <string name="reset_credentials_confirm">This deletes all saved passwords, tokens, client IDs and API keys, including the weather key, together with the encryption key that protects them. Every source must be set up again. The offline copies of their photos are deleted as well. Use it when a setup screen reports that secure credential storage is unavailable. Other settings are kept.</string>
+    <string name="reset_credentials_action">Delete all</string>
+    <string name="reset_credentials_done">Stored credentials deleted. Set up the sources again.</string>
+    <string name="reset_credentials_failed">The credential storage could not be reset. Clear the app data in the Android settings instead.</string>
     <string name="no_saved_images">No saved offline images.</string>
     <string name="legacy_saved_images">Older unscoped images</string>
     <string name="source_cache_usage">%1$s: %2$d images, %3$d MiB</string>

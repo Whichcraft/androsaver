@@ -13,14 +13,17 @@ Android builds and tests run in GitHub CI; these need the real device.
   failure; an empty source folder shows the example photos and the notice
   "No images found, showing example photos"; photos return on the next
   refresh.
-- [ ] New icon and banner in the launcher; the five example photos on a new
-  install.
+- [ ] Banner in the launcher; the five example photos on a new install.
+  (The new icon is confirmed on the TV.)
 - [ ] Real providers: account switching, source management, authorization
   recreation, self-hosted redirects, real certificate failures, connectivity
   restoration, cache clean-up.
 - [ ] OneDrive with a real account: large drive filling in over several
   refreshes, subfolder path with and without Include subfolders, photos
   still loading after the access token has expired.
+- [ ] Reset stored credentials (Settings, Advanced): all sources signed out,
+  setup works again afterwards; Test Connection on Nextcloud and Synology
+  reports the photo count, an empty folder and a missing folder.
 - [ ] Show Photo Details: date and place on photos from each source,
   nothing on photos without EXIF data, download of the location data, the
   Allow Device Photo Locations request for Device Photos.
@@ -36,9 +39,8 @@ Android builds and tests run in GitHub CI; these need the real device.
   MoireWeave (frame rate), LotusBloom; reworked Cube, TriFlux, Magnetar,
   Synapse and Tesseract. Frame rate with the field governor and GLSL ES 1.0
   driver acceptance.
-- [ ] Older reworks never confirmed on the TV: SlimeMold fine veins and
-  colour, Hyperbolic, ChromaWeave; high-gain audio, visual profiles and mode
-  switching.
+- [ ] High-gain audio, visual profiles and mode switching. (SlimeMold,
+  Hyperbolic and ChromaWeave are confirmed on the TV.)
 - [ ] Media keys control Spotify/Tidal while the visualizer stays open.
 - [ ] Audio capture on the device; renderer memory on a low-memory TV.
 - [ ] Optional: all-mode FPS survey (`fpsSurvey`, skipped by default in CI).
@@ -90,10 +92,8 @@ Android builds and tests run in GitHub CI; these need the real device.
   response's `nextPage`). The replacement is the `filter` object with
   `cursor` / `nextCursor`. Works today; a later major release may remove
   them. Moving over needs a fallback for servers older than 3.2.0.
-- [ ] **Synology: default folder `/photos` probably does not exist.** Paths
-  start with a shared folder name, and DSM's shared folder is named `photo`.
-  Not checked on a NAS. An account with 2-step verification cannot sign in
-  (no code field); the error now says so.
+- [ ] **Synology: an account with 2-step verification cannot sign in**
+  (no code field); the error says so.
 - [ ] **Synology sign-in uses the old endpoint** (`auth.cgi`, API version 3,
   as in the File Station guide). The current DSM login guide uses
   `entry.cgi` version 6 and says to ask `SYNO.API.Info` for the path.
@@ -104,11 +104,6 @@ Android builds and tests run in GitHub CI; these need the real device.
   folder listing is read whole and refused above 4 MiB, which is roughly
   8,000 files; the source then reports a failure instead of showing the
   first 2,000 photos. Needs a streaming parser.
-- [ ] **Credential store that stays unreadable.** If Android's keystore
-  loses the key for good, every setup screen reports "credential storage
-  failed" and only clearing the app's data helps. Offer a reset from
-  Settings that deletes the stored credentials (decision needed: it signs
-  out every source).
 - [ ] Device Photos: when the storage permission was denied permanently, the
   switch just stays off without an explanation.
 - [ ] **Immich: no photo details.** Show Photo Details skips Immich photos,
@@ -117,18 +112,15 @@ Android builds and tests run in GitHub CI; these need the real device.
 - [ ] **Photo location data for stable builds** is fetched from `master`
   (`app/geodata/v1`), so the download works there only after the stable
   release that contains the feature. Files under `v1` must never change.
-- [ ] Nextcloud and Synology Test Connection check the sign-in (Nextcloud
-  also that the folder exists), not whether the folder holds photos.
 
 - [ ] No launcher icon fallback below Android 8 (`mipmap-anydpi-v26` only).
-- [ ] `store/privacy-policy.md` and `docs/privacy-policy.md` differ; one
-  should be the source.
+- [ ] `store/privacy-policy.md` (short) and `docs/privacy-policy.md` (full)
+  are two texts kept in step by hand; one should be the source.
 
 ## Waiting on others
 
 - [ ] Marvin: test results for the OneDrive QR codes (PR #8, PR #10) and
   the photo details (PR #9) on his account; all three are merged.
-- [ ] Issue #1: decision on registering a built-in OneDrive client ID.
 - [ ] Before a stable release: update the Play Store data-safety answers for
   `ACCESS_MEDIA_LOCATION` (`docs/play-store-checklist.md`) and replace the
   dead dev download code in the README on `master` (comes with the merge).

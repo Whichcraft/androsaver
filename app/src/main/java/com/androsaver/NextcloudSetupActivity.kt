@@ -26,6 +26,12 @@ class NextcloudSetupActivity : AppCompatActivity() {
         binding.saveButton.setOnClickListener { saveSettings() }
     }
 
+    /** Copies of a replaced server, account or folder are not shown again. */
+    override fun onStop() {
+        super.onStop()
+        SavedImageCleanup.request(this)
+    }
+
     private fun loadSavedSettings() {
         try {
             val prefs = com.androsaver.Prefs.get(this)
@@ -97,11 +103,14 @@ class NextcloudSetupActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                val ok = withTimeout(60_000L) { NextcloudSource(this@NextcloudSetupActivity).probeConnection(config) }
-                binding.testStatus.text = if (ok) getString(R.string.connection_transport_success, getString(
+                val photos = withTimeout(60_000L) { NextcloudSource(this@NextcloudSetupActivity).probeConnection(config) }
+                binding.testStatus.text = getString(R.string.connection_transport_success, getString(
                     if (!config.useHttps) R.string.connection_http
                     else if (config.allowInsecure) R.string.connection_https_unverified
-                    else R.string.connection_https_verified)) else getString(R.string.connection_failed, "Server rejected the request")
+                    else R.string.connection_https_verified)) + "\n" + when {
+                        photos == 0 -> getString(R.string.connection_no_photos)
+                        else -> getString(R.string.connection_photos_found, if (photos >= 2000) "2000+" else photos.toString())
+                    }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 binding.testStatus.text = getString(R.string.connection_failed, e.message ?: "Unknown error")

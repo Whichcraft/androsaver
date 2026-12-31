@@ -172,7 +172,7 @@ Google's device-auth flow works without Google Play Services, making it ideal fo
 
 Microsoft's device auth flow works without a browser redirect, making it ideal for Android TV.
 
-Personal Microsoft accounts (outlook.com, hotmail.com, live.com) and work or school accounts are both supported. AndroSaver does not ship its own Microsoft app ID, so you register one yourself once. The registration is free, but the Azure portal may ask you to create a free Azure account (directory) first if your Microsoft account has none.
+Personal Microsoft accounts (outlook.com, hotmail.com, live.com) and work or school accounts are both supported. AndroSaver does not ship its own Microsoft app ID, so you register one yourself once. The registration is free, but a personal Microsoft account needs a directory first; see the note below the steps if the registration is refused.
 
 1. Go to the [Microsoft Entra admin center](https://entra.microsoft.com) and sign in (the Azure portal at portal.azure.com offers the same pages under **Microsoft Entra ID**).
 2. Open **Entra ID → App registrations → New registration**.
@@ -189,6 +189,15 @@ Personal Microsoft accounts (outlook.com, hotmail.com, live.com) and work or sch
 9. Tap **Authorize with Microsoft** — the screen shows a URL and a short code.
 10. On any other device, visit the URL and enter the code.
 11. Return to Settings and enable the **OneDrive** toggle.
+
+#### Personal Microsoft account: "create applications outside of a directory"
+
+With a personal Microsoft account that has never used Azure, step 2 is refused with *"The ability to create applications outside of a directory has been deprecated. You may get a new directory by joining the M365 Developer Program or signing up for Azure."* Microsoft no longer lets such an account register an application on its own:
+
+1. Sign up for Azure at [azure.microsoft.com/free](https://azure.microsoft.com/free) with the same Microsoft account. The sign-up is free, but as far as we can tell Microsoft asks for a phone number and a credit card to verify you. It creates a directory (tenant) for your account.
+2. Sign in to the [Microsoft Entra admin center](https://entra.microsoft.com) again and continue with step 2 above. The registration now works, and the application ID it gives you signs in your personal OneDrive.
+
+The Microsoft 365 Developer Program named in the message does not help: individuals can join, but are told they do not qualify for the sandbox that would provide a directory. The registration itself and the use of the application ID cost nothing, and the Azure account is not used for anything else. AndroSaver does not ship an application ID of its own, so this one-time step is needed.
 
 OneDrive builds a local image index gradually and selects randomly from all indexed photos in the configured folder. Initial indexing can take multiple refreshes, especially for large drives. OneDrive Setup shows the indexed photo count for the selected folder. Use **Find more photos** to process up to four more index pages immediately; repeat if needed. After an update finds no new photos in the selected folder, the count is shown as `n/n`. This does not guarantee indexing is complete: later pages may contain more photos.
 
@@ -249,7 +258,7 @@ Both QR options also work for photos loaded from the offline cache, which keeps 
    | **Password / App Password** | Your Nextcloud password, or an app password from Nextcloud's Security settings |
    | **Image Folder Path** | e.g. `/Photos` or `/family/Pictures`. Subfolders are not read. |
 
-3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test checks the sign-in, not the folder contents.
+3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test signs in, lists the folder and reports how many photos it found (subfolders are not counted); an empty or missing folder is named.
 4. Tap **Save**, then enable the **Nextcloud** toggle in Settings.
 
 > **App passwords** are recommended: in Nextcloud, go to Settings → Security → Devices & Sessions → Create new app password.
@@ -267,9 +276,9 @@ Both QR options also work for photos loaded from the offline cache, which keeps 
    | **Allow HTTP or invalid certificate** | Enable only for a deliberately insecure HTTP or self-signed/expired HTTPS endpoint |
    | **Username** | A DSM account with FileStation access and without 2-step verification (the app cannot enter a code) |
    | **Password** | DSM account password |
-   | **Image Folder Path** | Starts with a shared folder name, e.g. `/photo/Holidays` or `/homes/alice/Pictures`. Enter it explicitly: the default `/photos` exists only if you have a shared folder of that name. A missing leading `/` is added. Subfolders are not read. |
+   | **Image Folder Path** | Starts with a shared folder name, e.g. `/photo/Holidays` or `/homes/alice/Pictures`. Required: there is no default, because shared folder names differ from NAS to NAS. A missing leading `/` is added. Subfolders are not read. |
 
-3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test checks the sign-in, not the folder contents. A refused sign-in names the reason, for example a wrong password, 2-step verification or an address DSM has blocked.
+3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test signs in, lists the folder and reports how many photos it found (subfolders are not counted); an empty or missing folder is named. A refused sign-in names the reason, for example a wrong password, 2-step verification or an address DSM has blocked.
 4. Tap **Save**, then enable the **Synology NAS** toggle in Settings.
 
 ### Supported Image Formats
@@ -457,15 +466,15 @@ These settings apply in **Static Image, Slideshow, and Visualizer modes**.
 | Setting | Options | Default | Description |
 |---------|---------|---------|-------------|
 | **Show Clock** | On / Off | Off | Display the time and date in the corner |
-| **Show Photo Details** | On / Off | Off | Display the EXIF date and approximate offline location of the photo in the corner; a photo without EXIF data shows nothing |
-| **Allow Device Photo Locations** | Android 10+ | — | Shown after Show Photo Details is enabled; allows reading GPS metadata from device photos |
+| **Show Photo Details** | On / Off | Off | Slideshow only: display the EXIF date and approximate offline location of the photo in the corner; a photo without EXIF data shows nothing |
+| **Allow Device Photo Locations** | Android 10+ | — | Shown while Show Photo Details and the Device Photos source are both enabled; allows reading GPS metadata from device photos |
 | **Photo Location Data** | — | — | Shown while Show Photo Details is enabled or the data is installed; tap to download the offline city and country data (about 0.75 MB) from GitHub; after download, tap again for attribution and source links |
 | **Show Weather** | On / Off | Off | Show current weather in the corner |
 | **City** | text | — | City name passed to OpenWeatherMap |
 | **OpenWeatherMap API Key** | text | — | Free API key from openweathermap.org |
 | **Show Performance Overlay** | On / Off | Off | Dev builds only: a box over the visualizer with the effect, resolution, intensity level and gain, frame time and FPS |
 
-When **Show Photo Details** is enabled, the photo's EXIF date and time appear in the bottom-right corner. A photo without readable EXIF data shows nothing. The app reads the first 128 KiB of a remote photo for this, which covers JPEG and usually HEIC; PNG and WebP files that keep their EXIF data elsewhere show nothing, and Immich photos are not queried because the previews the app loads carry no EXIF data. If GPS coordinates are present, the nearest city within 20 km and country are shown; otherwise only the country is shown when known. Location lookup is offline and approximate. On Android 10 and later, enabling **Show Photo Details** asks for **Allow Device Photo Locations** to permit reading GPS metadata from device photos. The city and country datasets are not included in the APK: tap **Photo Location Data** in Settings to download them from GitHub over HTTPS (about 0.75 MB); the download contains no photo or location information, and both files are checked against their SHA-256 checksums before use. Without the downloaded data, only the date appears. City data is from [GeoNames](https://www.geonames.org/) cities15000 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); country boundaries are from [Natural Earth](https://www.naturalearthdata.com/) 110m (public domain). Tapping an installed **Photo Location Data** row shows the attribution and source links in the app. The datasets are maintained under `app/geodata`, documented in `app/geodata/README.md`.
+When **Show Photo Details** is enabled, the photo's EXIF date and time appear in the bottom-right corner. A photo without readable EXIF data shows nothing. The app reads the first 128 KiB of a remote photo for this, which covers JPEG and usually HEIC; PNG and WebP files that keep their EXIF data elsewhere show nothing, and Immich photos are not queried because the previews the app loads carry no EXIF data. If GPS coordinates are present, the nearest city within 20 km and country are shown; otherwise only the country is shown when known. Location lookup is offline and approximate. On Android 10 and later, enabling **Show Photo Details** while the Device Photos source is on asks for **Allow Device Photo Locations** to permit reading GPS metadata from device photos. The city and country datasets are not included in the APK: tap **Photo Location Data** in Settings to download them from GitHub over HTTPS (about 0.75 MB); the download contains no photo or location information, and both files are checked against their SHA-256 checksums before use. Without the downloaded data, only the date appears. City data is from [GeoNames](https://www.geonames.org/) cities15000 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); country boundaries are from [Natural Earth](https://www.naturalearthdata.com/) 110m (public domain). Tapping an installed **Photo Location Data** row shows the attribution and source links in the app. The datasets are maintained under `app/geodata`, documented in `app/geodata/README.md`.
 
 ### General Settings
 
@@ -474,13 +483,21 @@ When **Show Photo Details** is enabled, the photo's EXIF date and time appear in
 | **Enable Schedule** | On / Off | Off | Restrict the screensaver to an active time window |
 | **Start Hour** / **End Hour** | 12 AM – 11 PM, by the hour | 8 AM / 10 PM | Hour range during which the screensaver is allowed to run; a range across midnight is allowed, and equal hours mean always active |
 
-### About
+### Advanced
+
+Maintenance of sources, saved data and credentials.
 
 | Setting | Options | Default | Description |
 |---------|---------|---------|-------------|
 | **Source status** | — | — | Every source with its last successful refresh and failure details; Retry now |
 | **Saved diagnostics** | — | — | View, copy or clear saved failure reports without clearing accounts or settings |
-| **Saved images by source** | — | — | Manage offline copies, including disabled sources and older accounts |
+| **Saved images by source** | — | — | Manage offline copies, including disabled sources. Copies of a signed-out or replaced account, or of a former folder, are deleted when you leave that source's setup screen |
+| **Reset stored credentials** | — | — | After a confirmation, deletes every saved password, token, client ID and API key (including the weather key) and the encryption key, and signs out every source. The offline copies of their photos are deleted as well. For a device where every setup screen reports "Secure credential storage is unavailable". Other settings are kept |
+
+### About
+
+| Setting | Options | Default | Description |
+|---------|---------|---------|-------------|
 | **AndroSaver** (version row) | — | — | Shows installed version and automatic channel; tapping installs a newer build when one is available (checked automatically each time Settings opens) |
 
 #### Visual Effects

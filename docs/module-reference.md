@@ -136,7 +136,7 @@ mode-level behavior and upstream deltas are documented in
 | `SourceSnapshots.kt`, `SourceHealthStore.kt` | Last useful listing per source; persisted typed health without URLs, messages or credentials. |
 | `ProgressiveSources.kt` | Delivers each source as soon as it is useful; the parent scope cancels every fetch. |
 | `SlideshowPlayback.kt` | Slideshow order, dwell timers and manual skips, free of Android dependencies. |
-| `CachePlan.kt`, `CacheFileLeases.kt`, `ImageCachePolicy.kt` | One shared capacity in a stable order; leases that coordinate live and prefetch caches; cache policy and legacy cleanup. |
+| `CachePlan.kt`, `CacheFileLeases.kt`, `ImageCachePolicy.kt`, `SavedImageCleanup.kt` | One shared capacity in a stable order; leases that coordinate live and prefetch caches; cache policy and legacy cleanup; removal of offline copies whose account, server or folder is no longer configured. |
 | `ImageModels.kt`, `StaticImageFiles.kt` | One routing boundary for cache, device, bundled and remote images; immutable static-image files published before the selection changes. |
 | `PrefetchRetryPolicy.kt` | Which source and HTTP failures the background prefetch retries. |
 | `SameOriginRedirectInterceptor.kt` | Keeps credential-bearing self-hosted requests and TLS exceptions on their origin. |
@@ -199,7 +199,7 @@ mode-level behavior and upstream deltas are documented in
 | `SessionJournalTest.kt`, `ProcessExitDiagnosticsTest.kt`, `ScreensaverPostmortemTest.kt`, `ScreensaverSessionTest.kt`, `CleanupActionsTest.kt` | Interruption detection, recorded state, normal stops, exit-reason names, saved reports and cleanup. |
 | `ImageCacheTest.kt`, `ImageCachePolicyTest.kt`, `CachePlanTest.kt`, `StaticImageFilesTest.kt`, `SlideshowPlaybackTest.kt` | Cache integrity and capacity, static-image files and slideshow order. |
 | `SourceSnapshotsTest.kt`, `SourceRefreshCoordinatorTest.kt`, `SourceFailureTest.kt`, `SourceScopeTest.kt`, `SourceSetupValidationTest.kt`, `ProgressiveSourcesTest.kt`, `RecoveryPoliciesTest.kt` | Source state, failures, scopes, setup validation and retry policies. |
-| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt`, `SynologySourceTest.kt`, `BundledPhotosTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
+| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt`, `SynologySourceTest.kt`, `DropboxSourceTest.kt`, `WeatherFetcherTest.kt`, `PhotoShareTest.kt`, `BundledPhotosTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
 | `TransportPolicyTest.kt`, `SameOriginRedirectInterceptorTest.kt`, `AuthenticatedRedirectTest.kt`, `HttpCallExtensionsTest.kt` | Transport downgrade rules, same-origin redirects and bounded HTTP bodies. |
 | `DeviceAuthorizationTest.kt`, `DeviceAuthResponsesTest.kt`, `AccountTransactionsTest.kt`, `CredentialMigrationTest.kt`, `OneDrivePhotoAuthenticatorTest.kt` | Device-code sessions, response validation, account replacement, credential migration and the token refresh for OneDrive photo requests. |
 | `UpdatePolicyTest.kt`, `UpdateDownloadFilesTest.kt`, `UpdateRetentionPolicyTest.kt`, `StartupErrorFragmentTest.kt` | Update checks, staging and retention; the Settings startup-error screen. |

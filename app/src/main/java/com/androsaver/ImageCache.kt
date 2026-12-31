@@ -204,6 +204,25 @@ class ImageCache internal constructor(
         } }
     }
 
+    /**
+     * Deletes the copies whose source scope is not in [current]: a source that
+     * was signed out, an account that was replaced, a folder that was changed.
+     * No snapshot shows such a copy again. Copies without a scope and copies a
+     * reader still holds are kept. Returns the number of copies removed.
+     */
+    suspend fun clearStaleScopes(current: Set<String>): Int = withContext(Dispatchers.IO) {
+        writerMutex.withLock { mutex.withLock clear@ {
+            val manifest = readManifest()
+            val stale = manifest.filter {
+                it.scope != null && it.scope !in current && !CacheFileLeases.contains(File(dir, it.file))
+            }
+            if (stale.isEmpty()) return@clear 0
+            val removed = stale.filter { val file = File(dir, it.file); !file.exists() || file.delete() }
+            writeManifest(manifest - removed.toSet())
+            removed.size
+        } }
+    }
+
     data class SaveResult(val cached: Int = 0, val downloaded: Int = 0, val failed: Int = 0,
         val retryableFailed: Int = failed) {
         val needsRetry: Boolean get() = retryableFailed > 0

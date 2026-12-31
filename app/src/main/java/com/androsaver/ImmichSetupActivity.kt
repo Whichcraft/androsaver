@@ -26,6 +26,12 @@ class ImmichSetupActivity : AppCompatActivity() {
         binding.saveButton.setOnClickListener { saveSettings() }
     }
 
+    /** Copies of a replaced server, account or folder are not shown again. */
+    override fun onStop() {
+        super.onStop()
+        SavedImageCleanup.request(this)
+    }
+
     private fun loadSavedSettings() {
         try {
             val prefs = com.androsaver.Prefs.get(this)

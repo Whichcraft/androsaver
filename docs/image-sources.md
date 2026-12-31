@@ -93,7 +93,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 
 - **File:** `com.androsaver.source.NextcloudSource`
 - **API:** WebDAV `PROPFIND` with `Depth: 1` on `remote.php/dav/files/<username>/<folder>`, so only the folder's direct children; images are fetched with `GET` on the returned `href`. A server installed in a subdirectory (`https://host/nextcloud/…`) cannot be configured.
-- **Test Connection:** `PROPFIND` with `Depth: 0` on the same folder. It confirms the sign-in and that the folder exists, not that it holds photos.
+- **Test Connection:** `PROPFIND` with `Depth: 0` on the same folder (sign-in, folder exists), then the same `Depth: 1` listing a refresh uses. The message gives the number of displayable photos (up to 2000) or says that the folder holds none.
 - **Auth:** Basic auth with app password. HTTPS and certificate/hostname validation are enabled by default; HTTP or self-signed certificates require the provider's explicit unsafe option.
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + Username + App Password + Folder path → `NextcloudSetupActivity`
 - **Prefs keys:** `Prefs.NEXTCLOUD_HOST`, `Prefs.NEXTCLOUD_PORT`, `Prefs.NEXTCLOUD_USE_HTTPS`, `Prefs.NEXTCLOUD_ALLOW_INSECURE`, `Prefs.NEXTCLOUD_USERNAME`, `Prefs.NEXTCLOUD_PASSWORD`, `Prefs.NEXTCLOUD_FOLDER`
@@ -105,9 +105,9 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 
 - **File:** `com.androsaver.source.SynologySource`
 - **API:** Synology DSM FileStation Web API: login `POST /webapi/auth.cgi` (`SYNO.API.Auth` version 3, `format=sid`), listing `SYNO.FileStation.List` version 2 method `list` (`filetype=file`, `additional` time and size, 200 per page), download `SYNO.FileStation.Download` version 2 with `_sid`. Only the folder's direct files are listed.
-- **Folder:** paths start with a shared folder name. The default `/photos` is used when the field is empty.
+- **Folder:** paths start with a shared folder name. There is no default: the setup screen does not save without a folder, and a source without one reports a failure.
 - **Not supported:** accounts with 2-step verification (no `otp_code` is sent).
-- **Test Connection:** performs the login only.
+- **Test Connection:** logs in and, when a folder is entered, lists it as a refresh does. The message gives the number of displayable photos (up to 2000), says that the folder holds none, or names the listing error (DSM error 408: no such folder).
 - **Auth:** Username/password POST → session SID; the SID is used only in memory for the active listing/download URLs
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + Username + Password + Folder → `SynologySetupActivity`; HTTP and invalid/self-signed HTTPS certificates are supported only when explicitly enabled
 - **Prefs keys:** `Prefs.SYNOLOGY_HOST`, `Prefs.SYNOLOGY_PORT`, `Prefs.SYNOLOGY_USE_HTTPS`, `Prefs.SYNOLOGY_ALLOW_INSECURE`, `Prefs.SYNOLOGY_USERNAME`, `Prefs.SYNOLOGY_PASSWORD`, `Prefs.SYNOLOGY_FOLDER`

@@ -103,10 +103,14 @@
         <EditTextPreference android:key="weather_api_key" android:title="OpenWeatherMap API Key" android:summary="Get a free key at openweathermap.org/api" android:dependency="weather_enabled" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:key="cat_about" android:title="About">
+    <PreferenceCategory android:key="cat_advanced" android:title="@string/advanced_settings">
         <Preference android:key="source_status" android:title="@string/source_status" android:summary="@string/source_status_summary" />
         <Preference android:key="saved_diagnostics" android:title="@string/saved_diagnostics" android:summary="@string/saved_diagnostics_summary" />
         <Preference android:key="saved_images" android:title="@string/saved_images" android:summary="@string/saved_images_summary" />
+        <Preference android:key="reset_credentials" android:title="@string/reset_credentials" android:summary="@string/reset_credentials_summary" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:key="cat_about" android:title="About">
         <Preference
             android:key="about_app"
             android:title="@string/app_name"

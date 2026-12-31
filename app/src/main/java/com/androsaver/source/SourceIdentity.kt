@@ -21,17 +21,26 @@ internal object SourceIdentity {
         val provider = SourceScope.provider(candidate)
         if (provider == null || provider !in providers || !prefs.getBoolean(enabledKey(provider), false)) false
         else {
-            val required = when (provider) {
-                "google" -> listOf(Prefs.GOOGLE_REFRESH_TOKEN)
-                "onedrive" -> listOf(Prefs.ONEDRIVE_REFRESH_TOKEN)
-                "dropbox" -> listOf(Prefs.DROPBOX_REFRESH_TOKEN)
-                "immich" -> listOf(Prefs.IMMICH_HOST, Prefs.IMMICH_API_KEY)
-                "nextcloud" -> listOf(Prefs.NEXTCLOUD_HOST, Prefs.NEXTCLOUD_USERNAME, Prefs.NEXTCLOUD_PASSWORD)
-                else -> listOf(Prefs.SYNOLOGY_HOST, Prefs.SYNOLOGY_USERNAME, Prefs.SYNOLOGY_PASSWORD)
-            }
-            required.all { !prefs.getString(it, null).isNullOrBlank() } && scope(prefs, provider) == candidate
+            signedIn(prefs, provider) && scope(prefs, provider) == candidate
         }
     } catch (_: Exception) { false }
+
+    private fun signedIn(prefs: SharedPreferences, provider: String): Boolean = when (provider) {
+        "google" -> listOf(Prefs.GOOGLE_REFRESH_TOKEN)
+        "onedrive" -> listOf(Prefs.ONEDRIVE_REFRESH_TOKEN)
+        "dropbox" -> listOf(Prefs.DROPBOX_REFRESH_TOKEN)
+        "immich" -> listOf(Prefs.IMMICH_HOST, Prefs.IMMICH_API_KEY)
+        "nextcloud" -> listOf(Prefs.NEXTCLOUD_HOST, Prefs.NEXTCLOUD_USERNAME, Prefs.NEXTCLOUD_PASSWORD)
+        else -> listOf(Prefs.SYNOLOGY_HOST, Prefs.SYNOLOGY_USERNAME, Prefs.SYNOLOGY_PASSWORD)
+    }.all { !prefs.getString(it, null).isNullOrBlank() }
+
+    /**
+     * The scopes whose saved copies can still be shown: every provider that is
+     * signed in, whether its switch is on or off. Throws when the credential
+     * store cannot be read, so that nothing is deleted on a guess.
+     */
+    fun currentScopes(prefs: SharedPreferences): Set<String> =
+        providers.keys.filter { signedIn(prefs, it) }.mapTo(LinkedHashSet()) { scope(prefs, it) }
 
     fun key(provider: String) = "source_identity_$provider"
     val keys get() = providers.keys.map(::key).toSet()

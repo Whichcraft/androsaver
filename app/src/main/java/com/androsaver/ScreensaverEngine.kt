@@ -148,6 +148,8 @@ class ScreensaverEngine(
     private var activeTransitionAnimator: ValueAnimator? = null
     private var displayedItem: ImageItem? = null
     private var shareActive = false
+    /** A refresh wanted to change the photo while its QR code was on screen. */
+    private var advanceAfterShare = false
     private var shareJob: Job? = null
     private var shareExpiry: Runnable? = null
     private var pendingImageTarget: Target<Drawable>? = null
@@ -510,6 +512,7 @@ class ScreensaverEngine(
 
     private fun beginShare() {
         shareActive = true
+        advanceAfterShare = false
         transitionSequence++
         clearPendingImageTarget()
         slideshowRunnable?.let(handler::removeCallbacks)
@@ -595,7 +598,11 @@ class ScreensaverEngine(
         okLongPressHandled = false
         binding.shareQr.setImageDrawable(null)
         binding.shareOverlay.visibility = View.GONE
-        if (resumeSlideshow && imageItems.isNotEmpty() && !blankMode) {
+        val advance = advanceAfterShare
+        advanceAfterShare = false
+        if (resumeSlideshow && advance && imageItems.isNotEmpty() && !blankMode) {
+            showNextImage()
+        } else if (resumeSlideshow && imageItems.isNotEmpty() && !blankMode) {
             val prefs = Prefs.get(context)
             val effect = prefs.getString(Prefs.TRANSITION_EFFECT, "crossfade") ?: "crossfade"
             scheduleNextSlide(prefs, effect)
@@ -1528,6 +1535,11 @@ class ScreensaverEngine(
         retryRunnable?.let { handler.removeCallbacks(it) }
         retryRunnable = null
         if (imageItems.isEmpty()) return
+        if (shareActive) {
+            // The QR code belongs to the photo on screen; change it once the code is closed.
+            advanceAfterShare = true
+            return
+        }
         playback.loading()
         val incoming = if (activeView == 1) binding.imageView2 else binding.imageView1
         val outgoing  = if (activeView == 1) binding.imageView1 else binding.imageView2
@@ -1773,6 +1785,8 @@ class ScreensaverEngine(
     }
 
     private fun resetSlideshowViews() {
+        // The details belong to the photo that is being taken off the screen.
+        hidePhotoDetails()
         cancelActiveTransition()
         clearImageTarget(binding.imageView1)
         clearImageTarget(binding.imageView2)

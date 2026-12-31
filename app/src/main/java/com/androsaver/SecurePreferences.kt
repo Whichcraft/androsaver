@@ -43,6 +43,22 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
         @androidx.annotation.VisibleForTesting
         internal fun resetForTest() { synchronized(this) { instance = null } }
 
+        /**
+         * Deletes every stored credential together with the encryption key and
+         * opens a new, empty store. For a keystore that lost its key for good,
+         * where nothing can be read or saved any more. Signs out every source
+         * in one go, so the three OAuth accounts are invalidated around it and
+         * a token refresh in flight cannot write its result back.
+         */
+        fun resetCredentials(context: Context): Boolean {
+            val store = wrap(context) as SecurePreferences
+            return com.androsaver.auth.OAuthAccounts.invalidate("google") {
+                com.androsaver.auth.OAuthAccounts.invalidate("onedrive") {
+                    com.androsaver.auth.OAuthAccounts.invalidate("dropbox") { store.reset() }
+                }
+            }
+        }
+
         fun wrap(context: Context): SharedPreferences {
             return instance ?: synchronized(this) {
                 instance ?: SecurePreferences(context.applicationContext).also { instance = it }
@@ -80,6 +96,48 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
         } catch (e: Throwable) {
             encryptedPrefs = null
             Log.e(TAG, "Failed to initialize EncryptedSharedPreferences", e)
+        }
+    }
+
+    @Synchronized
+    private fun reset(): Boolean {
+        encryptedPrefs = null
+        var removed = true
+        try {
+            // Plaintext copies from before the encrypted store would be migrated back in.
+            val editor = plainPrefs.edit()
+            SENSITIVE_KEYS.forEach { editor.remove(it) }
+            if (!editor.commit()) removed = false
+        } catch (e: Throwable) {
+            Log.e(TAG, "Could not remove legacy credential values", e)
+            removed = false
+        }
+        try {
+            // The file also holds the keysets that the lost master key wrapped.
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                if (!appContext.deleteSharedPreferences(SECURE_PREFS_FILE)) removed = false
+            } else if (!appContext.getSharedPreferences(SECURE_PREFS_FILE, Context.MODE_PRIVATE).edit().clear().commit()) {
+                removed = false
+            }
+        } catch (e: Throwable) {
+            Log.e(TAG, "Could not delete the encrypted credential file", e)
+            removed = false
+        }
+        try {
+            java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                .deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+        } catch (e: Throwable) {
+            // A key that is already gone is the usual reason for a reset.
+            Log.w(TAG, "Could not delete the credential master key", e)
+        }
+        lastOpenAttempt = 0L
+        openEncrypted()
+        val fresh = encryptedPrefs ?: return false
+        return try {
+            fresh.edit().putBoolean(CredentialMigration.MARKER, true).commit() && removed
+        } catch (e: Throwable) {
+            Log.e(TAG, "New credential store is not writable", e)
+            false
         }
     }
 

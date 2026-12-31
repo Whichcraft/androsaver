@@ -26,6 +26,12 @@ class SynologySetupActivity : AppCompatActivity() {
         binding.saveButton.setOnClickListener { saveSettings() }
     }
 
+    /** Copies of a replaced server, account or folder are not shown again. */
+    override fun onStop() {
+        super.onStop()
+        SavedImageCleanup.request(this)
+    }
+
     private fun loadSavedSettings() {
         try {
             val prefs = com.androsaver.Prefs.get(this)
@@ -33,7 +39,7 @@ class SynologySetupActivity : AppCompatActivity() {
             binding.portEdit.setText(prefs.getString(Prefs.SYNOLOGY_PORT, "5000"))
             binding.usernameEdit.setText(prefs.getString(Prefs.SYNOLOGY_USERNAME, ""))
             binding.passwordEdit.setText(prefs.getString(Prefs.SYNOLOGY_PASSWORD, ""))
-            binding.folderEdit.setText(prefs.getString(Prefs.SYNOLOGY_FOLDER, "/photos"))
+            binding.folderEdit.setText(prefs.getString(Prefs.SYNOLOGY_FOLDER, ""))
             binding.httpsSwitch.isChecked = prefs.getBoolean(Prefs.SYNOLOGY_USE_HTTPS, true)
             binding.allowInsecureSwitch.isChecked = prefs.getBoolean(Prefs.SYNOLOGY_ALLOW_INSECURE, false)
         } catch (_: Throwable) {
@@ -56,12 +62,18 @@ class SynologySetupActivity : AppCompatActivity() {
     private fun saveSettings() {
         if (!validateRequired()) return
         val port = validatedPort() ?: return
+        // No default folder: shared folder names differ from NAS to NAS.
+        val folder = SynologySource.folderPath(binding.folderEdit.text.toString())
+        if (folder.isEmpty()) {
+            Toast.makeText(this, R.string.synology_folder_required, Toast.LENGTH_LONG).show()
+            return
+        }
         try { com.androsaver.Prefs.get(this).edit()
             .putString(Prefs.SYNOLOGY_HOST, SourceSetupValidation.host(binding.hostEdit.text.toString()) ?: return)
             .putString(Prefs.SYNOLOGY_PORT, port)
             .putString(Prefs.SYNOLOGY_USERNAME, binding.usernameEdit.text.toString().trim())
             .putString(Prefs.SYNOLOGY_PASSWORD, binding.passwordEdit.text.toString())
-            .putString(Prefs.SYNOLOGY_FOLDER, binding.folderEdit.text.toString().trim().ifEmpty { "/photos" })
+            .putString(Prefs.SYNOLOGY_FOLDER, folder)
             .putBoolean(Prefs.SYNOLOGY_USE_HTTPS, binding.httpsSwitch.isChecked)
             .putBoolean(Prefs.SYNOLOGY_ALLOW_INSECURE, binding.allowInsecureSwitch.isChecked)
             .apply {
@@ -87,7 +99,8 @@ class SynologySetupActivity : AppCompatActivity() {
             username = binding.usernameEdit.text.toString().trim(),
             password = binding.passwordEdit.text.toString(),
             useHttps = binding.httpsSwitch.isChecked,
-            allowInsecure = binding.allowInsecureSwitch.isChecked
+            allowInsecure = binding.allowInsecureSwitch.isChecked,
+            folder = binding.folderEdit.text.toString()
         )
 
         binding.testConnectionButton.isEnabled = false
@@ -96,11 +109,15 @@ class SynologySetupActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                val ok = withTimeout(60_000L) { SynologySource(this@SynologySetupActivity).probeConnection(config) }
-                binding.testStatus.text = if (ok) getString(R.string.connection_transport_success, getString(
+                val photos = withTimeout(60_000L) { SynologySource(this@SynologySetupActivity).probeConnection(config) }
+                binding.testStatus.text = getString(R.string.connection_transport_success, getString(
                     if (!config.useHttps) R.string.connection_http
                     else if (config.allowInsecure) R.string.connection_https_unverified
-                    else R.string.connection_https_verified)) else getString(R.string.connection_failed, "Server rejected the request")
+                    else R.string.connection_https_verified)) + "\n" + when {
+                        photos == null -> getString(R.string.connection_folder_not_checked)
+                        photos == 0 -> getString(R.string.connection_no_photos)
+                        else -> getString(R.string.connection_photos_found, if (photos >= 2000) "2000+" else photos.toString())
+                    }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 binding.testStatus.text = getString(R.string.connection_failed, e.message ?: "Unknown error")

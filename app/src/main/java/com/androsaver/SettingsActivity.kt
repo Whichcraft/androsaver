@@ -365,6 +365,7 @@ class SettingsActivity : AppCompatActivity() {
                 "source_status" -> { showSourceStatus(); true }
                 "saved_diagnostics" -> { showDiagnostics(); true }
                 "saved_images" -> { showSavedImages(); true }
+                "reset_credentials" -> { confirmCredentialReset(); true }
                 "about_app" -> {
                     if (updateJob?.isActive == true) return true
                     val update = pendingUpdate
@@ -502,6 +503,25 @@ class SettingsActivity : AppCompatActivity() {
                             }.show()
                     }.setNegativeButton(android.R.string.cancel, null).show()
             }
+        }
+
+        private fun confirmCredentialReset() {
+            AlertDialog.Builder(requireContext()).setTitle(R.string.reset_credentials)
+                .setMessage(R.string.reset_credentials_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.reset_credentials_action) { _, _ ->
+                    val app = requireContext().applicationContext
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val done = try {
+                            withContext(Dispatchers.IO) { SecurePreferences.resetCredentials(app) }
+                        } catch (error: kotlinx.coroutines.CancellationException) { throw error }
+                        catch (_: Throwable) { false }
+                        if (done) { SourceRefreshSignals.request(); SavedImageCleanup.request(app) }
+                        Toast.makeText(app, if (done) R.string.reset_credentials_done else R.string.reset_credentials_failed,
+                            Toast.LENGTH_LONG).show()
+                        if (isAdded) try { updateSourcesSummary() } catch (_: Throwable) { }
+                    }
+                }.show()
         }
 
         private fun configureWeatherPreference(key: String) {
@@ -691,7 +711,8 @@ class SettingsActivity : AppCompatActivity() {
             photoDetails: Boolean = Prefs.get(requireContext()).getBoolean(Prefs.SHOW_PHOTO_DETAILS, false)
         ) {
             findPreference<Preference>("photo_location_permission")?.apply {
-                val available = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                // Only Device Photos are read through MediaStore; cloud photos need no permission.
+                val available = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && devicePhotosEnabled()
                 isVisible = available && photoDetails
                 if (available) {
                     val granted = hasPhotoLocationPermission()
@@ -740,10 +761,13 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         private fun requestPhotoLocationPermission() {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !hasPhotoLocationPermission()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && devicePhotosEnabled() && !hasPhotoLocationPermission()) {
                 photoLocationPermissionLauncher.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
             }
         }
+
+        private fun devicePhotosEnabled() =
+            Prefs.get(requireContext()).getBoolean(Prefs.ENABLE_LOCAL_STORAGE, false)
 
         private fun hasPhotoLocationPermission() =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || ContextCompat.checkSelfPermission(

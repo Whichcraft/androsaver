@@ -1,6 +1,6 @@
 # Privacy Policy — AndroSaver
 
-_Last updated: 2026-12-30_
+_Last updated: 2026-12-31_
 
 ## 1. Overview
 
@@ -14,15 +14,15 @@ AndroSaver is an Android screensaver app that displays photo slideshows and musi
 
 ### 2.1 Cloud Storage Credentials (Google Drive, OneDrive, Dropbox)
 
-AndroSaver stores OAuth 2.0 access and refresh tokens locally using Android's `EncryptedSharedPreferences` (AES-256 encryption). If encrypted storage cannot be initialized or a credential read/write fails, the app refuses the sensitive operation rather than falling back to plaintext. These tokens are:
+AndroSaver stores the client ID or app key you enter, any client or app secret, and the OAuth 2.0 access and refresh tokens locally using Android's `EncryptedSharedPreferences` (AES-256 encryption). If encrypted storage cannot be initialized or a credential read/write fails, the app refuses the sensitive operation rather than falling back to plaintext. These tokens are:
 
 - Used solely to fetch image files from your own account via the respective provider's API.
 - Never transmitted to the app developer or any unrelated third party; they are sent only to the configured provider when needed for that provider's API.
-- Changeable or removable from the relevant source settings.
+- Changeable or removable from the relevant source settings. **Settings → Advanced → Reset stored credentials** deletes all of them at once, together with the encryption key.
 
 ### 2.2 Self-Hosted Server Credentials (Immich, Nextcloud, Synology NAS)
 
-Host address, port, username, password or API key are stored locally; passwords and API keys are protected with `EncryptedSharedPreferences`. They are used solely to authenticate with the server you have configured and are never sent anywhere else.
+Host address, port, username, password or API key are stored locally; passwords and API keys are protected with `EncryptedSharedPreferences`. They are used solely to authenticate with the server you have configured and are never sent anywhere else. **Test Connection** signs in to that server and, for Nextcloud and Synology, lists the entered folder to count the photos in it; the list is not stored.
 
 ### 2.3 Photos and Images
 
@@ -34,7 +34,7 @@ When **QR Open in OneDrive** is enabled and you long-press OK on a OneDrive phot
 
 When **QR Download** is enabled and you press Down on a OneDrive photo, the app obtains a short-lived preauthenticated download URL for that photo from Microsoft and encodes it in a QR code. Anyone who scans the code can download the photo until Microsoft expires the URL; no URL or photo is sent to the app developer.
 
-Photo dates and GPS coordinates are read locally from EXIF metadata when **Show Photo Details** is enabled. For a photo from a cloud or network source the app requests the first 128 KiB of that photo from the same source for this; nothing is sent anywhere else. Location names are resolved fully offline using [GeoNames](https://www.geonames.org/) cities15000 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and [Natural Earth](https://www.naturalearthdata.com/) 110m country boundaries; no location lookup leaves the device. The datasets are not bundled in the app: when you tap **Photo Location Data** in Settings, the app downloads the static data files from GitHub over HTTPS and verifies their checksums before use. This request contains no photo, location, or account information. Tapping the installed **Photo Location Data** row shows the attribution and source links in the app. The datasets are maintained under `app/geodata`. On Android 10 and later, reading GPS metadata from device photos requires the `ACCESS_MEDIA_LOCATION` permission, which is requested when **Show Photo Details** is enabled or from the Allow Device Photo Locations setting.
+Photo dates and GPS coordinates are read locally from EXIF metadata when **Show Photo Details** is enabled. For a photo from a cloud or network source the app requests the first 128 KiB of that photo from the same source for this; nothing is sent anywhere else. Immich photos are not queried, because Immich delivers previews without this metadata. Location names are resolved fully offline using [GeoNames](https://www.geonames.org/) cities15000 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and [Natural Earth](https://www.naturalearthdata.com/) 110m country boundaries; no location lookup leaves the device. The datasets are not bundled in the app: when you tap **Photo Location Data** in Settings, the app downloads the static data files from GitHub over HTTPS and verifies their checksums before use. This request contains no photo, location, or account information. Tapping the installed **Photo Location Data** row shows the attribution and source links in the app. The datasets are maintained under `app/geodata`. On Android 10 and later, reading GPS metadata from device photos requires the `ACCESS_MEDIA_LOCATION` permission, which is requested when **Show Photo Details** is enabled while the Device Photos source is on, or from the Allow Device Photo Locations setting.
 
 ### 2.4 Microphone / Audio (RECORD_AUDIO Permission)
 
@@ -70,6 +70,7 @@ AndroSaver does **not** share any user data with the developer or any advertisin
 | Your Synology NAS | Fetch images | Requires explicit setup + toggle |
 | OpenWeatherMap API | Current weather for entered city | Requires explicit setup + toggle |
 | GitHub Releases | Check for app updates in standard builds | Standard builds, on Settings open |
+| GitHub (raw files of the app repository) | Download the photo location data | Only when you tap Photo Location Data |
 
 When background prefetch is enabled by the app lifecycle, the configured image
 providers may also be queried after boot or on the WorkManager schedule to
@@ -84,8 +85,13 @@ All configuration data (credentials, settings, image cache, any copied
 static image, and the OneDrive folder/image index) is stored locally on the device in app-private storage. It is
 not backed up to Google's cloud backup by default. It is deleted when the app
 is uninstalled. You can disable a source or clear its credentials from the
-Settings screens; Android's app-storage controls can clear the remaining
-cache and copied image.
+Settings screens. **Settings → Advanced → Reset stored credentials** deletes every saved
+password, token, client ID and API key (including the weather key) and the
+encryption key, and the offline copies of the photos. Signing a source out,
+or changing its account or folder, deletes the offline copies of that
+account or folder when you leave the setup screen. **Settings → Advanced → Saved
+images by source** deletes the offline copies of a source by hand. Android's app-storage controls clear everything,
+including the copied static image.
 
 ---
 
@@ -99,7 +105,7 @@ AndroSaver contains **no advertising** of any kind. No advertising SDK is includ
 
 AndroSaver collects **no analytics** and sends **no crash reports**. No analytics SDK is included.
 
-The app keeps technical failure reports on the device so that problems can be diagnosed: error details, Android's record of why the app process ended, and source connection status. Web addresses are removed from these reports. They contain no photos and no credentials, are never transmitted, and can be viewed, copied or cleared under **Settings → Saved diagnostics**.
+The app keeps technical failure reports on the device so that problems can be diagnosed: error details, Android's record of why the app process ended, and source connection status. Web addresses are removed from these reports. They contain no photos and no credentials, are never transmitted, and can be viewed, copied or cleared under **Settings → Advanced → Saved diagnostics**.
 
 ---
 
