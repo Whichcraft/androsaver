@@ -414,6 +414,7 @@ class ScreensaverEngine(
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
         if (handleDiagnosticKeyEvent(event)) return true
+        if (sessionWork.mode == null) return false
         val vv = visualizerView
         if (RemoteInputPolicy.passThrough(blankMode, event.keyCode, visualizer = vv != null)) return false
         if (shareActive) {
@@ -472,7 +473,6 @@ class ScreensaverEngine(
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) showDownloadLink(item!!)
             return true
         }
-        if (sessionWork.mode == null) return false
         if (event.action != KeyEvent.ACTION_DOWN) {
             if (isSelectKey(event.keyCode)) {
                 okKeyCaptured = false

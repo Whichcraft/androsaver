@@ -60,8 +60,12 @@ class ImageCache internal constructor(
     private var cachedSourceState: Map<String, List<String>> = emptyMap()
     private val dir: File get() = cacheDirectory.also { it.mkdirs() }
 
+    // openUrl and downloadUrlEndpoint are stable Graph API endpoints built from
+    // drive/item IDs, not preauthenticated URLs, so they are safe to keep in the
+    // manifest. Bearer tokens and the links minted at share time are never stored.
     data class Entry(val key: String?, val file: String, val source: String, val ts: Long, val size: Long,
-        val version: String? = null, val scope: String? = null)
+        val version: String? = null, val scope: String? = null,
+        val openUrl: String? = null, val downloadUrlEndpoint: String? = null)
     private class BudgetExhausted : IOException("Cache warming budget exhausted")
     private class DownloadFailure(val retryable: Boolean) : IOException("Image download rejected")
 
@@ -71,7 +75,8 @@ class ImageCache internal constructor(
                 val key = e.key ?: return@mapNotNull null
                 val f = File(dir, e.file)
                 if (!f.exists()) return@mapNotNull null
-                ImageItem(url = f.toURI().toString(), name = e.file, stableId = key, contentVersion = e.version, sourceScope = e.scope)
+                ImageItem(url = f.toURI().toString(), name = e.file, stableId = key, contentVersion = e.version,
+                    sourceScope = e.scope, openUrl = e.openUrl, downloadUrlEndpoint = e.downloadUrlEndpoint)
             }
         }
     }
@@ -94,7 +99,8 @@ class ImageCache internal constructor(
                     val files = entries.map { File(dir, it.file) }
                     Snapshot(entries.map { entry ->
                         ImageItem(File(dir, entry.file).toURI().toString(), entry.file,
-                            stableId = requireNotNull(entry.key), contentVersion = entry.version, sourceScope = entry.scope)
+                            stableId = requireNotNull(entry.key), contentVersion = entry.version, sourceScope = entry.scope,
+                            openUrl = entry.openUrl, downloadUrlEndpoint = entry.downloadUrlEndpoint)
                     }, CacheFileLeases.acquire(files)).also { acquired = it }
                 }
             }
@@ -226,6 +232,7 @@ class ImageCache internal constructor(
                 val age = existing?.let { now() - it.ts }
                 if (existing != null && age != null && age in 0L until FRESHNESS_MS &&
                     (item.contentVersion == null || existing.version == item.contentVersion)) {
+                    rememberMetadata(item, existing, known)
                     cached++
                     continue
                 }
@@ -233,7 +240,8 @@ class ImageCache internal constructor(
                 // A non-destructive minimum-size check avoids network work when leases/count make any commit impossible.
                 val possible = mutex.withLock {
                     val manifest = readManifest().filter { it.key != item.stableId } +
-                        Entry(item.stableId, "unpublished-candidate", sourceName, now(), 1L, item.contentVersion, item.sourceScope)
+                        Entry(item.stableId, "unpublished-candidate", sourceName, now(), 1L, item.contentVersion,
+                            item.sourceScope, item.openUrl, item.downloadUrlEndpoint)
                     canFit(manifest, item.stableId, plannedKeys)
                 }
                 if (!possible) { failed++; break }
@@ -328,9 +336,31 @@ class ImageCache internal constructor(
             }
             if (!validImage(temporary)) throw DownloadFailure(false)
             if (!temporary.renameTo(file)) throw IOException("Could not publish cached image")
-            return Entry(item.stableId, fileName, sourceName, now(), file.length(), item.contentVersion, item.sourceScope)
+            return Entry(item.stableId, fileName, sourceName, now(), file.length(), item.contentVersion,
+                item.sourceScope, item.openUrl, item.downloadUrlEndpoint)
         } finally {
             if (temporary.exists()) temporary.delete()
+        }
+    }
+
+    /** Adds newly known share endpoints to an already fresh entry without re-downloading the photo. */
+    private suspend fun rememberMetadata(item: ImageItem, existing: Entry, known: MutableMap<String?, Entry>) {
+        val updated = existing.copy(
+            openUrl = item.openUrl ?: existing.openUrl,
+            downloadUrlEndpoint = item.downloadUrlEndpoint ?: existing.downloadUrlEndpoint
+        )
+        if (updated == existing) return
+        try {
+            mutex.withLock {
+                val manifest = readManifest().toMutableList()
+                val index = manifest.indexOfFirst { it.key == item.stableId }
+                if (index < 0) return@withLock
+                manifest[index] = updated
+                writeManifest(manifest)
+                known[item.stableId] = updated
+            }
+        } catch (_: IOException) {
+            // Keep serving the already cached photo when its manifest cannot be updated.
         }
     }
 

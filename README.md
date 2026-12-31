@@ -195,7 +195,7 @@ Optional: in **OneDrive Setup**, enable **QR Open in OneDrive** to long-press OK
 
 Optional: enable **QR Download** in **OneDrive Setup** to press Down on a OneDrive photo and get a QR code for a fresh preauthenticated download link from Microsoft. The link expires after a short time set by Microsoft; it needs no additional permission or re-authorization.
 
-Both QR options work for photos loaded from OneDrive. While the slideshow runs from the offline cache (OneDrive unreachable), long-press OK and Down behave as if the options were off.
+Both QR options also work for photos loaded from the offline cache, which keeps each photo's stable OneDrive link endpoints. The link itself is still created online, so the code fails to load while OneDrive is unreachable.
 
 ### Dropbox
 

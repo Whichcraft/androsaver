@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- 2026-12-31: Photos shown from the offline cache could not use QR Open or
+  QR Download because the cache dropped their OneDrive Graph endpoints.
+  The cache manifest now keeps the stable endpoints (not tokens or
+  short-lived URLs); cached QR requests use a freshly refreshed token and
+  the endpoint is validated before credentials are attached.
+- 2026-12-31: Long-press OK handling checked the session mode after the
+  QR keys; the original order is restored so behavior is unchanged when
+  the QR options are off.
 - 2026-12-31: When every listed photo failed to load and nothing was cached,
   the screen stayed empty. The example photos are now shown, and after the
   next source refresh the listed photos get a new chance (the same applies
