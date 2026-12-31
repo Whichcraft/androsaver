@@ -61,6 +61,12 @@
             android:exported="false"
             android:label="@string/google_drive_setup_title" />
 
+        <!-- Source setup from a browser in the home network -->
+        <activity
+            android:name=".RemoteSetupActivity"
+            android:exported="false"
+            android:label="@string/remote_setup_title" />
+
         <!-- Google Device Auth flow -->
         <activity
             android:name=".GoogleAuthActivity"

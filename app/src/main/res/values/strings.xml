@@ -238,6 +238,17 @@
     <string name="report_problem">Report a problem on GitHub</string>
     <string name="report_problem_summary">Show a QR code that opens a pre-filled report form on your phone</string>
     <string name="report_problem_explanation">Scan the code with your phone. A GitHub issue form opens with the app version, the device model, the Android version and the latest saved reports, shortened, filled in. Describe what happened and submit it there; a GitHub account is needed. This device sends nothing.</string>
+    <string name="remote_setup_title">Set up from another device</string>
+    <string name="remote_setup_summary">Enter keys, passwords and folders in the browser of a laptop or phone instead of with the remote</string>
+    <string name="remote_setup_instructions">On a laptop or phone in the same home network, open the address below or scan the code, then enter the PIN.\nThe page works only while this screen is open, for at most ten minutes. It is not encrypted, so use it in your own network only.</string>
+    <string name="remote_setup_address_label">Address</string>
+    <string name="remote_setup_pin_label">PIN</string>
+    <string name="remote_setup_qr_description">QR code of the setup address</string>
+    <string name="remote_setup_waiting">Waiting for the other device.</string>
+    <string name="remote_setup_saved">%1$s saved. Finish it here under its Setup entry.</string>
+    <string name="remote_setup_expired">The ten minutes are over. Open this screen again for a new address and PIN.</string>
+    <string name="remote_setup_locked">Too many wrong PINs. Open this screen again for a new PIN.</string>
+    <string name="remote_setup_no_network">No home network address found. Connect this device to Wi-Fi or Ethernet and open this screen again.</string>
     <string name="report_problem_failed">The QR code could not be created.</string>
     <string name="advanced_settings">Advanced</string>
     <string name="reset_credentials">Reset stored credentials</string>

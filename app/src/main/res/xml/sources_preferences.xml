@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <Preference android:key="remote_setup" android:title="@string/remote_setup_title" android:summary="@string/remote_setup_summary" />
+
     <SwitchPreferenceCompat android:key="source_google_drive" android:title="Google Drive" android:summary="Fetch images from your Google Drive" />
     <Preference android:key="google_drive_setup" android:title="Google Drive Setup" android:icon="@android:drawable/ic_menu_upload" />
 

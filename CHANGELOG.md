@@ -194,6 +194,15 @@
 
 ### Added
 
+- 2026-12-31: **Set up from another device** (Settings, Image Sources):
+  the device shows an address, a QR code and a six-digit PIN, and serves a
+  setup page to a browser in the home network, where the keys, passwords,
+  hosts and folders of Google Drive, OneDrive, Dropbox, Immich, Nextcloud
+  and Synology can be typed or pasted. Sign-in, Test Connection and
+  switching a source on stay on the device. The page runs only while the
+  screen is open (at most ten minutes), accepts callers from the local
+  network under its own address only, closes after five wrong PINs, never
+  shows saved secrets and is plain HTTP. Not tried on a device.
 - 2026-12-31: Synology accounts with 2-step verification can sign in.
   Setup has a field for the code; it is sent once, DSM remembers the device
   as "AndroSaver" and returns a device token that replaces the code from

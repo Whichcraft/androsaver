@@ -229,6 +229,7 @@ The first five rows are in **Advanced**, `about_app` is alone in **About**.
 |---|---|---|
 | `source_status` | Source status | Every source with its last successful refresh, failure details and Retry now |
 | `saved_diagnostics` | Saved diagnostics | Saved failure and exit reports; view, copy or clear without touching accounts or settings |
+| `remote_setup` (Image Sources) | Set up from another device | Opens `RemoteSetupActivity`: address, QR code and PIN of a setup page for a browser in the home network |
 | `report_problem` | Report a problem on GitHub | QR code for a pre-filled issue form (`IssueReport.url`, at most 1200 characters: version, device, Android version, and `IssueReport.digest` of the saved reports: newest first, each shortened, none older than seven days). The app makes no request |
 | `saved_images` | Saved images by source | Offline copies per source, including disabled sources; copies of signed-out or replaced accounts are removed by `SavedImageCleanup` |
 | `reset_credentials` | Reset stored credentials | `SecurePreferences.resetCredentials`: deletes the encrypted store, its master key and legacy plaintext credential values, then opens an empty store; invalidates the three OAuth accounts and removes the offline copies (`SavedImageCleanup`) |

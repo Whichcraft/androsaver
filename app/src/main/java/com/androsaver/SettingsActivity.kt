@@ -1074,6 +1074,10 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onPreferenceTreeClick(preference: Preference): Boolean {
             return when (preference.key) {
+                "remote_setup" -> {
+                    startActivity(Intent(requireContext(), RemoteSetupActivity::class.java))
+                    true
+                }
                 "google_drive_setup" -> {
                     startActivity(Intent(requireContext(), GoogleDriveSetupActivity::class.java))
                     true

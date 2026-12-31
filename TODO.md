@@ -24,6 +24,9 @@ Android builds and tests run in GitHub CI; these need the real device.
 - [ ] Dropbox with a real account: photos load without temporary links and
   still load after several hours of running; Include subfolders.
 - [ ] Launcher icon on a device with Android 7.1 or older.
+- [ ] Set up from another device: page opens from a laptop and a phone,
+  wrong PIN is refused, a saved source appears filled in under its Setup
+  entry, the page is gone after leaving the screen.
 - [ ] Include subfolders on Nextcloud and Synology (and on Google Drive,
   with a shared-drive folder, once sign-in works): photos from nested
   folders appear; Test Connection counts them.

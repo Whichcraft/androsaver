@@ -93,6 +93,8 @@ account or folder when you leave the setup screen. **Settings → Advanced → S
 images by source** deletes the offline copies of a source by hand. Android's app-storage controls clear everything,
 including the copied static image.
 
+**Set up from another device.** While the screen **Settings → Image Sources → Set up from another device** is open (at most ten minutes), the app serves a setup page to browsers inside your home network. What you enter there travels unencrypted from your browser to the device within that network and is stored on the device like values entered with the remote. The page requires the PIN shown on the screen, never displays saved passwords or keys, and is not reachable from the internet through the app. Nothing is sent to the developer.
+
 ---
 
 ## 5. Advertising

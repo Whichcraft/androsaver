@@ -145,6 +145,14 @@ The published APKs are built, tested and signed by GitHub Actions; see [Continuo
 
 ## Setup
 
+### Set up from another device
+
+Long keys and passwords do not have to be typed with the remote. **Settings → Image Sources → Set up from another device** shows an address, a QR code and a six-digit PIN. Open the address on a laptop or phone in the same home network, enter the PIN, fill in the form of one source (Google Drive, OneDrive, Dropbox, Immich, Nextcloud or Synology) and save it.
+
+- Signing in (Google, OneDrive, Dropbox), **Test Connection**, a Synology 2-step code and switching the source on still happen on the device, in the source's own Setup entry, where the values are then filled in.
+- Saved keys and passwords are never shown on the page; an empty field keeps what is saved.
+- The page exists only while that screen is open, for at most ten minutes, and closes after five wrong PINs. It is plain HTTP inside your network: use it in your own network, not on a shared or public one.
+
 ### Google Drive
 
 Google's device-auth flow works without Google Play Services, making it ideal for Huawei devices.

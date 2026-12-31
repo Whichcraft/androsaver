@@ -134,6 +134,9 @@ mode-level behavior and upstream deltas are documented in
 |---|---|
 | `SourceRefreshCoordinator.kt`, `SourceRefreshSignals.kt` | Fetch orchestration independent of views; refresh requests from Settings and connectivity changes. |
 | `SourceSnapshots.kt`, `SourceHealthStore.kt` | Last useful listing per source; persisted typed health without URLs, messages or credentials. |
+| `RemoteSetup.kt` | The forms behind Set up from another device: fields per source, checks, and the pages; saved secrets are never rendered. Pure; tested by `RemoteSetupTest.kt`. |
+| `RemoteSetupServer.kt` | Minimal HTTP server on one local address and a random port (`java.net`, no dependency): PIN page, source forms, save. Local callers only, exact Host header, five PIN attempts, token on every form, 8 KiB head and 32 KiB body limits, 5 s socket timeout. Tested by `RemoteSetupServerTest.kt` over loopback. |
+| `RemoteSetupActivity.kt` | Shows address, QR code and PIN; runs the server between `onStart` and `onStop`, at most ten minutes; stores a saved form like the setup screens do (OAuth invalidation, source identity rotation, Synology device token). |
 | `IssueReport.kt` | Address of the pre-filled GitHub issue form shown as a QR code under Settings, Advanced; pure, no network. `digest` selects what the form carries: the newest saved report first, each shortened, none older than seven days. Tested by `IssueReportTest.kt`. |
 | `ProgressiveSources.kt` | Delivers each source as soon as it is useful; the parent scope cancels every fetch. |
 | `SlideshowPlayback.kt` | Slideshow order, dwell timers and manual skips, free of Android dependencies. |
