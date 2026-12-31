@@ -11,11 +11,15 @@ import android.content.SharedPreferences
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import android.view.Gravity
 import android.view.View
 import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import com.androsaver.databinding.DreamLayoutBinding
 import com.androsaver.source.DefaultImagesSource
@@ -34,11 +38,13 @@ import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.transition.Transition
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import android.text.format.DateFormat
 import java.text.SimpleDateFormat
@@ -58,6 +64,8 @@ class ScreensaverEngine(
     companion object {
         private const val TAG = "ScreensaverEngine"
         private const val BUNDLED_EXAMPLES_NAME = "Example photos (sources have no photos)"
+        private const val LONG_PRESS_MS = 600L
+        private const val SMALL_QR_PX = 600
         // Refresh image URLs 5 minutes before the Synology DSM session expires (~30 min).
         private const val IMAGE_REFRESH_INTERVAL_MS = 25 * 60 * 1000L
         private const val MAX_SLIDE_DURATION_MS = 30 * 60 * 1000L
@@ -139,6 +147,13 @@ class ScreensaverEngine(
     private var diagnosticDismissKey: Int? = null
     private var activeTransitionAnimator: ValueAnimator? = null
     private var displayedItem: ImageItem? = null
+    private var shareActive = false
+    private var shareJob: Job? = null
+    private var shareExpiry: Runnable? = null
+    private var pendingImageTarget: Target<Drawable>? = null
+    private var okKeyCaptured = false
+    private var okLongPressHandled = false
+    private var okDownAt = 0L
     private val imageSourceNames = mutableMapOf<String, String>()
     private var blankMode = false
     private var visualizerView: VisualizerView? = null
@@ -340,6 +355,7 @@ class ScreensaverEngine(
 
     fun stop() {
         val failures = CleanupActions.run(
+            "photo share" to { closeShare(resumeSlideshow = false) },
             "time monitoring" to { stopTimeMonitoring() },
             "session work" to { sessionWork.stop() },
             "memory watch" to { stopMemoryWatch() },
@@ -398,10 +414,72 @@ class ScreensaverEngine(
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
         if (handleDiagnosticKeyEvent(event)) return true
-        if (sessionWork.mode == null) return false
         val vv = visualizerView
         if (RemoteInputPolicy.passThrough(blankMode, event.keyCode, visualizer = vv != null)) return false
-        if (event.action != KeyEvent.ACTION_DOWN) return true
+        if (shareActive) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                okKeyCaptured = false
+                okLongPressHandled = false
+                return true
+            }
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    closeShare()
+                } else {
+                    if (event.keyCode == KeyEvent.KEYCODE_BACK ||
+                        ((isSelectKey(event.keyCode) || event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
+                            event.keyCode == KeyEvent.KEYCODE_DPAD_UP) && event.repeatCount == 0)) closeShare()
+                    return true
+                }
+            } else {
+                return true
+            }
+        }
+        val item = displayedItem
+        val linkEnabled = vv == null && item?.openUrl != null &&
+            Prefs.get(context).getBoolean(Prefs.ONEDRIVE_APP_LINK_ENABLED, false)
+        if (isSelectKey(event.keyCode) && linkEnabled) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount > 0 || event.isLongPress) {
+                    if (!okLongPressHandled && !shareActive) {
+                        okLongPressHandled = true
+                        okKeyCaptured = false
+                        showOpenLink(item!!)
+                    }
+                    return true
+                }
+                okKeyCaptured = true
+                okLongPressHandled = false
+                okDownAt = SystemClock.elapsedRealtime()
+                return true
+            }
+            if (event.action == KeyEvent.ACTION_UP) {
+                val captured = okKeyCaptured
+                val longPressed = okLongPressHandled
+                val held = SystemClock.elapsedRealtime() - okDownAt
+                okKeyCaptured = false
+                okLongPressHandled = false
+                if (captured && !longPressed && !shareActive) {
+                    if (held >= LONG_PRESS_MS) showOpenLink(item!!) else onRequestFinish()
+                }
+                return true
+            }
+            return true
+        }
+        val downloadQrEnabled = vv == null && item?.downloadUrlEndpoint != null &&
+            Prefs.get(context).getBoolean(Prefs.ONEDRIVE_DOWNLOAD_QR_ENABLED, false)
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN && downloadQrEnabled) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) showDownloadLink(item!!)
+            return true
+        }
+        if (sessionWork.mode == null) return false
+        if (event.action != KeyEvent.ACTION_DOWN) {
+            if (isSelectKey(event.keyCode)) {
+                okKeyCaptured = false
+                okLongPressHandled = false
+            }
+            return true
+        }
         if (vv != null) {
             when (RemoteInputPolicy.visualizerAction(event.keyCode)) {
                 RemoteInputPolicy.VisualizerAction.NEXT_EFFECT -> { vv.nextMode(); resetIntensity(); resetVizCycleTimer(); effectChanged() }
@@ -420,6 +498,102 @@ class ScreensaverEngine(
             onRequestFinish()
         }
         return true
+    }
+
+    private fun isSelectKey(keyCode: Int) = keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+        keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+
+    private fun beginShare() {
+        shareActive = true
+        transitionSequence++
+        clearPendingImageTarget()
+        slideshowRunnable?.let(handler::removeCallbacks)
+        slideshowRunnable = null
+        retryRunnable?.let(handler::removeCallbacks)
+        retryRunnable = null
+    }
+
+    private fun showOpenLink(item: ImageItem) =
+        showShareLink(small = true) { PhotoShare.createShareLink(item) }
+
+    private fun showDownloadLink(item: ImageItem) =
+        showShareLink(small = false) { PhotoShare.resolveDownloadUrl(item) }
+
+    private fun configureShareOverlay(small: Boolean) {
+        val density = context.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt().coerceAtLeast(1)
+        val overlay = binding.shareOverlay
+        (overlay.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+            params.gravity = if (small) Gravity.BOTTOM or Gravity.START else Gravity.CENTER
+            val margin = dp(if (small) 32 else 24)
+            params.setMargins(margin, margin, margin, margin)
+            overlay.layoutParams = params
+        }
+        val padding = dp(if (small) 8 else 16)
+        overlay.setPadding(padding, padding, padding, padding)
+        val qrSide = dp(if (small) 120 else 480)
+        binding.shareQr.layoutParams = LinearLayout.LayoutParams(qrSide, qrSide)
+    }
+
+    private fun showShareLink(small: Boolean, load: suspend () -> String) {
+        beginShare()
+        configureShareOverlay(small)
+        binding.shareOverlay.bringToFront()
+        binding.shareText.visibility = View.GONE
+        binding.shareQr.visibility = View.GONE
+        shareJob = scope.launch {
+            try {
+                val metrics = context.resources.displayMetrics
+                val side = if (small) SMALL_QR_PX else (minOf(metrics.widthPixels, metrics.heightPixels) * 0.8f).toInt()
+                val bitmap = withContext(Dispatchers.IO) { PhotoShare.qrBitmap(load(), side) }
+                if (!small) {
+                    // Long preauthenticated URLs need one full pixel per QR module;
+                    // scaling the bitmap would blur the code on a TV.
+                    binding.shareQr.layoutParams = LinearLayout.LayoutParams(bitmap.width, bitmap.height)
+                }
+                binding.shareQr.setImageBitmap(bitmap)
+                binding.shareQr.visibility = View.VISIBLE
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to create link QR", e)
+                binding.shareText.setText(R.string.share_failed)
+                binding.shareText.visibility = View.VISIBLE
+            }
+            binding.shareOverlay.visibility = View.VISIBLE
+        }
+        val expiry = Runnable { closeShare() }
+        shareExpiry = expiry
+        handler.postDelayed(expiry, 120_000L)
+    }
+
+    fun closeShare(resumeSlideshow: Boolean = true) {
+        if (!shareActive) return
+        shareActive = false
+        shareJob?.cancel()
+        shareJob = null
+        shareExpiry?.let(handler::removeCallbacks)
+        shareExpiry = null
+        okKeyCaptured = false
+        okLongPressHandled = false
+        binding.shareQr.setImageDrawable(null)
+        binding.shareOverlay.visibility = View.GONE
+        if (resumeSlideshow && imageItems.isNotEmpty() && !blankMode) {
+            val prefs = Prefs.get(context)
+            val effect = prefs.getString(Prefs.TRANSITION_EFFECT, "crossfade") ?: "crossfade"
+            scheduleNextSlide(prefs, effect)
+        }
+    }
+
+    private fun clearPendingImageTarget() {
+        val target = pendingImageTarget ?: return
+        pendingImageTarget = null
+        imageTargets.entries.firstOrNull { it.value === target }?.let { imageTargets.remove(it.key) }
+        try {
+            imageRequests.clear(target)
+        } catch (e: Throwable) {
+            reportTransitionFailure("pending image clear", e)
+        }
     }
 
     private fun slideshowSkip(delta: Int) {
@@ -1308,6 +1482,7 @@ class ScreensaverEngine(
                     try {
                         if (requestSequence != transitionSequence) return
                         if (imageTargets[incoming] !== this) return
+                        if (pendingImageTarget === this) pendingImageTarget = null
                         if (imageItems.isEmpty()) {
                             reportTransitionFailure(
                                 "image ready",
@@ -1367,6 +1542,7 @@ class ScreensaverEngine(
                 override fun onLoadCleared(placeholder: Drawable?) {
                     try {
                         if (imageTargets[incoming] !== this) return
+                        if (pendingImageTarget === this) pendingImageTarget = null
                         imageTargets.remove(incoming)
                         cancelKenBurns(incoming)
                         incoming.setImageDrawable(null)
@@ -1378,6 +1554,7 @@ class ScreensaverEngine(
                     try {
                         if (requestSequence != transitionSequence) return
                         if (imageTargets[incoming] !== this) return
+                        if (pendingImageTarget === this) pendingImageTarget = null
                         imageTargets.remove(incoming)
                         if (!glideFailureReported) {
                             reportTransitionFailure(
@@ -1438,6 +1615,7 @@ class ScreensaverEngine(
             ): Boolean = false
         })
         imageTargets[incoming] = target
+        pendingImageTarget = target
         diagnosedRequest.into(target)
     }
 
@@ -1509,6 +1687,7 @@ class ScreensaverEngine(
 
     private fun clearImageTarget(view: ImageView) {
         val target = imageTargets[view] ?: return
+        if (pendingImageTarget === target) pendingImageTarget = null
         try {
             imageRequests.clear(target)
         } catch (e: Throwable) {
@@ -1900,6 +2079,7 @@ class ScreensaverEngine(
         binding.devPerformanceOverlay.bringToFront()
         binding.clockOverlay.bringToFront()
         binding.weatherWidget.bringToFront()
+        binding.shareOverlay.bringToFront()
         binding.statusText.bringToFront()
         binding.playbackNotices.bringToFront()
         if (devTransitionErrorVisible) binding.devErrorOverlay.bringToFront()

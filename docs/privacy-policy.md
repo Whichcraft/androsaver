@@ -30,6 +30,10 @@ Photos are fetched from your configured sources, displayed on screen, and cached
 
 For OneDrive, the app also stores a local index of folder and image names, IDs, and folder relationships across the drive, including outside the selected folder, so it can track changes and select photos from that folder. This index stays in app-private storage and is deleted when the app is uninstalled.
 
+When **QR Open in OneDrive** is enabled and you long-press OK on a OneDrive photo, the app uses the `Files.ReadWrite` permission to create a view-only sharing link for that photo in your own OneDrive and encodes the link in a QR code. The link is stored by Microsoft under your OneDrive settings and is shown only on the device; no link or photo is sent to the app developer.
+
+When **QR Download** is enabled and you press Down on a OneDrive photo, the app obtains a short-lived preauthenticated download URL for that photo from Microsoft and encodes it in a QR code. Anyone who scans the code can download the photo until Microsoft expires the URL; no URL or photo is sent to the app developer.
+
 ### 2.4 Microphone / Audio (RECORD_AUDIO Permission)
 
 The music visualizer uses Android's `Visualizer` API to capture a real-time FFT spectrum of the audio currently playing on the device. This data is:

@@ -78,9 +78,13 @@ choose a random provider image.
 - Transition timing is deterministic: the configured image time is always honored, and when **Random** is selected only the effect choice changes
 - **Ken Burns effect** — slow pan and zoom animation; each photo always comes to rest centered
 - **EXIF orientation** — portrait photos from phones are displayed upright regardless of source
+- **Open in OneDrive** — long-press OK on a OneDrive photo, when enabled, shows a QR code that opens the current photo in the OneDrive app
+- **QR Download** — press Down on a OneDrive photo, when enabled, shows a QR code that downloads the current photo directly without signing in; the link expires after a short time set by Microsoft
 - **Remote control** while the slideshow is running:
   - **→** — skip to next image immediately
   - **←** — go back to previous image
+  - **OK** (long-press) — show a QR code that opens the current OneDrive photo in the OneDrive app, when QR Open in OneDrive is enabled
+  - **↓** — show a QR code that downloads the current OneDrive photo directly without signing in, when QR Download is enabled
   - Any other key — dismiss the screensaver
 
 ### Music Visualizer
@@ -186,6 +190,10 @@ Personal Microsoft accounts (outlook.com, hotmail.com, live.com) and work or sch
 11. Return to Settings and enable the **OneDrive** toggle.
 
 OneDrive builds a local image index gradually and selects randomly from all indexed photos in the configured folder. Initial indexing can take multiple refreshes, especially for large drives. OneDrive Setup shows the indexed photo count for the selected folder. Use **Find more photos** to process up to four more index pages immediately; repeat if needed. After an update finds no new photos in the selected folder, the count is shown as `n/n`. This does not guarantee indexing is complete: later pages may contain more photos.
+
+Optional: in **OneDrive Setup**, enable **QR Open in OneDrive** to long-press OK and get a QR code that opens the current photo in the OneDrive app. This creates a view-only sharing link per photo. Authorization requests `Files.ReadWrite` only while this option is on; when it is off, only `Files.Read` is requested. Turning this option on or off clears the existing OneDrive authorization and requires re-authorization once with the new permission.
+
+Optional: enable **QR Download** in **OneDrive Setup** to press Down on a OneDrive photo and get a QR code for a fresh preauthenticated download link from Microsoft. The link expires after a short time set by Microsoft; it needs no additional permission or re-authorization.
 
 ### Dropbox
 
@@ -433,9 +441,11 @@ If the visuals feel sluggish or fire on every bass rumble, try switching genre t
 |-----|--------|
 | **→** | Skip to next image |
 | **←** | Go back to previous image |
+| **OK** (long-press) | Show a QR code that opens the current OneDrive photo in the OneDrive app, when QR Open in OneDrive is enabled |
+| **↓** | Show a QR code that downloads the current OneDrive photo directly without signing in, when QR Download is enabled |
 | Any other key | Dismiss the screensaver |
 
-Manually skipping resets the auto-advance timer so the new image gets a full display duration.
+Manually skipping resets the auto-advance timer so the new image gets a full display duration. Long-press OK and Down are only intercepted for OneDrive photos when the matching QR option is enabled; otherwise a short OK press or Down still dismisses the screensaver.
 
 ### Display Overlays
 

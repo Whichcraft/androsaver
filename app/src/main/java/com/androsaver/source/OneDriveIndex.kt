@@ -35,6 +35,40 @@ internal class OneDriveIndex(context: Context) :
         db.execSQL("DELETE FROM items WHERE is_folder = 0 AND ($unsupported)")
     }
 
+    /**
+     * Version 3 is not unique to this layout: other builds used it for a
+     * `viewed` column without `version`, so SQLite skips [onUpgrade] and every
+     * page insert then fails on the missing column. The index can always be
+     * rebuilt from Microsoft Graph, so discard a foreign layout on open.
+     */
+    override fun onOpen(db: SQLiteDatabase) {
+        if (hasExpectedSchema(db)) return
+        db.beginTransaction()
+        try {
+            db.execSQL("DROP TABLE IF EXISTS items")
+            db.execSQL("DROP TABLE IF EXISTS state")
+            db.execSQL("DROP TABLE IF EXISTS pool")
+            onCreate(db)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun hasExpectedSchema(db: SQLiteDatabase): Boolean =
+        columns(db, "state").containsAll(listOf("key", "value")) &&
+            columns(db, "items").containsAll(
+                listOf("id", "parent_id", "name", "is_folder", "is_image", "deleted", "version")
+            )
+
+    private fun columns(db: SQLiteDatabase, table: String): Set<String> =
+        db.rawQuery("PRAGMA table_info($table)", null).use { cursor ->
+            val nameIndex = cursor.getColumnIndex("name")
+            val names = mutableSetOf<String>()
+            while (nameIndex >= 0 && cursor.moveToNext()) names += cursor.getString(nameIndex)
+            names
+        }
+
     private companion object {
         val UNSUPPORTED_EXTENSIONS = listOf(
             "tif", "tiff", "svg", "psd", "ico", "eps", "ai", "jp2", "jxl", "dng", "raw",

@@ -7,6 +7,7 @@ import com.androsaver.HttpClients
 import com.androsaver.Prefs
 import com.androsaver.awaitResponse
 import com.androsaver.auth.OAuthAccounts
+import com.androsaver.auth.OneDriveAuthManager
 import com.androsaver.stringLimited
 import com.google.gson.Gson
 import com.google.gson.JsonObject
@@ -175,7 +176,9 @@ class OneDriveSource internal constructor(
         name = name,
         headers = mapOf("Authorization" to "Bearer $token"),
         stableId = "onedrive:$id",
-        contentVersion = contentVersion
+        contentVersion = contentVersion,
+        openUrl = "$GRAPH_ROOT/drives/${encodePathSegment(driveId)}/items/${encodePathSegment(id)}/createLink",
+        downloadUrlEndpoint = "$GRAPH_ROOT/drives/${encodePathSegment(driveId)}/items/${encodePathSegment(id)}"
     )
 
     private fun encodePathSegment(value: String) =
@@ -195,7 +198,7 @@ class OneDriveSource internal constructor(
             .add("client_id", clientId)
             .add("refresh_token", refreshToken)
             .add("grant_type", "refresh_token")
-            .add("scope", "Files.Read offline_access")
+            .add("scope", OneDriveAuthManager.scopeFor(prefs.getBoolean(Prefs.ONEDRIVE_APP_LINK_ENABLED, false)))
             .build()
 
         try {

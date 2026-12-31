@@ -27,7 +27,11 @@ data class ImageItem(
     /** Configured origin to which provider credentials are confined, even with valid TLS. */
     val credentialEndpoint: String? = null,
     /** Opaque account/configuration scope; never a credential or credential hash. */
-    val sourceScope: String? = null
+    val sourceScope: String? = null,
+    /** Graph createLink URL for a link the provider's app opens; null if unsupported. */
+    val openUrl: String? = null,
+    /** Graph item metadata URL that returns a fresh preauthenticated download URL; null if unsupported. */
+    val downloadUrlEndpoint: String? = null
 )
 
 interface ImageSource {

@@ -212,6 +212,27 @@ class OneDriveIndexTest {
     }
 
     @Test
+    fun foreignVersionThreeLayoutIsRebuiltOnOpen() {
+        index.close()
+        context.deleteDatabase("onedrive-index.db")
+        context.openOrCreateDatabase("onedrive-index.db", Context.MODE_PRIVATE, null).use { db ->
+            db.execSQL("CREATE TABLE state (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            db.execSQL(
+                "CREATE TABLE items (id TEXT PRIMARY KEY, parent_id TEXT, name TEXT, " +
+                    "is_folder INTEGER NOT NULL, is_image INTEGER NOT NULL, deleted INTEGER NOT NULL, " +
+                    "viewed INTEGER NOT NULL DEFAULT 0)"
+            )
+            db.execSQL("CREATE INDEX items_parent ON items(parent_id)")
+            db.execSQL("INSERT INTO state VALUES ('drive', 'drive'), ('folder', 'root'), ('folder_path', '')")
+            db.version = 3
+        }
+        index = OneDriveIndex(context)
+        assertNull(index.state("next"))
+        index.applyPage(page("next", folder("root")))
+        assertEquals("next", index.state("next"))
+    }
+
+    @Test
     fun malformedPageDoesNotAdvanceTheCursorOrPartiallyApply() {
         val badItem = JsonObject().apply { add("folder", JsonObject()) }
         try {
@@ -291,6 +312,8 @@ class OneDriveIndexTest {
         assertEquals(listOf("new"), updated.map { it.name })
         assertEquals(IndexedPhotoCount(1, false), source.getCachedImageCount())
         assertTrue(updated.single().url.endsWith("/drives/drive/items/new/content"))
+        assertEquals("$graph/drives/drive/items/new/createLink", updated.single().openUrl)
+        assertEquals("$graph/drives/drive/items/new", updated.single().downloadUrlEndpoint)
         assertEquals("Bearer test-access", updated.single().headers["Authorization"])
         assertTrue(requests.any { it.contains("restart=1") })
     }
