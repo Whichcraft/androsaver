@@ -102,11 +102,19 @@ internal object PhotoShare {
     }
 
     /**
+     * False for sources whose pictures never carry EXIF, so they are not asked
+     * at all. Immich delivers re-encoded previews; the stable ID also marks
+     * such a photo when it is shown from the offline cache.
+     */
+    fun carriesExif(item: ImageItem): Boolean = !item.stableId.startsWith("immich:")
+
+    /**
      * Reads the EXIF header without copying the photo: local files and content
      * URIs are read directly, and remote sources are asked for a bounded
      * header range instead of downloading the complete image again.
      */
     suspend fun photoMetadata(context: Context, item: ImageItem): PhotoMetadata = withContext(Dispatchers.IO) {
+        if (!carriesExif(item)) return@withContext PhotoMetadata(null, null)
         val uri = Uri.parse(item.url)
         val exif = when (uri.scheme?.lowercase()) {
             "file" -> {
@@ -181,5 +189,7 @@ internal object PhotoShare {
             }.firstOrNull()
     }
 
-    private const val HEADER_BYTES = 512 * 1024
+    // EXIF sits at the start of a JPEG and is at most 64 KiB there; the rest is
+    // margin for HEIC. Files that keep it at the end (WebP) show nothing.
+    private const val HEADER_BYTES = 128 * 1024
 }

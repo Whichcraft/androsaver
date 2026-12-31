@@ -13,6 +13,10 @@ the `dev` branch for dev builds:
 
 `https://raw.githubusercontent.com/Whichcraft/androsaver/<branch>/app/geodata/v1/<file>`
 
+Stable builds can therefore download the data only once these files have
+reached `master`, which happens with the stable release that contains the
+feature.
+
 The `v1` directory is part of both the repository path and the app's local
 storage. When refreshing a dataset, add a new `vN` directory rather than
 changing files under an existing version, then update `VERSION`, the SHA-256

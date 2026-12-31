@@ -744,47 +744,44 @@ class ScreensaverEngine(
         binding.clockContainer.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
+    /**
+     * Shows what the photo's EXIF header tells: its date, and its place when
+     * the location data is installed. Whatever is missing or cannot be read
+     * is left out; a photo without either shows nothing.
+     */
     private fun showPhotoDetails(item: ImageItem) {
         photoDetailsJob?.cancel()
         binding.photoDate.visibility = View.GONE
         updateClockContainerVisibility()
+        if (!PhotoShare.carriesExif(item)) return
         photoDetailsJob = scope.launch {
             try {
                 val metadata = PhotoShare.photoMetadata(context, item)
-                val date = metadata.date
-                val dateText = if (date != null) {
+                val dateText = metadata.date?.let { date ->
                     "${DateFormat.getDateFormat(context).format(date)} " +
                         DateFormat.getTimeFormat(context).format(date)
-                } else {
-                    context.getString(R.string.photo_date_unknown)
                 }
                 val coordinates = metadata.coordinates
-                val location = if (coordinates != null) {
-                    if (!PhotoLocationData.isInstalled(context)) {
-                        context.getString(R.string.photo_location_data_not_downloaded)
-                    } else {
-                        try {
-                            withContext(Dispatchers.IO) {
-                                photoGeocoder.lookup(coordinates[0], coordinates[1])
-                            } ?: context.getString(R.string.photo_location_unknown)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Failed to look up photo location", e)
-                            context.getString(R.string.photo_location_unknown)
-                        }
+                val location = if (coordinates != null && PhotoLocationData.isInstalled(context)) {
+                    try {
+                        withContext(Dispatchers.IO) { photoGeocoder.lookup(coordinates[0], coordinates[1]) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to look up photo location", e)
+                        null
                     }
                 } else null
-                binding.photoDate.text = listOfNotNull(dateText, location).joinToString("\n")
+                val lines = listOfNotNull(dateText, location?.takeIf { it.isNotBlank() })
+                if (lines.isEmpty()) return@launch
+                binding.photoDate.text = lines.joinToString("\n")
                 binding.photoDate.visibility = View.VISIBLE
                 updateClockContainerVisibility()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // Nothing is shown for a photo whose details cannot be read.
                 Log.e(TAG, "Failed to read photo details", e)
-                binding.photoDate.setText(R.string.photo_date_unknown)
-                binding.photoDate.visibility = View.VISIBLE
-                updateClockContainerVisibility()
             }
         }
     }

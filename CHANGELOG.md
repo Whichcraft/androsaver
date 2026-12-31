@@ -124,6 +124,12 @@
   checksum-verified before use and not bundled in the APK. Tapping the
   installed row shows the GeoNames (CC BY 4.0) and Natural Earth attribution
   and source links.
+- 2026-12-31: Photo details (pull request #9 by Marvin, with changes on
+  top): a photo without readable EXIF data shows nothing instead of
+  "unavailable" texts, also when the lookup fails or the location data is
+  not installed; the read from a remote photo is 128 KiB instead of
+  512 KiB; Immich photos are not queried, because the previews the app
+  loads carry no EXIF data.
 - 2026-12-31: The photo-location datasets now use GeoNames cities15000 and
   Natural Earth 110m borders (about 0.75 MB instead of 7.5 MB, and a much
   smaller in-memory footprint) and ship with `app/geodata/generate.py`, which
