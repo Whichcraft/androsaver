@@ -1,16 +1,31 @@
 package com.androsaver
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import androidx.core.content.ContextCompat
+import androidx.exifinterface.media.ExifInterface
 import com.androsaver.source.ImageItem
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+internal data class PhotoMetadata(val date: Date?, val coordinates: DoubleArray?)
 
 internal object PhotoShare {
     // Only sharing links (1drv.ms) open in the OneDrive app; this needs Files.ReadWrite.
@@ -76,4 +91,95 @@ internal object PhotoShare {
         }
         return Bitmap.createBitmap(pixels, matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
     }
+
+    fun withOriginalLocation(context: Context, item: ImageItem): ImageItem {
+        val uri = Uri.parse(item.url)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || uri.scheme != "content" ||
+            uri.authority != MediaStore.AUTHORITY ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED
+        ) return item
+        return item.copy(url = MediaStore.setRequireOriginal(uri).toString())
+    }
+
+    /**
+     * Reads the EXIF header without copying the photo: local files and content
+     * URIs are read directly, and remote sources are asked for a bounded
+     * header range instead of downloading the complete image again.
+     */
+    suspend fun photoMetadata(context: Context, item: ImageItem): PhotoMetadata = withContext(Dispatchers.IO) {
+        val uri = Uri.parse(item.url)
+        val exif = when (uri.scheme?.lowercase()) {
+            "file" -> {
+                val path = uri.path ?: return@withContext PhotoMetadata(null, null)
+                if (path.startsWith("/android_asset/")) {
+                    context.assets.open(path.removePrefix("/android_asset/")).use { stream ->
+                        ExifInterface(java.io.BufferedInputStream(stream))
+                    }
+                } else {
+                    ExifInterface(path)
+                }
+            }
+            "content" -> {
+                val original = Uri.parse(withOriginalLocation(context, item).url)
+                context.contentResolver.openInputStream(original)?.use { stream ->
+                    ExifInterface(java.io.BufferedInputStream(stream))
+                } ?: return@withContext PhotoMetadata(null, null)
+            }
+            else -> {
+                val header = fetchHeader(context, item)
+                if (header.isEmpty()) return@withContext PhotoMetadata(null, null)
+                ExifInterface(java.io.ByteArrayInputStream(header))
+            }
+        }
+        PhotoMetadata(readDate(exif), exif.latLong)
+    }
+
+    private suspend fun fetchHeader(context: Context, item: ImageItem): ByteArray {
+        var request = Request.Builder().url(item.url)
+            .apply { item.headers.forEach { (key, value) -> header(key, value) } }
+            .build()
+        if (OneDrivePhotoAuthenticator.isPhotoRequest(request)) {
+            val token = Prefs.get(context).getString(Prefs.ONEDRIVE_ACCESS_TOKEN, null)
+            if (!token.isNullOrEmpty()) {
+                request = request.newBuilder().header("Authorization", "Bearer $token").build()
+            }
+        }
+        request = request.newBuilder().header("Range", "bytes=0-${HEADER_BYTES - 1}").build()
+        val client = if (OneDrivePhotoAuthenticator.isPhotoRequest(request)) {
+            HttpClients.standard.newBuilder()
+                .authenticator(OneDrivePhotoAuthenticator { previous ->
+                    com.androsaver.source.OneDriveSource(context.applicationContext)
+                        .refreshAccessTokenSilently(previous)
+                }).build()
+        } else HttpClients.forImageItem(context, item)
+        return client.newCall(request).awaitResponse().use { response ->
+            if (!response.isSuccessful) throw IOException("Photo metadata HTTP ${response.code}")
+            val body = response.body ?: return@use ByteArray(0)
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            var total = 0
+            body.byteStream().use { input ->
+                while (total < HEADER_BYTES) {
+                    currentCoroutineContext().ensureActive()
+                    val read = input.read(buffer, 0, minOf(buffer.size, HEADER_BYTES - total))
+                    if (read < 0) break
+                    output.write(buffer, 0, read)
+                    total += read
+                }
+            }
+            output.toByteArray()
+        }
+    }
+
+    private fun readDate(exif: ExifInterface): Date? {
+        val input = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).apply { isLenient = false }
+        return listOf(ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_DATETIME_DIGITIZED, ExifInterface.TAG_DATETIME)
+            .asSequence().mapNotNull { exif.getAttribute(it) }
+            .mapNotNull { value ->
+                val position = java.text.ParsePosition(0)
+                input.parse(value, position)?.takeIf { position.index == value.length }
+            }.firstOrNull()
+    }
+
+    private const val HEADER_BYTES = 512 * 1024
 }

@@ -42,6 +42,7 @@ class ScreensaverLifecycleTest {
                 putBoolean(Prefs.SCHEDULE_ENABLED, false)
                 putBoolean(Prefs.WEATHER_ENABLED, false)
                 putBoolean(Prefs.SHOW_CLOCK, false)
+                putBoolean(Prefs.SHOW_PHOTO_DETAILS, false)
             }.commit()
             if (mode == Prefs.MODE_SLIDESHOW) {
                 prefs.edit().putBoolean(Prefs.ENABLE_IMMICH, true)

@@ -114,6 +114,21 @@
 
 ### Added
 
+- 2026-12-31: Photo date and approximate offline location details behind a
+  new **Show Photo Details** switch (off by default), so Show Clock is
+  unchanged. The EXIF date and GPS metadata are read from local files/content
+  URIs directly or from a bounded remote header range without copying the
+  full image. On Android 10+ the location permission is requested only when
+  the switch is enabled. The city and country datasets are a separate
+  optional download from Settings (**Photo Location Data**, about 0.75 MB),
+  checksum-verified before use and not bundled in the APK. Tapping the
+  installed row shows the GeoNames (CC BY 4.0) and Natural Earth attribution
+  and source links.
+- 2026-12-31: The photo-location datasets now use GeoNames cities15000 and
+  Natural Earth 110m borders (about 0.75 MB instead of 7.5 MB, and a much
+  smaller in-memory footprint) and ship with `app/geodata/generate.py`, which
+  regenerates them deterministically from pinned, checksum-verified source
+  snapshots.
 - 2026-12-30: OneDrive photos in subfolders (pull request #6 by Marvin,
   issue #4). The app keeps a local index of the drive and updates it in
   steps through Microsoft Graph delta queries, so large drives fill in over

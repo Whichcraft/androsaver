@@ -154,6 +154,7 @@ class ScreensaverEngine(
     private var okKeyCaptured = false
     private var okLongPressHandled = false
     private var okDownAt = 0L
+    private var photoDetailsJob: Job? = null
     private val imageSourceNames = mutableMapOf<String, String>()
     private var blankMode = false
     private var visualizerView: VisualizerView? = null
@@ -174,6 +175,9 @@ class ScreensaverEngine(
     private val imageRequests by lazy { Glide.with(context.applicationContext) }
     private val imageCache by lazy { ImageCache(context) }
     private val weatherFetcher by lazy { WeatherFetcher(context) }
+    private val photoGeocoder by lazy {
+        OfflineGeocoder({ PhotoLocationData.openCities(context) }, { PhotoLocationData.openCountries(context) })
+    }
     private val timeFmt  = DateFormat.getTimeFormat(context)
     private val dateFmt  = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
 
@@ -356,6 +360,7 @@ class ScreensaverEngine(
     fun stop() {
         val failures = CleanupActions.run(
             "photo share" to { closeShare(resumeSlideshow = false) },
+            "photo details" to { hidePhotoDetails() },
             "time monitoring" to { stopTimeMonitoring() },
             "session work" to { sessionWork.stop() },
             "memory watch" to { stopMemoryWatch() },
@@ -723,6 +728,7 @@ class ScreensaverEngine(
                 handler.postDelayed(this, delayToNextMin)
             }
         }
+        updateClockContainerVisibility()
         (clockRunnable as Runnable).run()
     }
 
@@ -730,6 +736,64 @@ class ScreensaverEngine(
         clockRunnable?.let { handler.removeCallbacks(it) }
         clockRunnable = null
         binding.clockOverlay.visibility = View.GONE
+        updateClockContainerVisibility()
+    }
+
+    private fun updateClockContainerVisibility() {
+        val visible = clockRunnable != null || binding.photoDate.visibility == View.VISIBLE
+        binding.clockContainer.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    private fun showPhotoDetails(item: ImageItem) {
+        photoDetailsJob?.cancel()
+        binding.photoDate.visibility = View.GONE
+        updateClockContainerVisibility()
+        photoDetailsJob = scope.launch {
+            try {
+                val metadata = PhotoShare.photoMetadata(context, item)
+                val date = metadata.date
+                val dateText = if (date != null) {
+                    "${DateFormat.getDateFormat(context).format(date)} " +
+                        DateFormat.getTimeFormat(context).format(date)
+                } else {
+                    context.getString(R.string.photo_date_unknown)
+                }
+                val coordinates = metadata.coordinates
+                val location = if (coordinates != null) {
+                    if (!PhotoLocationData.isInstalled(context)) {
+                        context.getString(R.string.photo_location_data_not_downloaded)
+                    } else {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                photoGeocoder.lookup(coordinates[0], coordinates[1])
+                            } ?: context.getString(R.string.photo_location_unknown)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to look up photo location", e)
+                            context.getString(R.string.photo_location_unknown)
+                        }
+                    }
+                } else null
+                binding.photoDate.text = listOfNotNull(dateText, location).joinToString("\n")
+                binding.photoDate.visibility = View.VISIBLE
+                updateClockContainerVisibility()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to read photo details", e)
+                binding.photoDate.setText(R.string.photo_date_unknown)
+                binding.photoDate.visibility = View.VISIBLE
+                updateClockContainerVisibility()
+            }
+        }
+    }
+
+    private fun hidePhotoDetails() {
+        photoDetailsJob?.cancel()
+        photoDetailsJob = null
+        binding.photoDate.visibility = View.GONE
+        updateClockContainerVisibility()
     }
 
     // ── Weather ───────────────────────────────────────────────────────────────
@@ -1421,6 +1485,7 @@ class ScreensaverEngine(
 
     private fun enterEmptySlideshow() {
         transitionSequence++
+        hidePhotoDetails()
         imageItems.clear()
         imageSourceNames.clear()
         slideshowRunnable?.let { handler.removeCallbacks(it) }
@@ -1546,6 +1611,8 @@ class ScreensaverEngine(
                             incoming, outgoing, effect, prefs, requestSequence
                         )
                         scheduleNextSlide(prefs, resolvedEffect)
+                        if (prefs.getBoolean(Prefs.SHOW_PHOTO_DETAILS, false)) showPhotoDetails(displayedItem ?: item)
+                        else hidePhotoDetails()
                     } catch (t: Throwable) {
                         reportTransitionFailure("image ready callback", t, attemptedItem = item)
                         recoverAfterSlideshowFailure(incoming, outgoing)
@@ -2089,7 +2156,7 @@ class ScreensaverEngine(
 
     private fun bringSlideshowOverlaysToFront() {
         binding.devPerformanceOverlay.bringToFront()
-        binding.clockOverlay.bringToFront()
+        binding.clockContainer.bringToFront()
         binding.weatherWidget.bringToFront()
         binding.shareOverlay.bringToFront()
         binding.statusText.bringToFront()

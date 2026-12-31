@@ -20,7 +20,7 @@ or, if GitHub Pages is set up:
 https://whichcraft.github.io/androsaver/privacy-policy
 ```
 
-The privacy policy covers: local-only credential storage, RECORD_AUDIO (on-device FFT only), photo caching, OpenWeatherMap weather calls, standard-build GitHub update checks, no ads, and no analytics. The Play Store build receives updates through Google Play.
+The privacy policy covers: local-only credential storage, RECORD_AUDIO (on-device FFT only), photo caching, OpenWeatherMap weather calls, optional photo-location dataset downloads from GitHub, standard-build GitHub update checks, no ads, and no analytics. `ACCESS_MEDIA_LOCATION` is requested only when the optional Show Photo Details switch is on. The Play Store build receives updates through Google Play.
 
 ---
 
@@ -122,7 +122,7 @@ Complete the Data Safety form with the following answers.
 | Financial info | **No** | |
 | Health and fitness | **No** | |
 | Messages | **No** | |
-| Photos / videos | **No** — displayed and locally cached only; never uploaded | |
+| Photos / videos | **No** — displayed and locally cached only; never uploaded. EXIF date/GPS are read on-device only when Show Photo Details is enabled; `ACCESS_MEDIA_LOCATION` is requested only then | |
 | Audio files | **No** — FFT processed on-device only; never recorded | |
 | Files / docs | **No** | |
 | Calendar events | **No** | |
@@ -140,7 +140,7 @@ No user data is shared with the developer or any third party. The app makes API 
 
 ### Is all data encrypted in transit?
 
-**Public cloud traffic uses HTTPS.** Self-hosted image sources default to HTTPS with certificate validation. Immich, Nextcloud and Synology can use plain HTTP or a self-signed/expired certificate only after the user turns on that source's **Allow HTTP or invalid certificate** switch; the app never falls back to a weaker connection by itself. Credentials use AES-256 `EncryptedSharedPreferences`; sensitive operations fail closed if encrypted storage is unavailable. The Play Store variant does not include `REQUEST_INSTALL_PACKAGES` and receives updates through Google Play.
+**Public cloud traffic uses HTTPS.** Self-hosted image sources default to HTTPS with certificate validation. Immich, Nextcloud and Synology can use plain HTTP or a self-signed/expired certificate only after the user turns on that source's **Allow HTTP or invalid certificate** switch; the app never falls back to a weaker connection by itself. Credentials use AES-256 `EncryptedSharedPreferences`; sensitive operations fail closed if encrypted storage is unavailable. The optional photo-location datasets are downloaded from GitHub over HTTPS and checksum-verified. The Play Store variant does not include `REQUEST_INSTALL_PACKAGES` and receives updates through Google Play.
 
 ### Can users request data deletion?
 
