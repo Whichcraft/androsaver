@@ -90,8 +90,10 @@ class SynologySetupActivity : AppCompatActivity() {
         Toast.makeText(this, R.string.synology_device_registered, Toast.LENGTH_LONG).show()
     }
 
-    private fun currentConfig(port: String): SynologySource.ConnectionConfig? = SynologySource.ConnectionConfig(
-        host = (SourceSetupValidation.host(binding.hostEdit.text.toString()) ?: return null),
+    private fun currentConfig(port: String): SynologySource.ConnectionConfig? {
+        val host = SourceSetupValidation.host(binding.hostEdit.text.toString()) ?: return null
+        return SynologySource.ConnectionConfig(
+        host = host,
         port = port,
         username = binding.usernameEdit.text.toString().trim(),
         password = binding.passwordEdit.text.toString(),
@@ -99,7 +101,8 @@ class SynologySetupActivity : AppCompatActivity() {
         allowInsecure = binding.allowInsecureSwitch.isChecked,
         folder = binding.folderEdit.text.toString(),
         recursive = binding.recursiveSwitch.isChecked
-    )
+        )
+    }
 
     private fun saveSettings() {
         if (!validateRequired()) return
