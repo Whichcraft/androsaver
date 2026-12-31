@@ -62,20 +62,45 @@ internal object ScreensaverPostmortem {
     @Synchronized
     fun writeRecoverable(file: File, details: String) = write(recoverableFile(file), details)
 
+    /** One saved report and the time its file was last written. */
+    data class Report(val text: String, val savedAt: Long)
+
+    /** The saved reports, newest first, so an old one cannot hide what just happened. */
+    @Synchronized
+    fun reports(
+        file: File,
+        includeSourceFailures: Boolean = true,
+        includeInterruptedSession: Boolean = true
+    ): List<Report> {
+        fun load(target: File, label: String? = null) = read(target)?.let {
+            Report(if (label == null) it else "$label\n\n$it", target.lastModified())
+        }
+        return listOfNotNull(
+            load(File(file.parentFile, "${file.name}.exit")),
+            if (includeSourceFailures) load(File(file.parentFile, "${file.name}.sources")) else null,
+            if (includeInterruptedSession) load(File(file.parentFile, "${file.name}.interrupted")) else null,
+            load(file, "SAVED FATAL / LEGACY REPORT"),
+            load(recoverableFile(file), "LATEST RECOVERABLE FAILURE")
+        ).sortedByDescending { it.savedAt }
+    }
+
     @Synchronized
     fun readReports(
         file: File,
         includeSourceFailures: Boolean = true,
         includeInterruptedSession: Boolean = true
-    ): String? {
-        val reports = listOfNotNull(
-            read(File(file.parentFile, "${file.name}.exit")),
-            if (includeSourceFailures) read(File(file.parentFile, "${file.name}.sources")) else null,
-            if (includeInterruptedSession) read(File(file.parentFile, "${file.name}.interrupted")) else null,
-            read(file)?.let { "SAVED FATAL / LEGACY REPORT\n\n$it" },
-            read(recoverableFile(file))?.let { "LATEST RECOVERABLE FAILURE\n\n$it" }
-        )
-        return reports.takeIf { it.isNotEmpty() }?.joinToString("\n\n────────\n\n")
+    ): String? = reports(file, includeSourceFailures, includeInterruptedSession)
+        .takeIf { it.isNotEmpty() }?.joinToString("\n\n────────\n\n") { it.text }
+
+    /** A source that works again no longer has a failure worth reporting. */
+    @Synchronized
+    fun clearSourceFailure(file: File, source: String) {
+        try {
+            val target = File(file.parentFile, "${file.name}.sources")
+            if (read(target)?.lineSequence()?.any { it.startsWith("$source: ") } == true) target.delete()
+        } catch (_: Exception) {
+            // The report stays; it is sorted by age and left out of problem reports after a week.
+        }
     }
 
     /** Clear saved reports only; an active-session marker must remain owned by its session. */

@@ -237,7 +237,7 @@
     <string name="device_photos_settings_unavailable">Could not open the Android settings. Open Apps, AndroSaver, Permissions there yourself.</string>
     <string name="report_problem">Report a problem on GitHub</string>
     <string name="report_problem_summary">Show a QR code that opens a pre-filled report form on your phone</string>
-    <string name="report_problem_explanation">Scan the code with your phone. A GitHub issue form opens with the app version, the device model, the Android version and the start of the saved report filled in. Describe what happened and submit it there; a GitHub account is needed. This device sends nothing.</string>
+    <string name="report_problem_explanation">Scan the code with your phone. A GitHub issue form opens with the app version, the device model, the Android version and the latest saved reports, shortened, filled in. Describe what happened and submit it there; a GitHub account is needed. This device sends nothing.</string>
     <string name="report_problem_failed">The QR code could not be created.</string>
     <string name="advanced_settings">Advanced</string>
     <string name="reset_credentials">Reset stored credentials</string>

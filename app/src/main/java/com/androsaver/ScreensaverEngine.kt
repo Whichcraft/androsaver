@@ -132,6 +132,10 @@ class ScreensaverEngine(
                     "SOURCE FAILURE\n${Date()}\n${source.name}: ${result.kind}\n" +
                         result.exceptionTypes.joinToString(" → ") + (result.httpStatus?.let { "\nHTTP $it" } ?: ""))
             }
+        } else {
+            workScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                ScreensaverPostmortem.clearSourceFailure(postmortemFile, source.name)
+            }
         }
     }
     private val sourceSnapshots: SourceSnapshots get() = sourceRefresh.snapshots

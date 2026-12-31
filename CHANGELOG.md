@@ -4,6 +4,15 @@
 
 ### Fixed
 
+- 2026-12-31: **Report a problem on GitHub** put the start of the saved
+  reports into the form, and those began with the oldest kinds. A source
+  failure of two months ago and an old interrupted session filled the
+  address, and the failure of that day was cut off after its first lines
+  (issue #11). The form now gets the newest report first, each report
+  without blank lines, layout details, repeated lines and all but six stack frames, and no
+  report older than seven days. **Saved diagnostics** lists the newest
+  report first as well, and a saved source failure is removed when that
+  source works again.
 - 2026-12-31: The Android TV banner is a 320×180 bitmap
   (`drawable-xhdpi/ic_banner.png`) and no longer a vector drawable. On an
   Nvidia Shield the app had no picture in the launcher (reported on pull

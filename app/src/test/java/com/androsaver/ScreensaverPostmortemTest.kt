@@ -79,6 +79,23 @@ class ScreensaverPostmortemTest {
         assertNull(ScreensaverPostmortem.readReports(file))
     }
 
+    @Test fun theNewestReportIsListedFirstAndARecoveredSourceLosesItsFailure() {
+        val file = File(temporary.root, "ordered.txt")
+        val exit = File(temporary.root, "ordered.txt.exit")
+        val sources = File(temporary.root, "ordered.txt.sources")
+        ScreensaverPostmortem.write(exit, "NATIVE_CRASH")
+        ScreensaverPostmortem.write(sources, "SOURCE FAILURE\nSynology NAS: NETWORK")
+        assertTrue(exit.setLastModified(1_000_000L))
+        assertTrue(sources.setLastModified(2_000_000L))
+        assertEquals(listOf(2_000_000L, 1_000_000L), ScreensaverPostmortem.reports(file).map { it.savedAt })
+        assertTrue(ScreensaverPostmortem.readReports(file)!!.startsWith("SOURCE FAILURE"))
+        ScreensaverPostmortem.clearSourceFailure(file, "Nextcloud")
+        assertTrue(sources.isFile)
+        ScreensaverPostmortem.clearSourceFailure(file, "Synology NAS")
+        assertFalse(sources.exists())
+        assertEquals(listOf("NATIVE_CRASH"), ScreensaverPostmortem.reports(file).map { it.text })
+    }
+
     @Test fun reportsAreBoundedRedactedAndCanBeReadRepeatedly() {
         val file = File(temporary.root, "report.txt")
         ScreensaverPostmortem.write(file, "HTTPS://example.invalid/?token=placeholder\n" + "x".repeat(70_000))

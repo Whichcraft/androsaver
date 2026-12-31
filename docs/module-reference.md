@@ -125,7 +125,7 @@ mode-level behavior and upstream deltas are documented in
 | `CleanupActions.kt` | Runs every release step even when an earlier one fails, and reports the failed phases. |
 | `SessionJournal.kt` | Marker file per running session. Records the last state (`note`), marks a session whose screensaver stopped showing (`settle`), and reports a process that ended while it was still showing. |
 | `ProcessExitDiagnostics.kt` | Reads Android's exit record on API 30+: every `ApplicationExitInfo` reason with a plain explanation, Android's note, process state, memory and ANR stack frames. User and update stops are harmless and not saved. |
-| `ScreensaverPostmortem.kt` | Process-wide uncaught-exception recorder and the saved report files (fatal, recoverable, exit, interrupted, sources); URLs are redacted. |
+| `ScreensaverPostmortem.kt` | Process-wide uncaught-exception recorder and the saved report files (fatal, recoverable, exit, interrupted, sources), read newest first by file time; URLs are redacted. A saved source failure is removed when that source works again. |
 | `DiagnosticControls.kt` | Remote keys of the dev diagnostics screen: scroll, page, dismiss. |
 
 ### Sources, cache and playback
@@ -134,7 +134,7 @@ mode-level behavior and upstream deltas are documented in
 |---|---|
 | `SourceRefreshCoordinator.kt`, `SourceRefreshSignals.kt` | Fetch orchestration independent of views; refresh requests from Settings and connectivity changes. |
 | `SourceSnapshots.kt`, `SourceHealthStore.kt` | Last useful listing per source; persisted typed health without URLs, messages or credentials. |
-| `IssueReport.kt` | Address of the pre-filled GitHub issue form shown as a QR code under Settings, Advanced; pure, no network. Tested by `IssueReportTest.kt`. |
+| `IssueReport.kt` | Address of the pre-filled GitHub issue form shown as a QR code under Settings, Advanced; pure, no network. `digest` selects what the form carries: the newest saved report first, each shortened, none older than seven days. Tested by `IssueReportTest.kt`. |
 | `ProgressiveSources.kt` | Delivers each source as soon as it is useful; the parent scope cancels every fetch. |
 | `SlideshowPlayback.kt` | Slideshow order, dwell timers and manual skips, free of Android dependencies. |
 | `CachePlan.kt`, `CacheFileLeases.kt`, `ImageCachePolicy.kt`, `SavedImageCleanup.kt` | One shared capacity in a stable order; leases that coordinate live and prefetch caches; cache policy and legacy cleanup; removal of offline copies whose account, server or folder is no longer configured. |

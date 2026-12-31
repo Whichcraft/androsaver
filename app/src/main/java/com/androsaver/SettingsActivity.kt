@@ -516,7 +516,10 @@ class SettingsActivity : AppCompatActivity() {
                 val bitmap = try {
                     withContext(Dispatchers.IO) {
                         val report = try {
-                            ScreensaverPostmortem.readReports(java.io.File(app.noBackupFilesDir, "screensaver-postmortem.txt"))
+                            IssueReport.digest(
+                                ScreensaverPostmortem.reports(java.io.File(app.noBackupFilesDir, "screensaver-postmortem.txt"))
+                                    .map { it.text to it.savedAt },
+                                System.currentTimeMillis())
                         } catch (_: Exception) { null }
                         val channel = if (BuildConfig.IS_DEV) Prefs.UPDATE_CHANNEL_DEV else Prefs.UPDATE_CHANNEL_STABLE
                         val url = IssueReport.url(
