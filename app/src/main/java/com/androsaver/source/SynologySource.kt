@@ -28,7 +28,10 @@ class SynologySource(private val context: Context) : ImageSource {
         val password: String,
         val useHttps: Boolean,
         val allowInsecure: Boolean,
-        val folder: String = ""
+        val folder: String = "",
+        /** DSM's token for this device, which stands in for the 2-step code. */
+        val deviceId: String? = null,
+        val recursive: Boolean = false
     )
 
     override fun isConfigured(): Boolean {
@@ -54,17 +57,32 @@ class SynologySource(private val context: Context) : ImageSource {
         val base = "${if (https) "https" else "http"}://$host:$port".toHttpUrlOrNull()
             ?.takeIf { it.encodedPath == "/" && it.query == null }?.toString()?.removeSuffix("/")
             ?: throw java.io.IOException("Invalid Synology host or port")
-        val session = loginWithPolicy(host, base, user, password, insecure)
+        val session = loginWithPolicy(host, base, user, password, insecure, deviceId = config.deviceId)
         if (session.sid.isBlank()) throw java.io.IOException("Synology login returned no session")
         val folder = folderPath(config.folder)
         if (folder.isEmpty()) return@withContext null
         try {
-            listImages(session.client, session.baseUrl, folder, session.sid, if (session.insecure) session.baseUrl else null).size
+            listImages(session.client, session.baseUrl, folder, session.sid, if (session.insecure) session.baseUrl else null, config.recursive).size
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             throw java.io.IOException("signed in, but the folder $folder could not be listed (${e.message ?: e::class.java.simpleName})", e)
         }
+    }
+
+    /**
+     * Signs in once with a 2-step verification code and asks DSM to remember
+     * this device. Returns DSM's device token; later sign-ins send it in
+     * place of a code. The code itself is used once and never stored.
+     */
+    internal suspend fun registerDevice(config: ConnectionConfig, otpCode: String): String = withContext(Dispatchers.IO) {
+        val host = com.androsaver.SourceSetupValidation.host(config.host) ?: throw java.io.IOException("Invalid configured host")
+        TransportPolicy.requireAllowed(config.useHttps, config.allowInsecure)
+        val base = "${if (config.useHttps) "https" else "http"}://$host:${config.port}".toHttpUrlOrNull()
+            ?.takeIf { it.encodedPath == "/" && it.query == null }?.toString()?.removeSuffix("/")
+            ?: throw java.io.IOException("Invalid Synology host or port")
+        loginWithPolicy(host, base, config.username, config.password, config.allowInsecure, otpCode = otpCode).deviceId
+            ?: throw java.io.IOException("the code was accepted, but this DSM version cannot remember the device, so the account cannot be used here")
     }
 
     override suspend fun getImageUrls(): List<ImageItem> = withContext(Dispatchers.IO) {
@@ -85,48 +103,51 @@ class SynologySource(private val context: Context) : ImageSource {
             ?.takeIf { it.encodedPath == "/" && it.query == null }
             ?.toString()?.removeSuffix("/")
             ?: throw java.io.IOException("Invalid Synology host or port")
-        val session = loginWithPolicy(host, baseUrl, username, password, allowInsecure)
+        val session = loginWithPolicy(host, baseUrl, username, password, allowInsecure,
+            deviceId = prefs.getString(Prefs.SYNOLOGY_DEVICE_ID, null))
         val client = session.client
         val sid = session.sid
         // Don't logout here — the SID is embedded in image URLs, and Glide loads images
         // after getImageUrls() returns.  Let the Synology session expire naturally (~30 min).
-        listImages(client, session.baseUrl, folder, sid, if (session.insecure) session.baseUrl else null)
+        listImages(client, session.baseUrl, folder, sid, if (session.insecure) session.baseUrl else null,
+            prefs.getBoolean(Prefs.SYNOLOGY_RECURSIVE, false))
     }
 
     private data class LoginSession(
         val client: okhttp3.OkHttpClient,
         val baseUrl: String,
         val sid: String,
-        val insecure: Boolean
+        val insecure: Boolean,
+        val deviceId: String? = null
     )
 
     /** Use the selected endpoint exactly; certificate and protocol failures never weaken it. */
     private suspend fun loginWithPolicy(
         host: String, configuredBase: String,
-        username: String, password: String, explicitlyInsecure: Boolean
+        username: String, password: String, explicitlyInsecure: Boolean,
+        otpCode: String? = null, deviceId: String? = null
     ): LoginSession {
         return TransportPolicy.connect(configuredBase.startsWith("https://"), explicitlyInsecure) { insecure ->
             val client = HttpClients.forHost(context, host, insecure)
-            LoginSession(client, configuredBase, login(client, configuredBase, username, password), insecure)
+            val (sid, did) = login(client, configuredBase, username, password, otpCode, deviceId)
+            LoginSession(client, configuredBase, sid, insecure, did)
         }
     }
 
-    private suspend fun login(client: okhttp3.OkHttpClient, baseUrl: String, username: String, password: String): String {
+    /** The session ID and, when a device was registered, DSM's device token. */
+    private suspend fun login(
+        client: okhttp3.OkHttpClient, baseUrl: String, username: String, password: String,
+        otpCode: String?, deviceId: String?
+    ): Pair<String, String?> {
         // DSM names the sign-in path and its versions itself (DSM Login Web API guide).
         val info = client.newCall(Request.Builder()
             .url("$baseUrl/webapi/query.cgi?api=SYNO.API.Info&version=1&method=query&query=SYNO.API.Auth").build()
         ).awaitResponse().use { if (it.isSuccessful) it.body?.stringLimited(MAX_RESPONSE_BYTES) else null }
         val (path, version) = authEndpoint(info)
         val url = "$baseUrl/webapi/$path"
-        val body = FormBody.Builder()
-            .add("api", "SYNO.API.Auth")
-            .add("version", version.toString())
-            .add("method", "login")
-            .add("account", username)
-            .add("passwd", password)
-            .add("session", "AndroSaver")
-            .add("format", "sid")
-            .build()
+        val body = FormBody.Builder().apply {
+            loginForm(version, username, password, otpCode, deviceId).forEach { (name, value) -> add(name, value) }
+        }.build()
 
         val response = client.newCall(Request.Builder().url(url).post(body).build()).awaitResponse()
         if (!response.isSuccessful) {
@@ -136,16 +157,27 @@ class SynologySource(private val context: Context) : ImageSource {
         }
         val json = response.use { gson.fromJson(it.body?.stringLimited(MAX_RESPONSE_BYTES), JsonObject::class.java) }
         if (json.get("success")?.asBoolean == true) {
-            return json.getAsJsonObject("data")?.get("sid")?.asString
+            val data = json.getAsJsonObject("data")
+            val sid = data?.get("sid")?.asString
                 ?: throw java.io.IOException("Invalid API response: missing SID")
+            return sid to data?.get("did")?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }
         } else {
             val code = json.getAsJsonObject("error")?.get("code")?.takeIf { it.isJsonPrimitive }?.asString?.toIntOrNull()
             throw ImageSourceAuthenticationException(loginFailure(code))
         }
     }
 
-    private suspend fun listImages(client: okhttp3.OkHttpClient, baseUrl: String, folder: String, sid: String, insecureEndpoint: String?): List<ImageItem> {
+    private suspend fun listImages(
+        client: okhttp3.OkHttpClient, baseUrl: String, folder: String, sid: String, insecureEndpoint: String?, recursive: Boolean
+    ): List<ImageItem> = FolderWalk.collect(folder, recursive) { listFolder(client, baseUrl, it, sid, insecureEndpoint, recursive) }
+
+    /** The photos of one folder and, for Include subfolders, the folders in it. */
+    private suspend fun listFolder(
+        client: okhttp3.OkHttpClient, baseUrl: String, folder: String, sid: String, insecureEndpoint: String?, withFolders: Boolean
+    ): FolderWalk.Listing<String, ImageItem> {
         val encodedFolder = URLEncoder.encode(folder, "UTF-8")
+        val fileType = if (withFolders) "all" else "file"
+        val folders = mutableListOf<String>()
         val result = mutableListOf<ImageItem>()
         val pageSize = 200
         var offset = 0
@@ -154,7 +186,7 @@ class SynologySource(private val context: Context) : ImageSource {
         var pages = 0
         while (result.size < 2000 && offset < total && scanned < MAX_SCANNED_ENTRIES && pages < MAX_PAGES) {
             val url = "$baseUrl/webapi/entry.cgi?api=SYNO.FileStation.List&version=2&method=list" +
-                    "&folder_path=$encodedFolder&filetype=file&additional=%5B%22time%22%2C%22size%22%5D&offset=$offset&limit=$pageSize&_sid=$sid"
+                    "&folder_path=$encodedFolder&filetype=$fileType&additional=%5B%22time%22%2C%22size%22%5D&offset=$offset&limit=$pageSize&_sid=$sid"
             val response = client.newCall(Request.Builder().url(url).build()).awaitResponse()
             if (!response.isSuccessful) {
                 val code = response.code
@@ -164,6 +196,9 @@ class SynologySource(private val context: Context) : ImageSource {
             val json = response.use { gson.fromJson(it.body?.stringLimited(MAX_RESPONSE_BYTES), JsonObject::class.java) }
             if (json.get("success")?.asBoolean != true) {
                 val error = json.get("error")?.toString() ?: "Unknown error"
+                // File Station: 407 operation not permitted, 408 no such file or directory.
+                val code = (json.get("error") as? JsonObject)?.get("code")?.takeIf { it.isJsonPrimitive }?.asString?.toIntOrNull()
+                if (code == 407 || code == 408) throw FolderWalk.Unreadable("List files failed: $error")
                 throw java.io.IOException("List files failed: $error")
             }
             val data = json.getAsJsonObject("data")
@@ -177,6 +212,14 @@ class SynologySource(private val context: Context) : ImageSource {
             val before = result.size
             result += files.mapNotNull { file ->
             val obj = file.asJsonObject
+            if (obj.get("isdir")?.takeIf { it.isJsonPrimitive }?.asBoolean == true) {
+                // DSM's recycle bin and its thumbnail folders are not the user's photos.
+                val folderName = obj.get("name")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+                if (folderName != "#recycle" && folderName != "@eaDir") {
+                    obj.get("path")?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }?.let { folders += it }
+                }
+                return@mapNotNull null
+            }
             val name = obj.get("name")?.asString ?: return@mapNotNull null
             if (!DisplayableImages.isDisplayable(null, name)) return@mapNotNull null
 
@@ -193,7 +236,7 @@ class SynologySource(private val context: Context) : ImageSource {
             offset += files.size()
             if (result.size == before && files.size() < pageSize) break
         }
-        return result
+        return FolderWalk.Listing(result, folders)
     }
 
     companion object {
@@ -231,13 +274,46 @@ class SynologySource(private val context: Context) : ImageSource {
             } catch (_: Exception) { fallback }
         }
 
+        /**
+         * The sign-in fields (DSM Login Web API guide, SYNO.API.Auth). With a
+         * 2-step code, DSM is asked to remember this device and answers with a
+         * device token (`did`); that token and the device name then replace the
+         * code. Both need version 6; an older DSM gets the code alone.
+         */
+        internal fun loginForm(version: Int, username: String, password: String,
+                               otpCode: String?, deviceId: String?): List<Pair<String, String>> = mutableListOf<Pair<String, String>>().apply {
+            add("api" to "SYNO.API.Auth")
+            add("version" to version.toString())
+            add("method" to "login")
+            add("account" to username)
+            add("passwd" to password)
+            add("session" to "AndroSaver")
+            add("format" to "sid")
+            val code = otpCode?.trim()?.takeIf { it.isNotEmpty() }
+            if (code != null) {
+                add("otp_code" to code)
+                if (version >= 6) {
+                    add("enable_device_token" to "yes")
+                    add("device_name" to DEVICE_NAME)
+                }
+            } else if (!deviceId.isNullOrBlank() && version >= 6) {
+                add("device_name" to DEVICE_NAME)
+                add("device_id" to deviceId)
+            }
+        }
+
+        /** The name under which DSM remembers this device for 2-step verification. */
+        internal const val DEVICE_NAME = "AndroSaver"
+
         /** DSM's sign-in error codes, so Test Connection can say what is wrong. */
         internal fun loginFailure(code: Int?): String = "Synology login failed" + when (code) {
             null -> ""
             400 -> ": wrong user name or password"
             401 -> ": the account is disabled"
             402 -> ": the account has no permission"
-            403, 404, 406 -> ": the account uses 2-step verification, which is not supported"
+            403 -> ": the account uses 2-step verification; enter a current code once in Synology setup"
+            404 -> ": the 2-step verification code was not accepted"
+            406 -> ": DSM requires 2-step verification for this account; set it up in DSM first"
             407 -> ": DSM has blocked this device's address after failed attempts"
             408, 409, 410 -> ": the password has expired or must be changed"
             else -> " (DSM error $code)"

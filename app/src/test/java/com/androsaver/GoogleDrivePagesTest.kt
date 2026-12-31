@@ -2,6 +2,7 @@ package com.androsaver
 
 import com.androsaver.source.GoogleDrivePages
 import com.google.gson.JsonParser
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -60,5 +61,28 @@ class GoogleDrivePagesTest {
             ).asJsonObject
         }
         assertEquals(listOf("j", "n"), files.map { it.id })
+    }
+
+    @Test fun foldersAreReportedAndNotListedAsPhotos() = runBlocking {
+        val folders = mutableListOf<String>()
+        val files = GoogleDrivePages().list({ folders += it }) {
+            JsonParser.parseString("""{"files":[
+                {"id":"f1","name":"2024","mimeType":"application/vnd.google-apps.folder"},
+                {"id":"p1","name":"a.jpg","mimeType":"image/jpeg"},
+                {"id":"f2","name":"b.jpg","mimeType":"application/vnd.google-apps.folder"}]}""").asJsonObject
+        }
+        assertEquals(listOf("p1"), files.map { it.id })
+        assertEquals(listOf("f1", "f2"), folders)
+    }
+
+    @Test fun theListingAsksForSharedDrivesAndForFoldersOnlyWithSubfolders() {
+        fun query(url: String) = url.toHttpUrl()
+        val plain = query(com.androsaver.source.GoogleDriveSource.listUrl("folder'id", withFolders = false))
+        assertEquals("true", plain.queryParameter("supportsAllDrives"))
+        assertEquals("true", plain.queryParameter("includeItemsFromAllDrives"))
+        assertEquals("mimeType contains 'image/' and 'folder\\'id' in parents and trashed = false", plain.queryParameter("q"))
+        val walk = query(com.androsaver.source.GoogleDriveSource.listUrl("root", withFolders = true))
+        assertEquals("(mimeType contains 'image/' or mimeType = 'application/vnd.google-apps.folder') and 'root' in parents and trashed = false",
+            walk.queryParameter("q"))
     }
 }

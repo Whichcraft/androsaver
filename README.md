@@ -78,7 +78,7 @@ choose a random provider image.
 - Transition timing is deterministic: the configured image time is always honored, and when **Random** is selected only the effect choice changes
 - **Ken Burns effect** — slow pan and zoom animation; each photo always comes to rest centered
 - **EXIF orientation** — portrait photos from phones are displayed upright regardless of source
-- **Photo date and location** — the photo's EXIF date and approximate offline location appear in the corner when Show Photo Details is enabled; photos without EXIF data show nothing, and Immich photos are not queried; the location datasets are a separate download from Settings
+- **Photo date and location** — the photo's EXIF date and approximate offline location appear in the corner when Show Photo Details is enabled; photos without EXIF data show nothing; for Immich the date and place come from the server; the location datasets are a separate download from Settings
 - **Open in OneDrive** — long-press OK on a OneDrive photo, when enabled, shows a QR code that opens the current photo in the OneDrive app
 - **QR Download** — press Down on a OneDrive photo, when enabled, shows a QR code that downloads the current photo directly without signing in; the link expires after a short time set by Microsoft
 - **Remote control** while the slideshow is running:
@@ -159,7 +159,8 @@ Google's device-auth flow works without Google Play Services, making it ideal fo
 6. Tap **Google Drive Setup** and enter:
    - **OAuth Client ID** — from your Google Cloud project
    - **OAuth Client Secret** — from your Google Cloud project
-   - **Folder ID** *(optional)* — leave blank to use the root of My Drive. Only photos directly in this folder are shown, not those in subfolders or on shared drives. A changed Folder ID is saved when you leave the screen; no new authorization is needed.
+   - **Include subfolders** — off by default; turn on to also use the photos in the folders below the selected one (up to 200 folders)
+   - **Folder ID** *(optional)* — leave blank to use the root of My Drive. A folder on a shared drive can be used too. A changed Folder ID is saved when you leave the screen; no new authorization is needed.
 7. Tap **Authorize with Google** — the screen displays a short code and a URL.
 8. On any other device, visit the URL and enter the code.
 9. Return to Settings and enable the **Google Drive** toggle.
@@ -217,6 +218,7 @@ Both QR options also work for photos loaded from the offline cache, which keeps 
 6. Tap **Image Sources → Dropbox Setup** and enter:
    - **App Key** and **App Secret** from step 4
    - **Folder Path** *(optional)* — leave blank for root, or enter e.g. `/Photos`
+   - **Include subfolders** — off by default; turn on to also use the images in all folders below the selected one
 7. Tap **Authorize with Dropbox** — the screen displays a URL.
 8. On any other device, visit the URL and sign in to Dropbox.
 9. Dropbox shows a short code — paste it back into the TV and tap **Submit Code**.
@@ -256,9 +258,10 @@ Both QR options also work for photos loaded from the offline cache, which keeps 
    | **Allow HTTP or invalid certificate** | Enable only for a deliberately insecure HTTP or self-signed/expired HTTPS endpoint |
    | **Username** | Your Nextcloud username |
    | **Password / App Password** | Your Nextcloud password, or an app password from Nextcloud's Security settings |
-   | **Image Folder Path** | e.g. `/Photos` or `/family/Pictures`. Subfolders are not read. |
+   | **Image Folder Path** | e.g. `/Photos` or `/family/Pictures` |
+   | **Include subfolders** | Off by default; turn on to also use the photos in the folders below it (up to 200 folders) |
 
-3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test signs in, lists the folder and reports how many photos it found (subfolders are not counted); an empty or missing folder is named.
+3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test signs in, lists the folder and reports how many photos it found (with **Include subfolders**, those below it too); an empty or missing folder is named.
 4. Tap **Save**, then enable the **Nextcloud** toggle in Settings.
 
 > **App passwords** are recommended: in Nextcloud, go to Settings → Security → Devices & Sessions → Create new app password.
@@ -274,11 +277,13 @@ Both QR options also work for photos loaded from the offline cache, which keeps 
    | **Port** | `5000` (HTTP) or `5001` (HTTPS) |
    | **Use HTTPS** | Enable if your DSM uses HTTPS |
    | **Allow HTTP or invalid certificate** | Enable only for a deliberately insecure HTTP or self-signed/expired HTTPS endpoint |
-   | **Username** | A DSM account with FileStation access and without 2-step verification (the app cannot enter a code) |
+   | **Username** | A DSM account with FileStation access |
    | **Password** | DSM account password |
-   | **Image Folder Path** | Starts with a shared folder name, e.g. `/photo/Holidays` or `/homes/alice/Pictures`. Required: there is no default, because shared folder names differ from NAS to NAS. A missing leading `/` is added. Subfolders are not read. |
+   | **2-step verification code** | Only for an account with 2-step verification: enter a current code once, then tap **Test Connection** or **Save**. DSM then remembers this device (as "AndroSaver") and no further code is needed. The code is not stored. Needs DSM 7 or a DSM 6 that offers sign-in version 6. |
+   | **Image Folder Path** | Starts with a shared folder name, e.g. `/photo/Holidays` or `/homes/alice/Pictures`. Required: there is no default, because shared folder names differ from NAS to NAS. A missing leading `/` is added. |
+   | **Include subfolders** | Off by default; turn on to also use the photos in the folders below it (up to 200 folders) |
 
-3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test signs in, lists the folder and reports how many photos it found (subfolders are not counted); an empty or missing folder is named. A refused sign-in names the reason, for example a wrong password, 2-step verification or an address DSM has blocked.
+3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test signs in, lists the folder and reports how many photos it found (with **Include subfolders**, those below it too); an empty or missing folder is named. A refused sign-in names the reason, for example a wrong password, 2-step verification or an address DSM has blocked.
 4. Tap **Save**, then enable the **Synology NAS** toggle in Settings.
 
 ### Supported Image Formats
@@ -474,7 +479,7 @@ These settings apply in **Static Image, Slideshow, and Visualizer modes**.
 | **OpenWeatherMap API Key** | text | — | Free API key from openweathermap.org |
 | **Show Performance Overlay** | On / Off | Off | Dev builds only: a box over the visualizer with the effect, resolution, intensity level and gain, frame time and FPS |
 
-When **Show Photo Details** is enabled, the photo's EXIF date and time appear in the bottom-right corner. A photo without readable EXIF data shows nothing. The app reads the first 128 KiB of a remote photo for this, which covers JPEG and usually HEIC; PNG and WebP files that keep their EXIF data elsewhere show nothing, and Immich photos are not queried because the previews the app loads carry no EXIF data. If GPS coordinates are present, the nearest city within 20 km and country are shown; otherwise only the country is shown when known. Location lookup is offline and approximate. On Android 10 and later, enabling **Show Photo Details** while the Device Photos source is on asks for **Allow Device Photo Locations** to permit reading GPS metadata from device photos. The city and country datasets are not included in the APK: tap **Photo Location Data** in Settings to download them from GitHub over HTTPS (about 0.75 MB); the download contains no photo or location information, and both files are checked against their SHA-256 checksums before use. Without the downloaded data, only the date appears. City data is from [GeoNames](https://www.geonames.org/) cities15000 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); country boundaries are from [Natural Earth](https://www.naturalearthdata.com/) 110m (public domain). Tapping an installed **Photo Location Data** row shows the attribution and source links in the app. The datasets are maintained under `app/geodata`, documented in `app/geodata/README.md`.
+When **Show Photo Details** is enabled, the photo's EXIF date and time appear in the bottom-right corner. A photo without readable EXIF data shows nothing. The app reads the first 128 KiB of a remote photo for this, which covers JPEG and usually HEIC; PNG and WebP files that keep their EXIF data elsewhere show nothing, and for Immich photos the date and place are the ones the Immich server reports, because the previews the app loads carry no EXIF data (the place then needs no Photo Location Data). If GPS coordinates are present, the nearest city within 20 km and country are shown; otherwise only the country is shown when known. Location lookup is offline and approximate. On Android 10 and later, enabling **Show Photo Details** while the Device Photos source is on asks for **Allow Device Photo Locations** to permit reading GPS metadata from device photos. The city and country datasets are not included in the APK: tap **Photo Location Data** in Settings to download them from GitHub over HTTPS (about 0.75 MB); the download contains no photo or location information, and both files are checked against their SHA-256 checksums before use. Without the downloaded data, only the date appears. City data is from [GeoNames](https://www.geonames.org/) cities15000 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); country boundaries are from [Natural Earth](https://www.naturalearthdata.com/) 110m (public domain). Tapping an installed **Photo Location Data** row shows the attribution and source links in the app. The datasets are maintained under `app/geodata`, documented in `app/geodata/README.md`.
 
 ### General Settings
 

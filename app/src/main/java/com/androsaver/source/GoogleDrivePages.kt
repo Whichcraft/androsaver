@@ -12,7 +12,8 @@ internal class GoogleDrivePages(
 ) {
     data class Entry(val id: String, val name: String, val version: String? = null)
 
-    suspend fun list(fetch: suspend (String?) -> JsonObject): List<Entry> {
+    /** [onFolder] receives the ID of every folder among the entries. */
+    suspend fun list(onFolder: (String) -> Unit = {}, fetch: suspend (String?) -> JsonObject): List<Entry> {
         val items = mutableListOf<Entry>()
         val ids = hashSetOf<String>()
         val cursors = hashSetOf<String>()
@@ -36,6 +37,7 @@ internal class GoogleDrivePages(
                 val name = obj.get("name")?.takeIf { it.isJsonPrimitive }?.asString ?: continue
                 // Drive files under image/ also include TIFF, SVG and raw files.
                 val mime = obj.get("mimeType")?.takeIf { it.isJsonPrimitive }?.asString
+                if (mime == FOLDER_MIME) { onFolder(id); continue }
                 if (!DisplayableImages.isDisplayable(mime, name)) continue
                 val version = obj.get("modifiedTime")?.takeIf { it.isJsonPrimitive }?.asString
                 if (ids.add(id)) items += Entry(id, name, version)
@@ -44,5 +46,9 @@ internal class GoogleDrivePages(
                 ?.takeIf { it.isNotBlank() } ?: break
         }
         return items
+    }
+
+    companion object {
+        const val FOLDER_MIME = "application/vnd.google-apps.folder"
     }
 }

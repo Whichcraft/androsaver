@@ -65,7 +65,8 @@ class ImageCache internal constructor(
     // manifest. Bearer tokens and the links minted at share time are never stored.
     data class Entry(val key: String?, val file: String, val source: String, val ts: Long, val size: Long,
         val version: String? = null, val scope: String? = null,
-        val openUrl: String? = null, val downloadUrlEndpoint: String? = null)
+        val openUrl: String? = null, val downloadUrlEndpoint: String? = null,
+        val takenAt: String? = null, val place: String? = null)
     private class BudgetExhausted : IOException("Cache warming budget exhausted")
     private class DownloadFailure(val retryable: Boolean) : IOException("Image download rejected")
 
@@ -76,7 +77,8 @@ class ImageCache internal constructor(
                 val f = File(dir, e.file)
                 if (!f.exists()) return@mapNotNull null
                 ImageItem(url = f.toURI().toString(), name = e.file, stableId = key, contentVersion = e.version,
-                    sourceScope = e.scope, openUrl = e.openUrl, downloadUrlEndpoint = e.downloadUrlEndpoint)
+                    sourceScope = e.scope, openUrl = e.openUrl, downloadUrlEndpoint = e.downloadUrlEndpoint,
+                    takenAt = e.takenAt, place = e.place)
             }
         }
     }
@@ -100,7 +102,8 @@ class ImageCache internal constructor(
                     Snapshot(entries.map { entry ->
                         ImageItem(File(dir, entry.file).toURI().toString(), entry.file,
                             stableId = requireNotNull(entry.key), contentVersion = entry.version, sourceScope = entry.scope,
-                            openUrl = entry.openUrl, downloadUrlEndpoint = entry.downloadUrlEndpoint)
+                            openUrl = entry.openUrl, downloadUrlEndpoint = entry.downloadUrlEndpoint,
+                            takenAt = entry.takenAt, place = entry.place)
                     }, CacheFileLeases.acquire(files)).also { acquired = it }
                 }
             }
@@ -356,17 +359,19 @@ class ImageCache internal constructor(
             if (!validImage(temporary)) throw DownloadFailure(false)
             if (!temporary.renameTo(file)) throw IOException("Could not publish cached image")
             return Entry(item.stableId, fileName, sourceName, now(), file.length(), item.contentVersion,
-                item.sourceScope, item.openUrl, item.downloadUrlEndpoint)
+                item.sourceScope, item.openUrl, item.downloadUrlEndpoint, item.takenAt, item.place)
         } finally {
             if (temporary.exists()) temporary.delete()
         }
     }
 
-    /** Adds newly known share endpoints to an already fresh entry without re-downloading the photo. */
+    /** Adds newly known share endpoints and capture details to an already fresh entry without re-downloading the photo. */
     private suspend fun rememberMetadata(item: ImageItem, existing: Entry, known: MutableMap<String?, Entry>) {
         val updated = existing.copy(
             openUrl = item.openUrl ?: existing.openUrl,
-            downloadUrlEndpoint = item.downloadUrlEndpoint ?: existing.downloadUrlEndpoint
+            downloadUrlEndpoint = item.downloadUrlEndpoint ?: existing.downloadUrlEndpoint,
+            takenAt = item.takenAt ?: existing.takenAt,
+            place = item.place ?: existing.place
         )
         if (updated == existing) return
         try {

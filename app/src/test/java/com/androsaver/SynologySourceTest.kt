@@ -44,8 +44,36 @@ class SynologySourceTest {
     @Test
     fun aRefusedSignInNamesItsReason() {
         assertTrue(SynologySource.loginFailure(400).endsWith("wrong user name or password"))
-        assertTrue(SynologySource.loginFailure(403).contains("2-step"))
+        assertTrue(SynologySource.loginFailure(403).contains("enter a current code"))
+        assertTrue(SynologySource.loginFailure(404).contains("not accepted"))
+        assertTrue(SynologySource.loginFailure(406).contains("set it up in DSM"))
         assertEquals("Synology login failed (DSM error 499)", SynologySource.loginFailure(499))
         assertEquals("Synology login failed", SynologySource.loginFailure(null))
+    }
+
+    @Test
+    fun aTwoStepCodeRegistersTheDeviceAndItsTokenReplacesTheCodeLater() {
+        fun form(version: Int, otp: String?, device: String?) =
+            SynologySource.loginForm(version, "alice", "placeholder", otp, device).toMap()
+
+        val plain = form(6, null, null)
+        assertEquals("login", plain["method"])
+        assertEquals("sid", plain["format"])
+        assertEquals(setOf("api", "version", "method", "account", "passwd", "session", "format"), plain.keys)
+
+        val first = form(6, " 123456 ", "old-token")
+        assertEquals("123456", first["otp_code"])
+        assertEquals("yes", first["enable_device_token"])
+        assertEquals(SynologySource.DEVICE_NAME, first["device_name"])
+        assertTrue("device_id" !in first)
+
+        val later = form(6, "", "device-token")
+        assertEquals("device-token", later["device_id"])
+        assertEquals(SynologySource.DEVICE_NAME, later["device_name"])
+        assertTrue("otp_code" !in later && "enable_device_token" !in later)
+
+        // Device tokens exist from version 6; an older DSM gets the code alone.
+        assertEquals(plain.keys + "otp_code", form(3, "123456", null).keys)
+        assertEquals(plain.keys, form(3, null, "device-token").keys)
     }
 }

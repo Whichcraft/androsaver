@@ -29,6 +29,7 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
             Prefs.IMMICH_API_KEY,
             Prefs.NEXTCLOUD_PASSWORD,
             Prefs.SYNOLOGY_PASSWORD,
+            Prefs.SYNOLOGY_DEVICE_ID,
             Prefs.WEATHER_API_KEY
         ) + com.androsaver.source.SourceIdentity.keys
 

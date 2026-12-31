@@ -41,7 +41,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **Token refresh:** Refresh token is exchanged before each source listing; concurrent refreshes are serialized.
 - **Endpoints:** device code `https://oauth2.googleapis.com/device/code`, token `https://oauth2.googleapis.com/token`, listing `GET /drive/v3/files` with `q`, `fields` and `pageSize=1000`, download `GET /drive/v3/files/{id}?alt=media` with a bearer header.
 - **Scope:** `https://www.googleapis.com/auth/drive.readonly`. Google's device-flow page lists only `drive.file` and `drive.appdata` as allowed for Drive, so the sign-in may be refused; not tested with a real client (see `TODO.md`).
-- **Not listed:** subfolders, and anything on shared drives (the query sets neither `supportsAllDrives` nor `includeItemsFromAllDrives`).
+- **Folders:** every listing sets `supportsAllDrives` and `includeItemsFromAllDrives`, so a folder on a shared drive can be used; downloads set `supportsAllDrives` too. With **Include subfolders** (`Prefs.GOOGLE_RECURSIVE`, default off) the query also returns the folders inside, and `FolderWalk` reads them level by level, at most 200 folders. The walk ends after 40 seconds with the photos found so far, since a refresh is cancelled after 60 seconds and would then deliver nothing; a subfolder answered with HTTP 404 is left out. Not tested against an account.
 - **Prefs keys:** `Prefs.GOOGLE_ACCESS_TOKEN`, `Prefs.GOOGLE_REFRESH_TOKEN`, `Prefs.GOOGLE_FOLDER_ID`
 - **Pagination Limit:** Maximum 2,000 files returned, 20 pages of up to 1,000 entries, or 20,000 entries scanned (whichever comes first); response bodies are bounded.
 
@@ -67,32 +67,32 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 ## DropboxSource
 
 - **File:** `com.androsaver.source.DropboxSource`
-- **API:** Dropbox API v2: `files/list_folder` (`limit` 2000, not recursive, root as the empty path) and `files/list_folder/continue`, then one `files/get_temporary_link` per image. The links are valid for four hours.
+- **API:** Dropbox API v2: `files/list_folder` (`limit` 2000, root as the empty path, `recursive` from the **Include subfolders** switch) and `files/list_folder/continue`. Photos are downloaded with `GET https://content.dropboxapi.com/2/files/download?arg={"path":…}` and the account's bearer token in the `Authorization` header, so no request per photo is needed at listing time. Every refresh (25 minutes) obtains a new short-lived access token and puts it on the items. GET, the `arg` parameter and single range requests are documented in Dropbox's request and response formats; not tested against an account.
 - **Scopes needed on the Dropbox app:** `files.metadata.read` and `files.content.read`.
-- **Rate limits:** a 429 from the link requests stops further link requests for that refresh; the `Retry-After` header is not read.
+- **Rate limits:** on a 429 from a listing request the app waits for `Retry-After` when it is at most 20 seconds and repeats the request, at most twice; otherwise the refresh fails and is retried later.
 - **Auth:** OAuth code flow; App Key + App Secret required; auto-refresh via `DropboxAuthManager`
 - **Setup:** App Key + App Secret + Folder path → `DropboxSetupActivity` → `DropboxAuthActivity`
-- **Prefs keys:** `Prefs.DROPBOX_ACCESS_TOKEN`, `Prefs.DROPBOX_REFRESH_TOKEN`, `Prefs.DROPBOX_APP_KEY`, `Prefs.DROPBOX_APP_SECRET`, `Prefs.DROPBOX_FOLDER`
+- **Prefs keys:** `Prefs.DROPBOX_ACCESS_TOKEN`, `Prefs.DROPBOX_REFRESH_TOKEN`, `Prefs.DROPBOX_APP_KEY`, `Prefs.DROPBOX_APP_SECRET`, `Prefs.DROPBOX_FOLDER`, `Prefs.DROPBOX_RECURSIVE` (default off)
 - **Formats:** by file extension, through `DisplayableImages`: `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, `avif` (HEIC/HEIF from API 28, AVIF from API 31).
-- **Concurrency Throttle:** Temporary link fetches throttled via Semaphore to maximum 10 concurrent requests to prevent connection pool exhaustion.
+- **Versions:** the file `rev` from the listing (or `server_modified`) is the content version, so an edited photo is fetched again.
 - **Pagination Limit:** Maximum 2,000 files returned, 100 pages, or 20,000 entries scanned; repeated cursors stop enumeration.
 
 ## ImmichSource
 
 - **File:** `com.androsaver.source.ImmichSource`
-- **API:** Immich REST API: metadata search (`POST /api/search/metadata`, type `IMAGE`, optional album filter), read page by page or by cursor (`ImmichApi`, `ImmichPages`). **Test Connection** sends the same request, including the configured album, so it fails when the listing would fail
+- **API:** Immich REST API: metadata search (`POST /api/search/metadata`) for images, with the album or the timeline as filter, read by cursor (`ImmichApi`, `ImmichPages`). **Test Connection** runs the same search for one image, including the configured album, so it fails when the listing would fail
 - **Auth:** API key in `x-api-key` header (no OAuth). A key with limited permissions needs `asset.read` (search) and `asset.view` (image download).
 - **Images:** `GET /api/assets/{id}/thumbnail?size=preview`.
-- **Request fields:** `size` 500 (server maximum 1,000), `page`, `cursor`, `type`, `withDeleted`, and `visibility: timeline` or `albumIds`. Immich 3.2.0 deprecated all of these except `size` and `cursor` in favour of a `filter` object; they still work (see `TODO.md`).
+- **Request fields:** the Immich 3.2 form: `size` 500 (server maximum 1,000), `withExif`, `cursor`, and a `filter` object with `type: {eq: IMAGE}` and either `visibility: {eq: timeline}` or `albumIds: {any: [id]}`. Trashed photos are dropped from the answer (`isTrashed`). A server before 3.2 is recognised by HTTP 400 or by an answer without `nextCursor`, and is then asked in the former form (`type`, `visibility` or `albumIds`, `withDeleted`, `page`). Not tested against a server; the fixtures follow the published API description.
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + API key + optional Album ID → `ImmichSetupActivity`
 - **Prefs keys:** `Prefs.IMMICH_HOST`, `Prefs.IMMICH_PORT`, `Prefs.IMMICH_USE_HTTPS`, `Prefs.IMMICH_ALLOW_INSECURE`, `Prefs.IMMICH_API_KEY`, `Prefs.IMMICH_ALBUM_ID`
-- **Photo details:** none. The app loads Immich previews, which carry no EXIF data, so **Show Photo Details** does not query Immich photos (`PhotoShare.carriesExif`). Immich returns capture date and place with the listing; using that is an open item in `TODO.md`.
+- **Photo details:** from the listing. The previews carry no EXIF data, so the picture is not read; `exifInfo.dateTimeOriginal` decides whether there is a capture date, `localDateTime` gives its wall-clock time, and `exifInfo.city` and `country` give the place (`ImageItem.takenAt`, `ImageItem.place`). The place needs no Photo Location Data download. The offline cache keeps both.
 - **Pagination Limit:** Maximum 2,000 files returned, 40 pages, or 20,000 entries scanned; response bodies are bounded.
 
 ## NextcloudSource
 
 - **File:** `com.androsaver.source.NextcloudSource`
-- **API:** WebDAV `PROPFIND` with `Depth: 1` on `remote.php/dav/files/<username>/<folder>`, so only the folder's direct children; images are fetched with `GET` on the returned `href`. A server installed in a subdirectory (`https://host/nextcloud/…`) cannot be configured.
+- **API:** WebDAV `PROPFIND` with `Depth: 1` on `remote.php/dav/files/<username>/<folder>`, which returns the folder's direct children; with **Include subfolders** (`Prefs.NEXTCLOUD_RECURSIVE`, default off) the folders among them are read the same way through `FolderWalk`, at most 200 folders and 40 seconds (then the photos found so far are used; a subfolder answered with HTTP 404 is left out), and only folders below the configured one are followed; images are fetched with `GET` on the returned `href`. A server installed in a subdirectory (`https://host/nextcloud/…`) cannot be configured.
 - **Test Connection:** `PROPFIND` with `Depth: 0` on the same folder (sign-in, folder exists), then the same `Depth: 1` listing a refresh uses. The message gives the number of displayable photos (up to 2000) or says that the folder holds none.
 - **Auth:** Basic auth with app password. HTTPS and certificate/hostname validation are enabled by default; HTTP or self-signed certificates require the provider's explicit unsafe option.
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + Username + App Password + Folder path → `NextcloudSetupActivity`
@@ -106,7 +106,8 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **File:** `com.androsaver.source.SynologySource`
 - **API:** Synology DSM FileStation Web API: sign-in path and version asked from `SYNO.API.Info` (`/webapi/query.cgi`), then `POST /webapi/entry.cgi` with `SYNO.API.Auth` version 6 on current DSM (`format=sid`); an older DSM gets its highest version, and without an answer the app uses `auth.cgi` version 3, listing `SYNO.FileStation.List` version 2 method `list` (`filetype=file`, `additional` time and size, 200 per page), download `SYNO.FileStation.Download` version 2 with `_sid`. Only the folder's direct files are listed.
 - **Folder:** paths start with a shared folder name. There is no default: the setup screen does not save without a folder, and a source without one reports a failure.
-- **Not supported:** accounts with 2-step verification (no `otp_code` is sent).
+- **2-step verification:** a code entered in setup is sent once as `otp_code` with `enable_device_token=yes` and `device_name=AndroSaver`; DSM answers with a device token (`did`), kept as `Prefs.SYNOLOGY_DEVICE_ID` (encrypted) and sent as `device_id` with every later sign-in (DSM Login Web API guide, `SYNO.API.Auth` version 6). The code is not stored; the token is dropped when the host, port or user name changes. An older sign-in version cannot remember a device, which setup reports. How long DSM keeps a token is not documented. Not tested against a NAS.
+- **Subfolders:** with **Include subfolders** (`Prefs.SYNOLOGY_RECURSIVE`, default off) the listing asks for `filetype=all` and follows entries with `isdir` through `FolderWalk`, at most 200 folders. `#recycle` and `@eaDir` are not entered, and the walk ends after 40 seconds with the photos found so far. A subfolder that File Station answers with error 407 (not permitted) or 408 (no such folder) is left out; the same answer for the configured folder fails the listing.
 - **Test Connection:** logs in and, when a folder is entered, lists it as a refresh does. The message gives the number of displayable photos (up to 2000), says that the folder holds none, or names the listing error (DSM error 408: no such folder).
 - **Auth:** Username/password POST → session SID; the SID is used only in memory for the active listing/download URLs
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + Username + Password + Folder → `SynologySetupActivity`; HTTP and invalid/self-signed HTTPS certificates are supported only when explicitly enabled

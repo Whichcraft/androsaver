@@ -82,7 +82,7 @@ go to the music player. See `RemoteInputPolicy`.
 | Prefs Constant | Key | Type | Default |
 |---|---|---|---|
 | `SHOW_CLOCK` | `show_clock` | SwitchPreference | `false` |
-| `SHOW_PHOTO_DETAILS` | `show_photo_details` | SwitchPreference | `false` | Shows the photo's EXIF date and approximate offline location, nothing for a photo without EXIF data; requests `ACCESS_MEDIA_LOCATION` when enabled on Android 10+ |
+| `SHOW_PHOTO_DETAILS` | `show_photo_details` | SwitchPreference | `false` | Shows the photo's EXIF date and approximate offline location, nothing for a photo without EXIF data; for Immich the date and place its server reports; requests `ACCESS_MEDIA_LOCATION` when enabled on Android 10+ |
 | `WEATHER_ENABLED` | `weather_enabled` | SwitchPreference | `false` | Summary shows ⚠ when city or API key is missing |
 | `WEATHER_CITY` | `weather_city` | EditTextPreference | — | Return key confirms (no newline) |
 | `WEATHER_API_KEY` | `weather_api_key` | EditTextPreference | — | Free key from openweathermap.org/api; Return key confirms |
@@ -141,6 +141,7 @@ fallback: a failed secure connection is never retried as a weaker one
 | `GOOGLE_ACCESS_TOKEN` | `google_access_token` |
 | `GOOGLE_REFRESH_TOKEN` | `google_refresh_token` |
 | `GOOGLE_FOLDER_ID` | `google_folder_id` (empty: root of My Drive) |
+| `GOOGLE_RECURSIVE` | `google_recursive` (Include subfolders, default `false`) |
 
 ### OneDrive
 | Prefs Constant | Key |
@@ -163,6 +164,7 @@ fallback: a failed secure connection is never retried as a weaker one
 | `DROPBOX_ACCESS_TOKEN` | `dropbox_access_token` |
 | `DROPBOX_REFRESH_TOKEN` | `dropbox_refresh_token` |
 | `DROPBOX_FOLDER` | `dropbox_folder` (empty: root) |
+| `DROPBOX_RECURSIVE` | `dropbox_recursive` (Include subfolders, default `false`) |
 
 ### Immich
 | Prefs Constant | Key |
@@ -184,6 +186,7 @@ fallback: a failed secure connection is never retried as a weaker one
 | `NEXTCLOUD_USERNAME` | `nextcloud_username` |
 | `NEXTCLOUD_PASSWORD` | `nextcloud_password` |
 | `NEXTCLOUD_FOLDER` | `nextcloud_folder` (default: `/Photos`) |
+| `NEXTCLOUD_RECURSIVE` | `nextcloud_recursive` (Include subfolders, default `false`) |
 
 ### Synology
 | Prefs Constant | Key |
@@ -195,6 +198,8 @@ fallback: a failed secure connection is never retried as a weaker one
 | `SYNOLOGY_USERNAME` | `synology_username` |
 | `SYNOLOGY_PASSWORD` | `synology_password` |
 | `SYNOLOGY_FOLDER` | `synology_folder` (no default; required) |
+| `SYNOLOGY_RECURSIVE` | `synology_recursive` (Include subfolders, default `false`) |
+| `SYNOLOGY_DEVICE_ID` | `synology_device_id` (encrypted; DSM's token for this device after a 2-step sign-in) |
 
 ---
 

@@ -26,7 +26,8 @@ class NextcloudSource(private val context: Context) : ImageSource {
         val password: String,
         val folder: String,
         val useHttps: Boolean,
-        val allowInsecure: Boolean
+        val allowInsecure: Boolean,
+        val recursive: Boolean = false
     )
 
     override fun isConfigured(): Boolean {
@@ -65,7 +66,7 @@ class NextcloudSource(private val context: Context) : ImageSource {
             response.body?.readLimited(MAX_RESPONSE_BYTES)?.isNotBlank() ?: throw java.io.IOException("Empty WebDAV response")
         }
         try {
-            listImages(client, davUrl, credential, base, if (insecure) base.toString() else null).size
+            listImages(client, davUrl, credential, base, if (insecure) base.toString() else null, config.recursive).size
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -96,10 +97,21 @@ class NextcloudSource(private val context: Context) : ImageSource {
             val credential = Credentials.basic(username, password)
             val client = HttpClients.forHost(context, host, allowInsecure)
 
-            listImages(client, davUrl, credential, base, if (allowInsecure) base.toString() else null)
+            listImages(client, davUrl, credential, base, if (allowInsecure) base.toString() else null,
+                prefs.getBoolean(Prefs.NEXTCLOUD_RECURSIVE, false))
         }
 
-    private suspend fun listImages(client: okhttp3.OkHttpClient, davUrl: okhttp3.HttpUrl, credential: String, baseUrl: okhttp3.HttpUrl, insecureEndpoint: String?): List<ImageItem> {
+    private suspend fun listImages(
+        client: okhttp3.OkHttpClient, davUrl: okhttp3.HttpUrl, credential: String, baseUrl: okhttp3.HttpUrl,
+        insecureEndpoint: String?, recursive: Boolean
+    ): List<ImageItem> = FolderWalk.collect(davUrl, recursive, key = { folderKey(it) }) {
+        listFolder(client, it, credential, baseUrl, insecureEndpoint)
+    }
+
+    /** The photos of one folder and the folders in it (one PROPFIND with Depth 1). */
+    private suspend fun listFolder(
+        client: okhttp3.OkHttpClient, davUrl: okhttp3.HttpUrl, credential: String, baseUrl: okhttp3.HttpUrl, insecureEndpoint: String?
+    ): FolderWalk.Listing<okhttp3.HttpUrl, ImageItem> {
         val body = """<?xml version="1.0" encoding="UTF-8"?>
 <d:propfind xmlns:d="DAV:">
   <d:prop>
@@ -123,11 +135,27 @@ class NextcloudSource(private val context: Context) : ImageSource {
             throw ImageSourceHttpException(code)
         }
         val xml = response.use { it.body?.readLimited(MAX_RESPONSE_BYTES) } ?: throw java.io.IOException("Empty response body")
-        return parseResponse(xml, baseUrl, credential, insecureEndpoint)
+        return parseListing(xml, baseUrl, credential, insecureEndpoint, davUrl)
     }
 
-    internal fun parseResponse(xml: String, baseUrl: okhttp3.HttpUrl, credential: String, insecureEndpoint: String? = null): List<ImageItem> {
+    /** A folder is the same with and without its closing slash. */
+    private fun folderKey(url: okhttp3.HttpUrl): List<String> = url.pathSegments.filter { it.isNotEmpty() }
+
+    internal fun parseResponse(xml: String, baseUrl: okhttp3.HttpUrl, credential: String, insecureEndpoint: String? = null): List<ImageItem> =
+        parseListing(xml, baseUrl, credential, insecureEndpoint, null).items
+
+    /**
+     * The photos of a Depth 1 answer. With [listed], the folder that was
+     * asked, also the folders directly inside it; the answer's entry for the
+     * folder itself and anything outside it are left out.
+     */
+    internal fun parseListing(
+        xml: String, baseUrl: okhttp3.HttpUrl, credential: String, insecureEndpoint: String?, listed: okhttp3.HttpUrl?
+    ): FolderWalk.Listing<okhttp3.HttpUrl, ImageItem> {
         val items = mutableListOf<ImageItem>()
+        val folders = mutableListOf<okhttp3.HttpUrl>()
+        // Decoded names are compared: servers and this app percent-encode differently.
+        val parent = listed?.let { folderKey(it) }
         try {
             val parser = android.util.Xml.newPullParser()
             parser.setInput(xml.reader())
@@ -154,6 +182,12 @@ class NextcloudSource(private val context: Context) : ImageSource {
                     XmlPullParser.TEXT -> if (inHref) { href = parser.text; inHref = false }
                     XmlPullParser.END_TAG -> {
                         if (tag == "href") inHref = false
+                        if (tag == "response" && isCollection && href != null && parent != null && folders.size < FolderWalk.MAX_FOLDERS) {
+                            val folder = baseUrl.resolve(href)?.takeIf { sameOrigin(baseUrl, it) }
+                            val key = folder?.let { folderKey(it) }
+                            if (folder != null && key != null && key.size > parent.size &&
+                                key.subList(0, parent.size).zip(parent).all { (a, b) -> a.equals(b, ignoreCase = true) }) folders += folder
+                        }
                         if (tag == "response" && !isCollection && href != null) {
                             // An entry outside the configured origin is skipped. This must not
                             // `continue` the loop: that would skip parser.next() and never end.
@@ -179,7 +213,7 @@ class NextcloudSource(private val context: Context) : ImageSource {
             if (BuildConfig.DEBUG_LOGGING) Log.e(TAG, "WebDAV parse error", e)
             throw java.io.IOException("Invalid WebDAV response", e)
         }
-        return items
+        return FolderWalk.Listing(items, folders)
     }
 
     private fun buildDavUrl(base: okhttp3.HttpUrl, username: String, folder: String): okhttp3.HttpUrl {

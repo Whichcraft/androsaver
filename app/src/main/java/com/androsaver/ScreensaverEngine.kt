@@ -753,14 +753,15 @@ class ScreensaverEngine(
 
     /**
      * Shows what the photo's EXIF header tells: its date, and its place when
-     * the location data is installed. Whatever is missing or cannot be read
+     * the location data is installed. A source that reports date and place
+     * itself (Immich) is taken at its word instead. Whatever is missing or cannot be read
      * is left out; a photo without either shows nothing.
      */
     private fun showPhotoDetails(item: ImageItem) {
         photoDetailsJob?.cancel()
         binding.photoDate.visibility = View.GONE
         updateClockContainerVisibility()
-        if (!PhotoShare.carriesExif(item)) return
+        if (!PhotoShare.mayHaveDetails(item)) return
         photoDetailsJob = scope.launch {
             try {
                 val metadata = PhotoShare.photoMetadata(context, item)
@@ -779,7 +780,7 @@ class ScreensaverEngine(
                         null
                     }
                 } else null
-                val lines = listOfNotNull(dateText, location?.takeIf { it.isNotBlank() })
+                val lines = listOfNotNull(dateText, (metadata.place ?: location)?.takeIf { it.isNotBlank() })
                 if (lines.isEmpty()) return@launch
                 binding.photoDate.text = lines.joinToString("\n")
                 binding.photoDate.visibility = View.VISIBLE

@@ -57,6 +57,13 @@ class GoogleDriveSetupActivity : AppCompatActivity() {
             binding.clientIdEdit.setText(prefs.getString(Prefs.GOOGLE_CLIENT_ID, ""))
             binding.clientSecretEdit.setText(prefs.getString(Prefs.GOOGLE_CLIENT_SECRET, ""))
             binding.folderIdEdit.setText(prefs.getString(Prefs.GOOGLE_FOLDER_ID, ""))
+            binding.recursiveSwitch.isChecked = prefs.getBoolean(Prefs.GOOGLE_RECURSIVE, false)
+            // Set after the saved value, so loading it does not count as a change.
+            binding.recursiveSwitch.setOnCheckedChangeListener { _, checked ->
+                try { prefs.edit().putBoolean(Prefs.GOOGLE_RECURSIVE, checked).apply() } catch (_: Throwable) {
+                    // Secure preferences report their own failure state.
+                }
+            }
             settingsLoaded = true
         } catch (_: Throwable) {
             Toast.makeText(this, R.string.credential_storage_failed, Toast.LENGTH_LONG).show()

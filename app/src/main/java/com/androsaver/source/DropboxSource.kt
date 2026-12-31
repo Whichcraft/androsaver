@@ -11,6 +11,7 @@ import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
@@ -41,47 +42,53 @@ class DropboxSource(private val context: Context) : ImageSource {
         val prefs = com.androsaver.Prefs.get(context)
         val dropboxPath = folderPath(prefs.getString(Prefs.DROPBOX_FOLDER, ""))
 
-        val files = listImageFiles(accessToken, dropboxPath)
-        fetchTempLinks(accessToken, files)
+        val recursive = prefs.getBoolean(Prefs.DROPBOX_RECURSIVE, false)
+        // The files are fetched straight from the content endpoint with the
+        // account's token, so no link has to be requested per photo.
+        val items = listImageFiles(accessToken, dropboxPath, recursive).map { file ->
+            ImageItem(url = downloadUrl(file.path), name = file.name,
+                headers = mapOf("Authorization" to "Bearer $accessToken"),
+                stableId = "dropbox:${file.path.lowercase()}", contentVersion = file.version)
+        }
+        ImageSourceResult.Success(items, false)
     }
 
-    private suspend fun listImageFiles(accessToken: String, path: String): List<Pair<String, String>> {
-        val files = mutableListOf<Pair<String, String>>() // (pathLower, name)
+    /** One listing request; a short `Retry-After` on HTTP 429 is waited out, a long one is left to the next refresh. */
+    private suspend fun listPage(accessToken: String, endpoint: String, payload: JsonObject): String? {
+        var attempt = 0
+        while (true) {
+            val request = Request.Builder()
+                .url("https://api.dropboxapi.com/2/files/$endpoint")
+                .header("Authorization", "Bearer $accessToken")
+                .post(gson.toJson(payload).toRequestBody("application/json".toMediaType())).build()
+            val wait = client.newCall(request).awaitResponse().use { response ->
+                if (response.isSuccessful) return response.body?.stringLimited(MAX_RESPONSE_BYTES)
+                val pause = if (response.code == 429 && attempt < MAX_THROTTLE_RETRIES) retryAfterMs(response.header("Retry-After")) else null
+                pause ?: throw ImageSourceHttpException(response.code)
+            }
+            attempt++
+            kotlinx.coroutines.delay(wait)
+        }
+    }
+
+    private suspend fun listImageFiles(accessToken: String, path: String, recursive: Boolean): List<ListEntry> {
+        val files = mutableListOf<ListEntry>()
         var cursor: String? = null
         var hasMore = true
         var scanned = 0
         var pages = 0
-
         while (hasMore && files.size < maxFetch && scanned < MAX_SCANNED_ENTRIES && pages < MAX_PAGES) {
-            val (entries, nextCursor, more, scannedEntries) = if (cursor == null) {
-                val payload = JsonObject().apply {
+            val current = cursor
+            val json = (if (current == null) {
+                listPage(accessToken, "list_folder", JsonObject().apply {
                     addProperty("path", path)
-                    addProperty("recursive", false)
+                    addProperty("recursive", recursive)
                     addProperty("limit", 2000)
-                }
-                val body = gson.toJson(payload)
-                    .toRequestBody("application/json".toMediaType())
-                val request = Request.Builder()
-                    .url("https://api.dropboxapi.com/2/files/list_folder")
-                    .header("Authorization", "Bearer $accessToken")
-                    .post(body).build()
-                parseListResponse(client.newCall(request).awaitResponse().use { response ->
-                    if (!response.isSuccessful) throw ImageSourceHttpException(response.code)
-                    response.body?.stringLimited(MAX_RESPONSE_BYTES)
-                } ?: return files)
+                })
             } else {
-                val payload = JsonObject().apply { addProperty("cursor", cursor) }
-                val body = gson.toJson(payload)
-                    .toRequestBody("application/json".toMediaType())
-                val request = Request.Builder()
-                    .url("https://api.dropboxapi.com/2/files/list_folder/continue")
-                    .header("Authorization", "Bearer $accessToken")
-                    .post(body).build()
-                parseListResponse(client.newCall(request).awaitResponse().use { response ->
-                    if (!response.isSuccessful) throw ImageSourceHttpException(response.code)
-                    response.body?.stringLimited(MAX_RESPONSE_BYTES)
-                } ?: return files)
-            }
+                listPage(accessToken, "list_folder/continue", JsonObject().apply { addProperty("cursor", current) })
+            }) ?: return files
+            val (entries, nextCursor, more, scannedEntries) = parseListResponse(json)
             files.addAll(entries.take(maxFetch - files.size))
             scanned += scannedEntries
             pages++
@@ -91,28 +98,6 @@ class DropboxSource(private val context: Context) : ImageSource {
             hasMore = more
         }
         return files
-    }
-
-    private suspend fun fetchTempLinks(
-        accessToken: String,
-        files: List<Pair<String, String>>
-    ): ImageSourceResult.Success = TemporaryLinks.load(files) { (path, name) ->
-        val payload = JsonObject().apply { addProperty("path", path) }
-        val body = gson.toJson(payload).toRequestBody("application/json".toMediaType())
-        val request = Request.Builder()
-            .url("https://api.dropboxapi.com/2/files/get_temporary_link")
-            .header("Authorization", "Bearer $accessToken")
-            .post(body).build()
-        val json = client.newCall(request).awaitResponse().use { response ->
-            if (!response.isSuccessful) throw ImageSourceHttpException(response.code)
-            gson.fromJson(response.body?.stringLimited(MAX_RESPONSE_BYTES), JsonObject::class.java)
-        }
-        val link = json.get("link")?.asString
-            ?: throw com.google.gson.JsonParseException("Missing temporary link")
-        val metadata = json.getAsJsonObject("metadata")
-        ImageItem(url = link, name = name, stableId = "dropbox:${path.lowercase()}",
-            contentVersion = metadata?.get("rev")?.takeUnless { it.isJsonNull }?.asString
-                ?: metadata?.get("server_modified")?.takeUnless { it.isJsonNull }?.asString)
     }
 
     companion object {
@@ -128,8 +113,26 @@ class DropboxSource(private val context: Context) : ImageSource {
             }
         }
 
+        /** [version] is the file revision, or its modification time when Dropbox sends no revision. */
+        internal data class ListEntry(val path: String, val name: String, val version: String? = null)
+
+        /** GET on the content endpoint with the file named in the `arg` parameter, as Dropbox documents for downloads. */
+        internal fun downloadUrl(path: String): String =
+            "https://content.dropboxapi.com/2/files/download".toHttpUrl().newBuilder()
+                .addQueryParameter("arg", JsonObject().apply { addProperty("path", path) }.toString()).build().toString()
+
+        /**
+         * Milliseconds to wait before repeating a throttled request, from the
+         * `Retry-After` seconds. Null when there is no usable value or the wait
+         * is longer than a refresh should block.
+         */
+        internal fun retryAfterMs(header: String?): Long? {
+            val seconds = header?.trim()?.toLongOrNull() ?: return null
+            return if (seconds in 0..MAX_THROTTLE_WAIT_SECONDS) (seconds * 1000).coerceAtLeast(250) else null
+        }
+
         internal data class ListResult(
-            val entries: List<Pair<String, String>>,
+            val entries: List<ListEntry>,
             val cursor: String?,
             val hasMore: Boolean,
             val scannedEntries: Int
@@ -138,7 +141,7 @@ class DropboxSource(private val context: Context) : ImageSource {
         /** The displayable files of one listing page; folders and other formats only count as scanned. */
         internal fun parseListResponse(json: String): ListResult {
             val obj = Gson().fromJson(json, JsonObject::class.java)
-            val entries = mutableListOf<Pair<String, String>>()
+            val entries = mutableListOf<ListEntry>()
             val allEntries = obj.getAsJsonArray("entries")
             allEntries?.forEach { el ->
                 val entry = el.asJsonObject
@@ -146,7 +149,8 @@ class DropboxSource(private val context: Context) : ImageSource {
                     val name = entry.get("name")?.asString ?: return@forEach
                     if (DisplayableImages.isDisplayable(null, name)) {
                         val path = entry.get("path_lower")?.asString ?: return@forEach
-                        entries.add(path to name)
+                        fun text(key: String) = entry.get(key)?.takeIf { it.isJsonPrimitive }?.asString
+                        entries.add(ListEntry(path, name, text("rev") ?: text("server_modified")))
                     }
                 }
             }
@@ -158,6 +162,8 @@ class DropboxSource(private val context: Context) : ImageSource {
             )
         }
         private const val MAX_PAGES = 100
+        private const val MAX_THROTTLE_RETRIES = 2
+        private const val MAX_THROTTLE_WAIT_SECONDS = 20L
         private const val MAX_SCANNED_ENTRIES = 20_000
         private const val MAX_RESPONSE_BYTES = 8L * 1024 * 1024
     }

@@ -40,14 +40,12 @@ class GoogleDriveSource(private val context: Context) : ImageSource {
         val prefs = com.androsaver.Prefs.get(context)
         val folderId = prefs.getString(Prefs.GOOGLE_FOLDER_ID, "root")?.ifEmpty { "root" } ?: "root"
 
-        val query = URLEncoder.encode(
-            "mimeType contains 'image/' and '${driveQueryLiteral(folderId)}' in parents and trashed = false",
-            "UTF-8"
-        )
-        val baseUrl = "https://www.googleapis.com/drive/v3/files" +
-                "?q=$query&fields=files(id,name,mimeType,modifiedTime),nextPageToken&pageSize=1000"
+        val recursive = prefs.getBoolean(Prefs.GOOGLE_RECURSIVE, false)
 
-        GoogleDrivePages().list { pageToken ->
+        FolderWalk.collect(folderId, recursive) { folder ->
+            val baseUrl = listUrl(folder, recursive)
+            val folders = mutableListOf<String>()
+            val files = GoogleDrivePages().list({ folders += it }) { pageToken ->
             val url = if (pageToken != null) {
                 "$baseUrl&pageToken=${URLEncoder.encode(pageToken, "UTF-8")}"
             } else baseUrl
@@ -60,9 +58,11 @@ class GoogleDriveSource(private val context: Context) : ImageSource {
                 gson.fromJson(response.body?.stringLimited(MAX_RESPONSE_BYTES), JsonObject::class.java)
                     ?: throw java.io.IOException("Empty Google Drive listing")
             }
-        }.map { file ->
+            }
+            FolderWalk.Listing(files, folders)
+        }.distinctBy { it.id }.map { file ->
             ImageItem(
-                url = "https://www.googleapis.com/drive/v3/files/${file.id}?alt=media",
+                url = "https://www.googleapis.com/drive/v3/files/${file.id}?alt=media&supportsAllDrives=true",
                 name = file.name,
                 headers = mapOf("Authorization" to "Bearer $accessToken"),
                 stableId = "google:${file.id}",
@@ -116,6 +116,20 @@ class GoogleDriveSource(private val context: Context) : ImageSource {
     companion object {
         /** Drive query strings escape a backslash and a single quote with a backslash. */
         internal fun driveQueryLiteral(value: String) = value.replace("\\", "\\\\").replace("'", "\\'")
+
+        /**
+         * The listing request for one folder. The two AllDrives parameters make
+         * folders of shared drives listable (Drive API, search for files);
+         * [withFolders] adds the folders inside it for Include subfolders.
+         */
+        internal fun listUrl(folderId: String, withFolders: Boolean): String {
+            val kinds = if (withFolders) "(mimeType contains 'image/' or mimeType = '${GoogleDrivePages.FOLDER_MIME}')"
+                else "mimeType contains 'image/'"
+            val query = URLEncoder.encode("$kinds and '${driveQueryLiteral(folderId)}' in parents and trashed = false", "UTF-8")
+            return "https://www.googleapis.com/drive/v3/files" +
+                "?q=$query&fields=files(id,name,mimeType,modifiedTime),nextPageToken&pageSize=1000" +
+                "&supportsAllDrives=true&includeItemsFromAllDrives=true"
+        }
         private const val TAG = "GoogleDriveSource"
         private const val MAX_RESPONSE_BYTES = 4L * 1024 * 1024
         private const val MAX_TOKEN_RESPONSE_BYTES = 64L * 1024

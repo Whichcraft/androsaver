@@ -104,6 +104,21 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:text="@string/synology_otp_label"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/otpEdit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="number"
+            android:maxLength="12"
+            android:hint="@string/synology_otp_hint"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:text="@string/nas_folder_label"
             android:textSize="14sp" />
 
@@ -113,6 +128,13 @@
             android:layout_height="wrap_content"
             android:inputType="text"
             android:hint="@string/nas_folder_hint"
+            android:layout_marginBottom="8dp" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/recursiveSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/include_subfolders"
             android:layout_marginBottom="24dp" />
 
         <TextView

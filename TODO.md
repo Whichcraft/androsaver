@@ -13,8 +13,23 @@ Android builds and tests run in GitHub CI; these need the real device.
   failure; an empty source folder shows the example photos and the notice
   "No images found, showing example photos"; photos return on the next
   refresh.
-- [ ] Banner in the launcher; the five example photos on a new install.
-  (The new icon is confirmed on the TV.)
+- [ ] The five example photos on a new install. (The new icon is
+  confirmed on the TV.)
+- [ ] The launcher banner again: it is a bitmap now
+  (`drawable-xhdpi/ic_banner.png`), because the vector banner stayed empty
+  on an Nvidia Shield.
+- [ ] Immich on a real server: listing with and without an album, date and
+  place under Show Photo Details; if one is at hand, a server older than
+  3.2.0 (the album must still limit the result).
+- [ ] Dropbox with a real account: photos load without temporary links and
+  still load after several hours of running; Include subfolders.
+- [ ] Launcher icon on a device with Android 7.1 or older.
+- [ ] Include subfolders on Nextcloud and Synology (and on Google Drive,
+  with a shared-drive folder, once sign-in works): photos from nested
+  folders appear; Test Connection counts them.
+- [ ] Synology account with 2-step verification: code in setup, Test
+  Connection, Save; photos still load after a restart and on the next day
+  without a new code; "AndroSaver" appears among the trusted devices in DSM.
 - [ ] Real providers: account switching, source management, authorization
   recreation, self-hosted redirects, real certificate failures, connectivity
   restoration, cache clean-up.
@@ -89,28 +104,9 @@ Android builds and tests run in GitHub CI; these need the real device.
   cannot read photos the user already has. Not tested against Google; needs a
   real sign-in attempt, and if it fails a different sign-in flow. The sign-in
   screen now shows Google's own reason (for example `invalid_scope`).
-- [ ] **Google Drive: shared drives are not listed.** The file query does not
-  set `supportsAllDrives` / `includeItemsFromAllDrives`, which Google's
-  search guide requires for shared-drive content. Subfolders are not read
-  either.
-- [ ] **Immich: the search request uses fields deprecated since Immich
-  3.2.0** (`page`, `type`, `visibility`, `albumIds`, `withDeleted`, and the
-  response's `nextPage`). The replacement is the `filter` object with
-  `cursor` / `nextCursor`. Works today; a later major release may remove
-  them. Moving over needs a fallback for servers older than 3.2.0.
-- [ ] **Synology: an account with 2-step verification cannot sign in**
-  (no code field); the error says so.
-- [ ] **Dropbox: one temporary-link request per photo** (up to 2,000 per
-  refresh, 10 at a time). On a 429 the app stops but does not read
-  `Retry-After`. Subfolders are not read.
-- [ ] **Immich: no photo details.** Show Photo Details skips Immich photos,
-  because the previews carry no EXIF data. Immich returns capture date and
-  place with the listing; use that instead.
 - [ ] **Photo location data for stable builds** is fetched from `master`
   (`app/geodata/v1`), so the download works there only after the stable
   release that contains the feature. Files under `v1` must never change.
-
-- [ ] No launcher icon fallback below Android 8 (`mipmap-anydpi-v26` only).
 
 ## Waiting on others
 

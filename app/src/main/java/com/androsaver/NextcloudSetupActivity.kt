@@ -40,6 +40,7 @@ class NextcloudSetupActivity : AppCompatActivity() {
             binding.usernameEdit.setText(prefs.getString(Prefs.NEXTCLOUD_USERNAME, ""))
             binding.passwordEdit.setText(prefs.getString(Prefs.NEXTCLOUD_PASSWORD, ""))
             binding.folderEdit.setText(prefs.getString(Prefs.NEXTCLOUD_FOLDER, "/Photos"))
+            binding.recursiveSwitch.isChecked = prefs.getBoolean(Prefs.NEXTCLOUD_RECURSIVE, false)
             binding.httpsSwitch.isChecked = prefs.getBoolean(Prefs.NEXTCLOUD_USE_HTTPS, true)
             binding.allowInsecureSwitch.isChecked = prefs.getBoolean(Prefs.NEXTCLOUD_ALLOW_INSECURE, false)
         } catch (_: Throwable) {
@@ -68,6 +69,7 @@ class NextcloudSetupActivity : AppCompatActivity() {
             .putString(Prefs.NEXTCLOUD_USERNAME, binding.usernameEdit.text.toString().trim())
             .putString(Prefs.NEXTCLOUD_PASSWORD, binding.passwordEdit.text.toString())
             .putString(Prefs.NEXTCLOUD_FOLDER, binding.folderEdit.text.toString().trim().ifEmpty { "/Photos" })
+            .putBoolean(Prefs.NEXTCLOUD_RECURSIVE, binding.recursiveSwitch.isChecked)
             .putBoolean(Prefs.NEXTCLOUD_USE_HTTPS, binding.httpsSwitch.isChecked)
             .putBoolean(Prefs.NEXTCLOUD_ALLOW_INSECURE, binding.allowInsecureSwitch.isChecked)
             .apply {
@@ -94,7 +96,8 @@ class NextcloudSetupActivity : AppCompatActivity() {
             password = binding.passwordEdit.text.toString(),
             folder = binding.folderEdit.text.toString().trim().ifEmpty { "/Photos" },
             useHttps = binding.httpsSwitch.isChecked,
-            allowInsecure = binding.allowInsecureSwitch.isChecked
+            allowInsecure = binding.allowInsecureSwitch.isChecked,
+            recursive = binding.recursiveSwitch.isChecked
         )
 
         binding.testConnectionButton.isEnabled = false

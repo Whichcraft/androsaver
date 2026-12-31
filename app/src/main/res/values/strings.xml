@@ -68,6 +68,8 @@
     <string name="onedrive_client_id_required">Client ID is required</string>
     <string name="onedrive_folder_label">Folder Path (optional)</string>
     <string name="onedrive_folder_hint">e.g. /Photos — leave blank for root</string>
+    <string name="include_subfolders">Include subfolders</string>
+    <string name="dropbox_include_subfolders">Include subfolders</string>
     <string name="onedrive_include_subfolders">Include subfolders</string>
     <string name="onedrive_index_loading">Loading indexed photo count…</string>
     <string name="onedrive_index_unavailable">No photo index available for these settings yet.</string>
@@ -141,6 +143,9 @@
     <string name="nas_password_hint">Synology DSM password</string>
     <string name="nas_folder_label">Image Folder Path</string>
     <string name="nas_folder_hint">e.g. /photo/Holidays or /homes/user/Pictures</string>
+    <string name="synology_otp_label">2-step verification code (optional)</string>
+    <string name="synology_otp_hint">Only for accounts with 2-step verification; needed once</string>
+    <string name="synology_device_registered">2-step verification code accepted; DSM now remembers this device.</string>
     <string name="synology_folder_required">Enter the image folder path. It starts with a shared folder name, e.g. /photo/Holidays.</string>
 
     <!-- Connection test -->

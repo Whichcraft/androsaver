@@ -146,7 +146,8 @@ mode-level behavior and upstream deltas are documented in
 | `source/GoogleDrivePages.kt` | Bounded paging for Google Drive, with validation of every authenticated page. |
 | `source/LocalPhotoQuery.kt` | MediaStore query for device photos. |
 | `source/SourceFailure.kt`, `source/SourceIdentity.kt`, `source/SourceScope.kt` | Typed failure metadata; identity tokens stored beside credentials; the non-secret scope a cache entry belongs to. |
-| `source/TemporaryLinks.kt`, `source/TransportPolicy.kt` | Temporary download links with retry information; no fallback from a failed secure connection to a weaker one. |
+| `source/FolderWalk.kt` | Bounded level-by-level folder walk behind Include subfolders for Google Drive, Nextcloud and Synology: at most 2,000 photos, 200 folders and 40 seconds, after which it returns the photos found so far (a refresh is cancelled after 60 seconds and would deliver nothing). Only the configured folder is always read to its end. A subfolder answered with HTTP 404 or `FolderWalk.Unreadable` is left out; other failures fail the listing. |
+| `source/TransportPolicy.kt` | No fallback from a failed secure connection to a weaker one. |
 
 ### Authorization and updates
 
@@ -167,8 +168,8 @@ mode-level behavior and upstream deltas are documented in
 | `res/layout/dream_layout.xml` | Two image slots, visualizer container, status, clock, weather, and dev diagnostics overlay. |
 | `res/layout/activity_*` | Settings/auth/provider setup screens. |
 | `res/values/themes.xml` | The two app themes (settings and fullscreen) and their colours. |
-| `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `res/mipmap-anydpi-v26/ic_launcher*.xml` | Adaptive launcher icon with the "spiral bloom" mark; Android 8 and later only. |
-| `res/drawable/ic_banner.xml` | Android TV banner, 320×180. |
+| `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `res/mipmap-anydpi-v26/ic_launcher*.xml`, `res/mipmap-*dpi/ic_launcher*.png` | Adaptive launcher icon, with PNG fallbacks for Android 7.1 and older (written by `store/generate_assets.py`) with the "spiral bloom" mark; Android 8 and later only. |
+| `res/drawable-xhdpi/ic_banner.png` | Android TV banner, 320×180 pixels (bitmap; same picture as `store/tv_banner_320x180.png`). |
 | `assets/default_images/` | The five bundled example photos and a `README.md` on format and rights. |
 | `res/xml/dream_info.xml` | Registers SettingsActivity as the Dream Service settings entry point. |
 | `res/xml/file_paths.xml` | FileProvider cache path for update installation. |
@@ -200,7 +201,7 @@ mode-level behavior and upstream deltas are documented in
 | `SessionJournalTest.kt`, `ProcessExitDiagnosticsTest.kt`, `ScreensaverPostmortemTest.kt`, `ScreensaverSessionTest.kt`, `CleanupActionsTest.kt` | Interruption detection, recorded state, normal stops, exit-reason names, saved reports and cleanup. |
 | `ImageCacheTest.kt`, `ImageCachePolicyTest.kt`, `CachePlanTest.kt`, `StaticImageFilesTest.kt`, `SlideshowPlaybackTest.kt` | Cache integrity and capacity, static-image files and slideshow order. |
 | `SourceSnapshotsTest.kt`, `SourceRefreshCoordinatorTest.kt`, `SourceFailureTest.kt`, `SourceScopeTest.kt`, `SourceSetupValidationTest.kt`, `ProgressiveSourcesTest.kt`, `RecoveryPoliciesTest.kt` | Source state, failures, scopes, setup validation and retry policies. |
-| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt`, `SynologySourceTest.kt`, `IssueReportTest.kt`, `DropboxSourceTest.kt`, `WeatherFetcherTest.kt`, `PhotoShareTest.kt`, `BundledPhotosTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
+| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `FolderWalkTest.kt`, `LocalPhotoQueryTest.kt`, `DisplayableImagesTest.kt`, `SynologySourceTest.kt`, `IssueReportTest.kt`, `DropboxSourceTest.kt`, `WeatherFetcherTest.kt`, `PhotoShareTest.kt`, `BundledPhotosTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
 | `TransportPolicyTest.kt`, `SameOriginRedirectInterceptorTest.kt`, `AuthenticatedRedirectTest.kt`, `HttpCallExtensionsTest.kt` | Transport downgrade rules, same-origin redirects and bounded HTTP bodies. |
 | `DeviceAuthorizationTest.kt`, `DeviceAuthResponsesTest.kt`, `AccountTransactionsTest.kt`, `CredentialMigrationTest.kt`, `OneDrivePhotoAuthenticatorTest.kt` | Device-code sessions, response validation, account replacement, credential migration and the token refresh for OneDrive photo requests. |
 | `UpdatePolicyTest.kt`, `UpdateDownloadFilesTest.kt`, `UpdateRetentionPolicyTest.kt`, `StartupErrorFragmentTest.kt` | Update checks, staging and retention; the Settings startup-error screen. |
@@ -468,9 +469,9 @@ for the children listing was removed with the move to the delta index.
 owns enumeration deadlines and progressive refresh; `SourceSnapshots` keeps the
 last successful result per provider. Temporary failures retain those images,
 explicit empty results clear them, and removed providers are pruned. Partial
-Dropbox results replace refreshed URLs while retaining missing previous items;
+results replace refreshed URLs while retaining missing previous items;
 the prefetch worker retries transient failures within its existing attempt limit.
-HTTP 429 stops queued temporary-link requests rather than continuing the burst.
+A Dropbox listing that is throttled (HTTP 429) waits for a short `Retry-After` and is otherwise retried at the next refresh.
 
 OAuth publication and disconnect/configuration changes share `AccountTransactions`.
 In-memory generation tickets and configuration comparisons reject stale responses;

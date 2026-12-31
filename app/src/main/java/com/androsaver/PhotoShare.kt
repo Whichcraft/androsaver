@@ -25,7 +25,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-internal data class PhotoMetadata(val date: Date?, val coordinates: DoubleArray?)
+/** [place] is set when the source itself named the place; [coordinates] need the offline lookup. */
+internal data class PhotoMetadata(val date: Date?, val coordinates: DoubleArray?, val place: String? = null)
 
 internal object PhotoShare {
     // Only sharing links (1drv.ms) open in the OneDrive app; this needs Files.ReadWrite.
@@ -117,6 +118,7 @@ internal object PhotoShare {
      * header range instead of downloading the complete image again.
      */
     suspend fun photoMetadata(context: Context, item: ImageItem): PhotoMetadata = withContext(Dispatchers.IO) {
+        if (hasSourceDetails(item)) return@withContext PhotoMetadata(sourceDate(item.takenAt), null, item.place)
         if (!carriesExif(item)) return@withContext PhotoMetadata(null, null)
         val uri = Uri.parse(item.url)
         val exif = when (uri.scheme?.lowercase()) {
@@ -180,6 +182,20 @@ internal object PhotoShare {
             }
             output.toByteArray()
         }
+    }
+
+    /** The source delivered date or place with its listing, so the picture is not read for them. */
+    fun hasSourceDetails(item: ImageItem): Boolean = item.takenAt != null || item.place != null
+
+    /** Whether Show Photo Details can show anything for this photo at all. */
+    fun mayHaveDetails(item: ImageItem): Boolean = hasSourceDetails(item) || carriesExif(item)
+
+    /** A source's zone-less local time, read like an EXIF date: as wall-clock time. */
+    internal fun sourceDate(takenAt: String?): Date? {
+        val value = takenAt ?: return null
+        val input = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { isLenient = false }
+        val position = java.text.ParsePosition(0)
+        return input.parse(value, position)?.takeIf { position.index == value.length }
     }
 
     private fun readDate(exif: ExifInterface): Date? {

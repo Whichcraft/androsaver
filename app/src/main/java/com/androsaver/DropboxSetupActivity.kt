@@ -59,6 +59,13 @@ class DropboxSetupActivity : AppCompatActivity() {
             binding.appKeyEdit.setText(prefs.getString(Prefs.DROPBOX_APP_KEY, ""))
             binding.appSecretEdit.setText(prefs.getString(Prefs.DROPBOX_APP_SECRET, ""))
             binding.folderEdit.setText(prefs.getString(Prefs.DROPBOX_FOLDER, ""))
+            binding.recursiveSwitch.isChecked = prefs.getBoolean(Prefs.DROPBOX_RECURSIVE, false)
+            // Set after the saved value, so loading it does not count as a change.
+            binding.recursiveSwitch.setOnCheckedChangeListener { _, checked ->
+                try { prefs.edit().putBoolean(Prefs.DROPBOX_RECURSIVE, checked).apply() } catch (_: Throwable) {
+                    // Secure preferences report their own failure state.
+                }
+            }
             settingsLoaded = true
         } catch (_: Throwable) {
             Toast.makeText(this, R.string.credential_storage_failed, Toast.LENGTH_LONG).show()

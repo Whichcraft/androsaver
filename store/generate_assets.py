@@ -2,7 +2,7 @@
 """Generate Play Store assets for AndroSaver."""
 
 from PIL import Image, ImageDraw, ImageFont
-import colorsys, math, os
+import colorsys, math, os, shutil
 
 OUT = os.path.dirname(__file__)
 
@@ -110,6 +110,25 @@ def make_icon():
     finish(img, "icon_512.png")
 
 
+# ── Launcher icons for Android 7.1 and older ─────────────────────────────────
+def make_legacy_launcher_icons():
+    """PNG fallbacks for devices without adaptive icons (below API 26), from icon_512.png."""
+    res = os.path.join(OUT, "..", "app", "src", "main", "res")
+    src = Image.open(os.path.join(OUT, "icon_512.png")).convert("RGBA")
+    for density, size in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+        folder = os.path.join(res, f"mipmap-{density}")
+        os.makedirs(folder, exist_ok=True)
+        src.resize((size, size), Image.LANCZOS).convert("RGB").save(
+            os.path.join(folder, "ic_launcher.png"), optimize=True)
+        big = src.resize((size * 4, size * 4), Image.LANCZOS)
+        mask = Image.new("L", big.size, 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
+        big.putalpha(mask)
+        big.resize((size, size), Image.LANCZOS).save(
+            os.path.join(folder, "ic_launcher_round.png"), optimize=True)
+    print("mipmap-*/ic_launcher.png, ic_launcher_round.png")
+
+
 # ── TV Banner 320×180 ────────────────────────────────────────────────────────
 def make_tv_banner():
     W, H = 320, 180
@@ -118,6 +137,12 @@ def make_tv_banner():
     draw.text((132 * SS, 90 * SS), "AndroSaver",
               font=font(FONT_BOLD, 31 * SS, 600), fill=WORDMARK, anchor="lm")
     finish(img, "tv_banner_320x180.png")
+    # The app ships the same picture: launchers expect a bitmap banner, and a
+    # vector one stayed empty on at least one TV box.
+    banner = os.path.join(OUT, "..", "app", "src", "main", "res", "drawable-xhdpi")
+    os.makedirs(banner, exist_ok=True)
+    shutil.copyfile(os.path.join(OUT, "tv_banner_320x180.png"), os.path.join(banner, "ic_banner.png"))
+    print("drawable-xhdpi/ic_banner.png")
 
 
 # ── Feature Graphic 1024×500 ─────────────────────────────────────────────────
@@ -372,6 +397,7 @@ def make_tablet_screenshot_screensaver():
 
 if __name__ == "__main__":
     make_icon()
+    make_legacy_launcher_icons()
     make_tv_banner()
     make_feature_graphic()
     make_screenshot()

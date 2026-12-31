@@ -41,11 +41,8 @@ class ImmichSource(private val context: Context) : ImageSource {
         val base = "${if (https) "https" else "http"}://$host:$port".toHttpUrlOrNull()
             ?.takeIf { it.encodedPath == "/" && it.query == null }?.toString()?.removeSuffix("/")
             ?: throw java.io.IOException("Invalid Immich host or port")
-        val response = ImmichApi(HttpClients.forHost(context, host, insecure), base, key)
-            .search(ImmichPages.probePayload(config.albumId))
-        val items = response.getAsJsonObject("assets")?.getAsJsonArray("items")
-            ?: throw com.google.gson.JsonParseException("Missing Immich metadata-search assets")
-        items.size() > 0
+        val api = ImmichApi(HttpClients.forHost(context, host, insecure), base, key)
+        ImmichPages.hasImage(config.albumId) { api.search(it) }
     }
 
     override suspend fun getImageUrls(): List<ImageItem> =
@@ -74,7 +71,8 @@ class ImmichSource(private val context: Context) : ImageSource {
                     .addPathSegment("thumbnail").addQueryParameter("size", "preview").build()
                 ImageItem(url.toString(), asset.name, headers = mapOf("x-api-key" to apiKey),
                     stableId = "immich:${asset.id}", contentVersion = asset.version,
-                    insecureEndpoint = if (allowInsecure) baseUrl else null, credentialEndpoint = baseUrl)
+                    insecureEndpoint = if (allowInsecure) baseUrl else null, credentialEndpoint = baseUrl,
+                    takenAt = asset.takenAt, place = asset.place)
             }
         }
 

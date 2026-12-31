@@ -4,6 +4,20 @@
 
 ### Fixed
 
+- 2026-12-31: The Android TV banner is a 320×180 bitmap
+  (`drawable-xhdpi/ic_banner.png`) and no longer a vector drawable. On an
+  Nvidia Shield the app had no picture in the launcher (reported on pull
+  request #10); the vector banner is the likely cause, not confirmed.
+- 2026-12-31: Immich: Show Photo Details now shows date and place for
+  Immich photos. Both come from the server's photo list (`exifInfo`), as
+  the previews carry no EXIF data; the offline cache keeps them. A photo
+  without an EXIF date shows no date.
+- 2026-12-31: Dropbox: a throttled listing request (HTTP 429) waits for
+  `Retry-After` when it is at most 20 seconds and is repeated, instead of
+  failing the refresh at once.
+- 2026-12-31: Launcher icon on Android 7.1 and older: there were only
+  adaptive icons, which those versions cannot use. PNG icons in five
+  densities, square and round, are added.
 - 2026-12-31: Device Photos stayed off without a word when the permission
   to read photos was denied. A denial is now explained, and once Android
   no longer asks, a dialog says where to allow it and opens the app's
@@ -171,6 +185,25 @@
 
 ### Added
 
+- 2026-12-31: Synology accounts with 2-step verification can sign in.
+  Setup has a field for the code; it is sent once, DSM remembers the device
+  as "AndroSaver" and returns a device token that replaces the code from
+  then on (`SYNO.API.Auth` version 6). The code is not stored, the token is
+  stored encrypted. The sign-in errors for a missing, refused or enforced
+  code each say what to do. Not tested against a NAS.
+- 2026-12-31: **Include subfolders** for Google Drive, Nextcloud and
+  Synology, off by default: the folders below the configured one are read
+  level by level, at most 200 folders and 2,000 photos. Test Connection on
+  Nextcloud and Synology counts with the switch as set. The walk ends after
+  40 seconds with the photos found so far, because a refresh that runs for a
+  minute is discarded as a whole. A subfolder that is gone (HTTP 404) or that
+  File Station refuses (errors 407, 408) is left out; any other failure fails
+  the refresh, so the last complete list stays. On Synology the recycle bin
+  (`#recycle`) and the thumbnail folders (`@eaDir`) are not entered.
+- 2026-12-31: Google Drive: a folder on a shared drive can be used; the
+  listing and the downloads set the shared-drive parameters.
+- 2026-12-31: Dropbox setup has an **Include subfolders** switch, off by
+  default.
 - 2026-12-31: Settings, Advanced: **Report a problem on GitHub** shows a QR
   code for a pre-filled issue form (app version, device model, Android
   version, start of the saved report; address limited to 1200 characters so
@@ -276,6 +309,15 @@
 
 ### Changed
 
+- 2026-12-31: Immich search uses the form introduced with Immich 3.2: a
+  `filter` object and paging by cursor, in place of the fields deprecated
+  there. A server before 3.2 is recognised (HTTP 400, or an answer
+  without `nextCursor`) and asked in the former form. Not tested against
+  a server.
+- 2026-12-31: Dropbox photos are downloaded from the content endpoint with
+  the account's token. The former request for a temporary link per photo
+  (up to 2,000 per refresh) is gone, and with it `TemporaryLinks`. The
+  file revision comes from the listing.
 - 2026-12-31: Synology sign-in asks DSM (`SYNO.API.Info`) for the path and
   versions of `SYNO.API.Auth` and uses `entry.cgi` version 6 on current DSM,
   as the DSM Login Web API guide describes. An older DSM gets its highest

@@ -65,6 +65,28 @@ class CacheIsolationIntegrationTest {
         assertEquals("revision-two", item.contentVersion)
     }
 
+    @Test fun nextcloudReportsOnlyTheFoldersInsideTheListedFolder() {
+        fun entry(href: String, folder: Boolean) = "<d:response><d:href>$href</d:href><d:propstat><d:prop>" +
+            (if (folder) "<d:resourcetype><d:collection/></d:resourcetype>" else "<d:getcontenttype>image/jpeg</d:getcontenttype><d:resourcetype/>") +
+            "</d:prop></d:propstat></d:response>"
+        val xml = """<d:multistatus xmlns:d="DAV:">""" +
+            entry("/remote.php/dav/files/alice/My%20Photos%20%282024%29/", true) +
+            entry("/remote.php/dav/files/alice/My%20Photos%20%282024%29/Trip/", true) +
+            entry("/remote.php/dav/files/alice/My%20Photos%20%282024%29/a.jpg", false) +
+            entry("/remote.php/dav/files/alice/Other/", true) +
+            entry("https://elsewhere.invalid/remote.php/dav/files/alice/My%20Photos%20%282024%29/Far/", true) +
+            "</d:multistatus>"
+        val base = okhttp3.HttpUrl.Builder().scheme("https").host("example.invalid").build()
+        val listed = base.newBuilder().addPathSegments("remote.php/dav/files/alice").addPathSegment("My Photos (2024)").build()
+        val source = com.androsaver.source.NextcloudSource(context)
+        val listing = source.parseListing(xml, base, "nonfunctional-placeholder", null, listed)
+        assertEquals(listOf("a.jpg"), listing.items.map { it.name })
+        assertEquals(listOf(listOf("remote.php", "dav", "files", "alice", "My Photos (2024)", "Trip")),
+            listing.folders.map { folder -> folder.pathSegments.filter { it.isNotEmpty() } })
+        // The former entry point still returns photos only.
+        assertEquals(listOf("a.jpg"), source.parseResponse(xml, base, "nonfunctional-placeholder").map { it.name })
+    }
+
     @Test fun nextcloudSkipsEntriesOutsideTheConfiguredOriginAndStillFinishes() {
         val xml = """<d:multistatus xmlns:d="DAV:"><d:response><d:href>https://elsewhere.invalid/stolen.jpg</d:href><d:propstat><d:prop><d:getcontenttype>image/jpeg</d:getcontenttype></d:prop></d:propstat></d:response><d:response><d:href>/kept.jpg</d:href><d:propstat><d:prop><d:getcontenttype>image/jpeg</d:getcontenttype></d:prop></d:propstat></d:response></d:multistatus>"""
         val base = okhttp3.HttpUrl.Builder().scheme("https").host("example.invalid").build()

@@ -51,6 +51,7 @@ object Prefs {
     const val DROPBOX_ACCESS_TOKEN  = "dropbox_access_token"
     const val DROPBOX_REFRESH_TOKEN = "dropbox_refresh_token"
     const val DROPBOX_FOLDER        = "dropbox_folder"
+    const val DROPBOX_RECURSIVE     = "dropbox_recursive"
 
     // Immich
     const val ENABLE_IMMICH    = "source_immich"
@@ -78,6 +79,10 @@ object Prefs {
     const val SYNOLOGY_USERNAME = "synology_username"
     const val SYNOLOGY_PASSWORD = "synology_password"
     const val SYNOLOGY_FOLDER = "synology_folder"
+    const val SYNOLOGY_DEVICE_ID = "synology_device_id"
+    const val SYNOLOGY_RECURSIVE = "synology_recursive"
+    const val NEXTCLOUD_RECURSIVE = "nextcloud_recursive"
+    const val GOOGLE_RECURSIVE = "google_recursive"
     const val SYNOLOGY_USE_HTTPS = "synology_use_https"
     const val SYNOLOGY_ALLOW_INSECURE = "synology_allow_insecure"
 

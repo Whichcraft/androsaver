@@ -31,7 +31,15 @@ data class ImageItem(
     /** Graph createLink URL for a link the provider's app opens; null if unsupported. */
     val openUrl: String? = null,
     /** Graph item metadata URL that returns a fresh preauthenticated download URL; null if unsupported. */
-    val downloadUrlEndpoint: String? = null
+    val downloadUrlEndpoint: String? = null,
+    /**
+     * Capture date and time as the source itself reports them, local to the
+     * place of capture and without a zone (`yyyy-MM-ddTHH:mm:ss`). For sources
+     * whose pictures carry no EXIF data (Immich previews).
+     */
+    val takenAt: String? = null,
+    /** Place of capture as the source itself reports it, e.g. "Zermatt, Switzerland". */
+    val place: String? = null
 )
 
 interface ImageSource {

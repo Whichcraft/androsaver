@@ -95,7 +95,7 @@ Supporting files in the same package:
 | `DisplayableImages.kt` | Which listed files Android can decode, by MIME type or file name |
 | `OneDriveIndex.kt` | SQLite index of OneDrive folders and photos, filled by delta pages |
 | `GoogleDrivePages.kt`, `ImmichPages.kt`, `ImmichApi.kt`, `LocalPhotoQuery.kt` | Bounded paging for Google Drive and Immich, the Immich search request, the MediaStore query |
-| `TemporaryLinks.kt`, `TransportPolicy.kt` | Temporary download links with retry information; no fallback from a failed secure connection to a weaker one |
+| `TransportPolicy.kt` | No fallback from a failed secure connection to a weaker one |
 | `SourceFailure.kt`, `SourceIdentity.kt`, `SourceScope.kt` | Typed failures; account identity stored beside credentials; the scope a cached photo belongs to |
 
 See `docs/image-sources.md` for detailed auth patterns.
@@ -192,7 +192,7 @@ See `docs/visualizer-modes.md` for audio reactivity details.
 | `res/xml/dream_info.xml` | DreamService metadata (icon, label, settings activity) |
 | `res/xml/file_paths.xml` | FileProvider paths for APK install |
 | `res/drawable/ic_launcher_foreground.xml`, `ic_launcher_background.xml` | Adaptive launcher icon: the "spiral bloom" mark (three arms of eight dots around a pale core) on a dark blue radial ground; combined in `res/mipmap-anydpi-v26/` |
-| `res/drawable/ic_banner.xml` | Android TV banner, 320×180: the mark and the "AndroSaver" wordmark as outlines |
+| `res/drawable-xhdpi/ic_banner.png` | Android TV banner, 320×180 pixels: the mark and the "AndroSaver" wordmark. A bitmap, because a vector banner stayed empty in the launcher of an Nvidia Shield; written by `store/generate_assets.py` |
 | `assets/default_images/` | Five bundled example photos (2560×1440 JPEG), shown until an image source is set up, and as a last resort when the sources list no photos and the offline cache is empty |
 | `store/generate_assets.py` | Draws the store icon, TV banner and feature graphic with the same mark (Pillow; Ubuntu font for the wordmark) |
 
