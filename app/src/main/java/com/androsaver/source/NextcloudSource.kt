@@ -19,7 +19,6 @@ class NextcloudSource(private val context: Context) : ImageSource {
 
     override val name = "Nextcloud"
 
-    private val imageExtensions = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif")
     internal data class ConnectionConfig(
         val host: String,
         val port: String,
@@ -149,10 +148,9 @@ class NextcloudSource(private val context: Context) : ImageSource {
                             val resolved = baseUrl.resolve(href)?.takeIf { sameOrigin(baseUrl, it) }
                             if (resolved != null) {
                             val name = resolved.pathSegments.lastOrNull().orEmpty()
-                            val ext  = name.substringAfterLast('.', "").lowercase()
                             val isImage = if (contentType?.startsWith("image/") == true) {
                                 DisplayableImages.isDisplayable(contentType, name)
-                            } else ext in imageExtensions
+                            } else DisplayableImages.isDisplayable(null, name)
                             if (isImage && name.isNotEmpty() && items.size < 2000) {
                                 items.add(ImageItem(url = resolved.toString(), name = name,
                                     headers = mapOf("Authorization" to credential),

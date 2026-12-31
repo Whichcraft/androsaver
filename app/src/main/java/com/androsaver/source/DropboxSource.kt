@@ -23,7 +23,6 @@ class DropboxSource(private val context: Context) : ImageSource {
     private val gson = Gson()
     private val authManager = DropboxAuthManager(context)
 
-    private val imageExtensions = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif")
     private val maxFetch = 2000
 
     override fun isConfigured(): Boolean = authManager.isAuthorized()
@@ -115,8 +114,7 @@ class DropboxSource(private val context: Context) : ImageSource {
             val entry = el.asJsonObject
             if (entry.get(".tag")?.asString == "file") {
                 val name = entry.get("name")?.asString ?: return@forEach
-                val ext = name.substringAfterLast('.', "").lowercase()
-                if (ext in imageExtensions) {
+                if (DisplayableImages.isDisplayable(null, name)) {
                     val path = entry.get("path_lower")?.asString ?: return@forEach
                     entries.add(path to name)
                 }

@@ -35,7 +35,8 @@ class OneDriveAuthManager(private val context: Context) {
                     .post(body).build()
             ).awaitResponse().use { response ->
                 // Error answers carry the reason in the body; keep it for the sign-in screen.
-                val parsed = runCatching { gson.fromJson(response.body?.stringLimited(64 * 1024L), JsonObject::class.java) }.getOrNull()
+                val parsed = try { gson.fromJson(response.body?.stringLimited(64 * 1024L), JsonObject::class.java) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
                 DeviceAuthResponses.rejection(parsed)?.let { throw it }
                 if (!response.isSuccessful) return@withContext null
                 parsed ?: return@withContext null
@@ -92,7 +93,11 @@ class OneDriveAuthManager(private val context: Context) {
             }
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            AuthResult.Error("Authorization request failed")
+            // A dropped connection during the wait must not end the sign-in;
+            // the next poll retries until the code expires.
+            // The same holds for an unreadable answer, such as a gateway error page.
+            if (e is java.io.IOException || e is com.google.gson.JsonParseException) AuthResult.Pending
+            else AuthResult.Error("Authorization request failed")
         }
     }
 

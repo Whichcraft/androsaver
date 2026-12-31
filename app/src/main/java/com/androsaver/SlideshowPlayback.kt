@@ -43,8 +43,14 @@ internal class SlideshowPlayback {
         return true
     }
 
+    /** Fresh source items replaced a fallback: a later total failure may fall back again. */
+    fun freshListing() { fallbackAttempted = false }
     fun fallbackFinished(used: Boolean) {
         fallbackInFlight = false
-        if (used) fallbackAttempted = true
+        if (used) {
+            fallbackAttempted = true
+            // The fallback list is new: failures of the replaced list do not count against it.
+            failures = 0
+        }
     }
 }

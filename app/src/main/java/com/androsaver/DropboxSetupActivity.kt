@@ -13,6 +13,9 @@ class DropboxSetupActivity : AppCompatActivity() {
     private lateinit var binding: ActivityDropboxSetupBinding
     private val authManager by lazy { DropboxAuthManager(this) }
 
+    /** False when the saved values could not be read; nothing is written back then. */
+    private var settingsLoaded = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityDropboxSetupBinding.inflate(layoutInflater)
@@ -29,12 +32,28 @@ class DropboxSetupActivity : AppCompatActivity() {
         updateAuthStatus()
     }
 
+    /** A changed folder is kept without a new authorization. */
+    override fun onPause() {
+        if (!settingsLoaded) { super.onPause(); return }
+        try {
+            val prefs = com.androsaver.Prefs.get(this)
+            val folder = binding.folderEdit.text.toString().trim()
+            if ((prefs.getString(Prefs.DROPBOX_FOLDER, "") ?: "") != folder) {
+                prefs.edit().putString(Prefs.DROPBOX_FOLDER, folder).apply()
+            }
+        } catch (_: Throwable) {
+            // Secure preferences report their own failure state.
+        }
+        super.onPause()
+    }
+
     private fun loadSavedSettings() {
         try {
             val prefs = com.androsaver.Prefs.get(this)
             binding.appKeyEdit.setText(prefs.getString(Prefs.DROPBOX_APP_KEY, ""))
             binding.appSecretEdit.setText(prefs.getString(Prefs.DROPBOX_APP_SECRET, ""))
             binding.folderEdit.setText(prefs.getString(Prefs.DROPBOX_FOLDER, ""))
+            settingsLoaded = true
         } catch (_: Throwable) {
             Toast.makeText(this, R.string.credential_storage_failed, Toast.LENGTH_LONG).show()
             binding.authorizeButton.isEnabled = false

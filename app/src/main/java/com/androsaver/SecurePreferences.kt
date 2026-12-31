@@ -12,6 +12,7 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
     companion object {
         private const val TAG = "SecurePreferences"
         private const val SECURE_PREFS_FILE = "secure_prefs"
+        private const val REOPEN_INTERVAL_MS = 15_000L
 
         private val SENSITIVE_KEYS = setOf(
             Prefs.GOOGLE_CLIENT_ID,
@@ -50,15 +51,22 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
     }
 
     private val plainPrefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
-    private var encryptedPrefs: SharedPreferences? = null
+    @Volatile private var encryptedPrefs: SharedPreferences? = null
+    private val appContext = context
+    private var lastOpenAttempt = 0L
 
-    init {
+    init { openEncrypted() }
+
+    @Synchronized
+    private fun openEncrypted() {
+        if (encryptedPrefs != null) return
+        lastOpenAttempt = android.os.SystemClock.elapsedRealtime()
         try {
-            val masterKey = MasterKey.Builder(context)
+            val masterKey = MasterKey.Builder(appContext)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                 .build()
             encryptedPrefs = EncryptedSharedPreferences.create(
-                context,
+                appContext,
                 SECURE_PREFS_FILE,
                 masterKey,
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
@@ -73,6 +81,18 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
             encryptedPrefs = null
             Log.e(TAG, "Failed to initialize EncryptedSharedPreferences", e)
         }
+    }
+
+    /**
+     * The encrypted store, opened again if an earlier attempt failed. The
+     * keystore can be unavailable for a moment, for example right after boot;
+     * without a retry this process-wide instance would stay broken until the
+     * process ends.
+     */
+    private fun encrypted(): SharedPreferences? {
+        encryptedPrefs?.let { return it }
+        if (android.os.SystemClock.elapsedRealtime() - lastOpenAttempt >= REOPEN_INTERVAL_MS) openEncrypted()
+        return encryptedPrefs
     }
 
     private fun migrateIfNeeded() {
@@ -101,7 +121,7 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
     }
 
     private fun ensureMigrationBeforeCredentialEdit() {
-        val enc = encryptedPrefs ?: throw IllegalStateException("Encrypted credential storage unavailable")
+        val enc = encrypted() ?: throw IllegalStateException("Encrypted credential storage unavailable")
         // If initial migration failed, copy *all* legacy accounts before a new
         // credential transaction can record the global migration marker.
         if (!enc.getBoolean(CredentialMigration.MARKER, false)) migrateIfNeeded()
@@ -109,7 +129,7 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
 
     private fun getPrefs(key: String): SharedPreferences {
         return if (key in SENSITIVE_KEYS) {
-            encryptedPrefs ?: throw IllegalStateException("Encrypted credential storage unavailable")
+            encrypted() ?: throw IllegalStateException("Encrypted credential storage unavailable")
         } else {
             plainPrefs
         }
@@ -118,7 +138,7 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
     override fun getAll(): Map<String, *> {
         return try {
             val allPlain = plainPrefs.all.filterKeys { it !in SENSITIVE_KEYS }.toMutableMap()
-            val enc = encryptedPrefs
+            val enc = encrypted()
             if (enc != null) {
                 allPlain.putAll(enc.all)
             }
@@ -196,7 +216,7 @@ class SecurePreferences private constructor(context: Context) : SharedPreference
 
     override fun edit(): SharedPreferences.Editor {
         val plainEditor = plainPrefs.edit()
-        val encryptedEditor = try { encryptedPrefs?.edit() } catch (e: Throwable) {
+        val encryptedEditor = try { encrypted()?.edit() } catch (e: Throwable) {
             Log.e(TAG, "Failed to open encrypted prefs editor", e)
             throw IllegalStateException("Encrypted credential storage unavailable", e)
         }

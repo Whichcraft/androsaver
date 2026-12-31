@@ -67,7 +67,7 @@ class WeatherFetcher(context: Context) {
                 .build()
             client.newCall(Request.Builder().url(url).build()).awaitResponse().use { resp ->
                 if (!resp.isSuccessful) { if (BuildConfig.DEBUG_LOGGING) Log.w(TAG, "Weather API error ${resp.code}"); return null }
-                val body = resp.body?.string() ?: return null
+                val body = resp.body?.stringLimited(256 * 1024L) ?: return null
                 val data = parseJson(body)
                 if (data != null) saveCached(city, body)
                 data

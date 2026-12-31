@@ -124,7 +124,13 @@ class ImageCache internal constructor(
             else -> return@withContext
         }
         mutex.withLock {
-            val state = readSourceState().toMutableMap()
+            // A state file cut short by a power loss is replaced by this listing;
+            // failing here would fail every source for good.
+            val saved: Map<String, List<String>> = try { readSourceState() } catch (error: IOException) {
+                logFailure("Saved source state unreadable; rebuilding")
+                emptyMap()
+            }
+            val state = saved.toMutableMap()
             state[scope] = keys
             // Preserve authority even when no image has committed yet: a writer may still be in flight.
             // Keep current configurations (including disabled sources) and compact historical authority to stored keys.
@@ -139,7 +145,11 @@ class ImageCache internal constructor(
             }
             val target = File(dir, SOURCE_STATE)
             val temporary = File(dir, "$SOURCE_STATE.tmp")
-            temporary.writeText(gson.toJson(state))
+            java.io.FileOutputStream(temporary).use { stream ->
+                stream.write(gson.toJson(state).toByteArray(Charsets.UTF_8))
+                // Synced before the rename, so a power loss cannot leave an empty state file.
+                stream.fd.sync()
+            }
             if (!temporary.renameTo(target)) { temporary.delete(); throw IOException("Could not save source state") }
             sourceStateGeneration++
             cachedSourceGeneration = sourceStateGeneration
@@ -395,7 +405,11 @@ class ImageCache internal constructor(
         synchronized(this) {
             val manifest = File(dir, MANIFEST)
             val temporary = File(dir, "$MANIFEST.tmp")
-            temporary.writeText(gson.toJson(entries))
+            java.io.FileOutputStream(temporary).use { stream ->
+                stream.write(gson.toJson(entries).toByteArray(Charsets.UTF_8))
+                // Synced before the rename: a manifest emptied by a power loss would discard the whole cache.
+                stream.fd.sync()
+            }
             if (!temporary.renameTo(manifest)) {
                 temporary.delete()
                 throw java.io.IOException("Could not commit image cache manifest")

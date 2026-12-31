@@ -9,8 +9,11 @@ on:
 permissions:
   contents: read
 
+# One group per branch: GitHub keeps only the newest waiting run of a group,
+# so in a shared group a later dev push would cancel a waiting master release.
+# The channels publish to separate releases and tags.
 concurrency:
-  group: androsaver-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'release' }}
+  group: androsaver-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref_name }}
   cancel-in-progress: false
 
 jobs:

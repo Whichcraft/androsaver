@@ -4,6 +4,68 @@
 
 ### Fixed
 
+- 2026-12-31: When every listed photo failed to load and nothing was cached,
+  the screen stayed empty. The example photos are now shown, and after the
+  next source refresh the listed photos get a new chance (the same applies
+  after a fallback to the offline cache, which previously could end in an
+  empty screen after the refresh).
+- 2026-12-31: HEIC/HEIF photos are listed only on Android 9 and later, AVIF
+  only on Android 12 and later; older devices cannot decode them and failed
+  on each one. Dropbox, Nextcloud and Synology now use the same format rule
+  as the other sources.
+- 2026-12-31: Google and OneDrive sign-in no longer aborts when the network
+  drops for a moment while waiting for the code to be entered.
+- 2026-12-31: Dropbox sign-in shows Dropbox's reason for a refused code (for
+  example an expired code) instead of "HTTP 400".
+- 2026-12-31: A Google Drive Folder ID containing a quote character no longer
+  breaks the listing request.
+- 2026-12-31: In-app update: when Android reports no signing information for
+  the downloaded APK file (reported for some Android 9 and later systems),
+  the signer check falls back to the older signature query on both the
+  download and the installed app instead of refusing the update.
+- 2026-12-31: The weather widget no longer shows "-0°C" for temperatures
+  just below zero.
+- 2026-12-31: Google Drive and Dropbox setup: a changed folder was saved
+  only by pressing Authorize and was otherwise lost without notice. It is
+  now saved when the screen is left, as OneDrive setup already did.
+- 2026-12-31: Weather settings: after entering the city or the API key, the
+  summary still showed the warning for the old value until the screen was
+  reopened.
+- 2026-12-31: Google and OneDrive sign-in also keeps waiting when the
+  provider answers a poll with an unreadable page (for example a gateway
+  error), not only when the connection drops.
+- 2026-12-31: CI: `dev` and `master` runs no longer share one queue. In a
+  shared queue GitHub keeps only the newest waiting run, so a `dev` push
+  could cancel a stable release that was still waiting.
+- 2026-12-31: The weather answer and the Dropbox token refresh answer are
+  read with a size limit, like every other provider answer.
+- 2026-12-31: Synology: a refused sign-in now names the reason (wrong
+  password, disabled account, 2-step verification, blocked address, expired
+  password) instead of only "login failed"; Test Connection shows it.
+- 2026-12-31: Synology: a folder typed without its leading slash, such as
+  `photo/2024`, failed to list. The slash is now added.
+- 2026-12-31: After a long photo list had failed completely, the offline
+  cache or the example photos were given up after their first failing
+  image instead of trying every one.
+- 2026-12-31: Settings no longer closes when "Source status" is opened
+  while the credential store cannot be read; a message is shown instead.
+- 2026-12-31: A cache state file cut short by a power loss made every
+  cloud source fail for good, until the app's cache was cleared. The next
+  listing now rebuilds the file, the file is synced when written, and a
+  listing no longer fails because its cache record cannot be written.
+  The cache manifest is synced as well, so a power loss no longer discards
+  the saved photos.
+- 2026-12-31: If the credential store could not be opened once, for
+  example right after boot, every cloud source failed until the app's
+  process ended. The store is now opened again on a later access.
+- 2026-12-31: OneDrive on Android 8.1 and older (HEIC) or Android 11 and
+  older (AVIF): such photos already in the index from an earlier version
+  were still listed and failed to load. They are now left out.
+- 2026-12-31: If the offline cache cannot be read, the example photos are
+  shown; before, the screen stayed empty.
+- 2026-12-31: Nextcloud and Synology setup remove spaces around the user
+  name, which a TV keyboard easily adds and which made the sign-in fail.
+
 - 2026-12-31: Nextcloud: a folder listing that contained an entry pointing
   to another server made the refresh hang forever. Such entries are now
   skipped and the rest of the folder is listed.

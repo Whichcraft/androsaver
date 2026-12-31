@@ -22,6 +22,21 @@ class ImageCacheTest {
     @get:Rule val temporary = TemporaryFolder()
 
 
+    @Test fun aStateFileCutShortIsRebuiltByTheNextListing() = runBlocking {
+        val dir = temporary.newFolder()
+        val scope = "source:dropbox:fixture"
+        File(dir, "source-state.json").writeText("")
+        val cache = ImageCache(dir, { it.length() > 0 }, { OkHttpClient() })
+        try {
+            cache.acquireSnapshot(setOf(scope)).close()
+            fail("An unreadable state must not be read as an empty one")
+        } catch (_: java.io.IOException) {
+        }
+        cache.recordListing(scope, com.androsaver.source.ImageSourceResult.Empty)
+        cache.acquireSnapshot(setOf(scope)).use { assertTrue(it.items.isEmpty()) }
+        assertTrue(File(dir, "source-state.json").readText().contains(scope))
+    }
+
     @Test fun completeEmptyAndDeletionAuthoritySurvivesRecreationAndRejectsLateWriters() = runBlocking {
         val requests = AtomicInteger()
         val client = OkHttpClient.Builder().addInterceptor { chain ->

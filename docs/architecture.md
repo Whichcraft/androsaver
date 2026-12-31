@@ -252,7 +252,8 @@ requests against `master`. A run on `dev` takes about six minutes.
 | `build` | pushes to `dev`/`master`, after `verify`, `device-tests` and `assemble` | Fetches that APK, writes the version manifest and publishes the `dev-channel` or `stable` release. |
 | `bundle-playstore` | pushes to `master`, after the tests | Builds and publishes the Play Store bundle. |
 
-`dev` and `master` save the Gradle cache; other refs only read it. Every
+Runs of one branch wait for each other; `dev` and `master` have separate
+queues, so a `dev` push never cancels a waiting `master` release. `dev` and `master` save the Gradle cache; other refs only read it. Every
 checkout selects the event SHA and verifies `HEAD`. Publishing a new build
 needs a higher `versionCode`.
 

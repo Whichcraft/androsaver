@@ -107,12 +107,19 @@ object UpdateInstaller {
         if (archiveVersion != update.versionCode.toLong() || archiveVersion <= currentVersion) {
             throw java.io.IOException("Downloaded APK version does not match the update")
         }
-        val archiveSigners = if (android.os.Build.VERSION.SDK_INT >= 28) {
+        var archiveSigners = if (android.os.Build.VERSION.SDK_INT >= 28) {
             archive.signingInfo?.apkContentsSigners
         } else archive.signatures
-        val currentSigners = if (android.os.Build.VERSION.SDK_INT >= 28) {
+        var currentSigners = if (android.os.Build.VERSION.SDK_INT >= 28) {
             current.signingInfo?.apkContentsSigners
         } else current.signatures
+        if (android.os.Build.VERSION.SDK_INT >= 28 && archiveSigners == null) {
+            // Some Android releases report no signing info for an APK file. The
+            // older query still reads its signers; both sides then use that query.
+            val legacyFlags = UpdatePackagePolicy.signatureFlags(27)
+            archiveSigners = context.packageManager.getPackageArchiveInfo(apk.absolutePath, legacyFlags)?.signatures
+            currentSigners = context.packageManager.getPackageInfo(context.packageName, legacyFlags).signatures
+        }
         val archiveSignerSet = archiveSigners?.map { it.toByteArray().toList() }?.toSet()
         val currentSignerSet = currentSigners?.map { it.toByteArray().toList() }?.toSet()
         if (archiveSignerSet == null || currentSignerSet == null || archiveSignerSet != currentSignerSet) {

@@ -570,7 +570,8 @@ class ScreensaverEngine(
             val data = weatherFetcher.getWeather(city, apiKey)
             if (generation != weatherRequestGeneration) return@launch
             if (data != null) {
-                binding.weatherTemp.text = "%.0f°C".format(data.tempC)
+                // Rounded first: formatting -0.4 directly would show "-0°C".
+                binding.weatherTemp.text = "${Math.round(data.tempC)}°C"
                 binding.weatherDesc.text = data.description
                 binding.weatherWidget.visibility = View.VISIBLE
             } else {
@@ -951,9 +952,11 @@ class ScreensaverEngine(
     }
 
     private suspend fun tryFallbackCache(session: Long, requireStalled: Boolean = false) {
+        var cacheRead = false
         try {
             if (session != slideshowSession) return
             val snapshot = imageCache.acquireSnapshot(eligibleCacheScopes())
+            cacheRead = true
             if (session != slideshowSession) { snapshot.close(); return }
             val cached = snapshot.items
             if (requireStalled && !playback.isStalled) {
@@ -980,14 +983,31 @@ class ScreensaverEngine(
                 imageSourceNames.clear()
                 cached.forEach { imageSourceNames[imageKey(it)] = "fallback image cache" }
                 startSlideshow(com.androsaver.Prefs.get(context), session)
-            } else if (!showBundledExamples(session) && !devTransitionErrorVisible) {
-                binding.statusText.text = context.getString(R.string.no_images_found)
+            } else {
+                // Every listed photo failed to load and nothing is cached: the
+                // list is unusable, so it gives way to the example photos.
+                if (requireStalled) { imageItems.clear(); imageSourceNames.clear() }
+                if (!showBundledExamples(session) && !devTransitionErrorVisible) {
+                    binding.statusText.text = context.getString(R.string.no_images_found)
+                    binding.statusText.visibility = View.VISIBLE
+                }
             }
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
             if (session != slideshowSession) return
             playback.fallbackFinished(used = true)
             reportTransitionFailure("fallback image cache", t, sourceName = "fallback image cache")
+            // An unreadable cache must not block the last resort.
+            if (!cacheRead && (requireStalled || imageItems.isEmpty())) {
+                try {
+                    if (requireStalled) { imageItems.clear(); imageSourceNames.clear() }
+                    showBundledExamples(session)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (examplesFailure: Throwable) {
+                    reportTransitionFailure("bundled example photos", examplesFailure)
+                }
+            }
         }
     }
 
@@ -1186,6 +1206,8 @@ class ScreensaverEngine(
         imageItems.addAll(fresh.shuffled())
         imageSourceNames.clear()
         imageSourceNames.putAll(sourceSnapshots.sourceNames())
+        // A new listing gets its own chance; if it fails too, the fallback may run again.
+        if (usingCachedImages || usingBundledExamples) playback.freshListing()
         usingCachedImages = false
         usingBundledExamples = false
         renderSourceHealth()

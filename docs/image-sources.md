@@ -70,7 +70,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **Auth:** OAuth code flow; App Key + App Secret required; auto-refresh via `DropboxAuthManager`
 - **Setup:** App Key + App Secret + Folder path → `DropboxSetupActivity` → `DropboxAuthActivity`
 - **Prefs keys:** `Prefs.DROPBOX_ACCESS_TOKEN`, `Prefs.DROPBOX_REFRESH_TOKEN`, `Prefs.DROPBOX_APP_KEY`, `Prefs.DROPBOX_APP_SECRET`, `Prefs.DROPBOX_FOLDER`
-- **Formats:** by file extension: `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`.
+- **Formats:** by file extension, through `DisplayableImages`: `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, `avif` (HEIC/HEIF from API 28, AVIF from API 31).
 - **Concurrency Throttle:** Temporary link fetches throttled via Semaphore to maximum 10 concurrent requests to prevent connection pool exhaustion.
 - **Pagination Limit:** Maximum 2,000 files returned, 100 pages, or 20,000 entries scanned; repeated cursors stop enumeration.
 
@@ -93,7 +93,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **Auth:** Basic auth with app password. HTTPS and certificate/hostname validation are enabled by default; HTTP or self-signed certificates require the provider's explicit unsafe option.
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + Username + App Password + Folder path → `NextcloudSetupActivity`
 - **Prefs keys:** `Prefs.NEXTCLOUD_HOST`, `Prefs.NEXTCLOUD_PORT`, `Prefs.NEXTCLOUD_USE_HTTPS`, `Prefs.NEXTCLOUD_ALLOW_INSECURE`, `Prefs.NEXTCLOUD_USERNAME`, `Prefs.NEXTCLOUD_PASSWORD`, `Prefs.NEXTCLOUD_FOLDER`
-- **Formats:** an `image/` content type that `DisplayableImages` accepts, otherwise the extension list `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`.
+- **Formats:** an `image/` content type that `DisplayableImages` accepts, otherwise `DisplayableImages` by file extension (`jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, `avif`; HEIC/HEIF from API 28, AVIF from API 31).
 - **Limit:** at most 2,000 images from the configured folder.
 - **Safety:** WebDAV response URLs must resolve to the configured origin before credentials are attached; an entry from another origin is skipped and the rest of the listing is kept; folder and username components are encoded as path segments. The response body is bounded to prevent oversized XML exhaustion.
 
@@ -107,7 +107,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **Auth:** Username/password POST → session SID; the SID is used only in memory for the active listing/download URLs
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + Username + Password + Folder → `SynologySetupActivity`; HTTP and invalid/self-signed HTTPS certificates are supported only when explicitly enabled
 - **Prefs keys:** `Prefs.SYNOLOGY_HOST`, `Prefs.SYNOLOGY_PORT`, `Prefs.SYNOLOGY_USE_HTTPS`, `Prefs.SYNOLOGY_ALLOW_INSECURE`, `Prefs.SYNOLOGY_USERNAME`, `Prefs.SYNOLOGY_PASSWORD`, `Prefs.SYNOLOGY_FOLDER`
-- **Formats:** by file extension: `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`.
+- **Formats:** by file extension, through `DisplayableImages`: `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, `avif` (HEIC/HEIF from API 28, AVIF from API 31).
 - **Pagination Limit:** Maximum 2,000 files returned, 100 pages of 200 entries, or 20,000 entries scanned; response bodies are bounded.
 
 ## DefaultImagesSource
@@ -124,13 +124,15 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 
 1. Photos listed by the configured sources.
 2. The offline cache (`ImageCache`), when the sources fail or list nothing.
-3. The bundled example photos, when the cache is empty as well.
+3. The bundled example photos, when the cache is empty as well. This includes the case where photos are listed but every one fails to load.
+
+After a fallback, the next source refresh gives the listed photos a new chance; if they all fail again, the fallback runs again.
 
 ## LocalStorageSource
 
 - **File:** `com.androsaver.source.LocalStorageSource`
 - **API:** Android `MediaStore.Images` (up to 500 most recent photos)
-- **Formats:** only what `DisplayableImages` accepts (JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF), by MIME type, or by file name when MediaStore reports none. TIFF and camera raw files are listed by MediaStore but cannot be decoded, so they are left out.
+- **Formats:** only what `DisplayableImages` accepts (JPEG, PNG, GIF, WebP, BMP; HEIC/HEIF from API 28; AVIF from API 31), by MIME type, or by file name when MediaStore reports none. TIFF and camera raw files are listed by MediaStore but cannot be decoded, so they are left out.
 - **Auth:** `READ_MEDIA_IMAGES` (API 33+) or `READ_EXTERNAL_STORAGE` (API < 33); permission prompted on enable
 - **No setup activity** — enabled via toggle in Sources screen
 - **Prefs keys:** `Prefs.ENABLE_LOCAL_STORAGE`

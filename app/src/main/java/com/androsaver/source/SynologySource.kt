@@ -20,7 +20,6 @@ class SynologySource(private val context: Context) : ImageSource {
 
     private val gson = Gson()
 
-    private val imageExtensions = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif")
 
     internal data class ConnectionConfig(
         val host: String,
@@ -61,7 +60,7 @@ class SynologySource(private val context: Context) : ImageSource {
         val allowInsecure = prefs.getBoolean(Prefs.SYNOLOGY_ALLOW_INSECURE, false)
         val username = prefs.getString(Prefs.SYNOLOGY_USERNAME, null) ?: return@withContext emptyList()
         val password = prefs.getString(Prefs.SYNOLOGY_PASSWORD, null) ?: return@withContext emptyList()
-        val folder = prefs.getString(Prefs.SYNOLOGY_FOLDER, "/photos")?.ifEmpty { "/photos" } ?: "/photos"
+        val folder = folderPath(prefs.getString(Prefs.SYNOLOGY_FOLDER, null))
 
         TransportPolicy.requireAllowed(useHttps, allowInsecure)
         val scheme = if (useHttps) "https" else "http"
@@ -118,7 +117,8 @@ class SynologySource(private val context: Context) : ImageSource {
             return json.getAsJsonObject("data")?.get("sid")?.asString
                 ?: throw java.io.IOException("Invalid API response: missing SID")
         } else {
-            throw ImageSourceAuthenticationException("Synology login failed")
+            val code = json.getAsJsonObject("error")?.get("code")?.takeIf { it.isJsonPrimitive }?.asString?.toIntOrNull()
+            throw ImageSourceAuthenticationException(loginFailure(code))
         }
     }
 
@@ -156,7 +156,7 @@ class SynologySource(private val context: Context) : ImageSource {
             result += files.mapNotNull { file ->
             val obj = file.asJsonObject
             val name = obj.get("name")?.asString ?: return@mapNotNull null
-            if (name.substringAfterLast('.', "").lowercase() !in imageExtensions) return@mapNotNull null
+            if (!DisplayableImages.isDisplayable(null, name)) return@mapNotNull null
 
             val path = obj.get("path")?.asString ?: return@mapNotNull null
             val encodedPath = URLEncoder.encode(path, "UTF-8")
@@ -175,6 +175,28 @@ class SynologySource(private val context: Context) : ImageSource {
     }
 
     companion object {
+        /** File Station paths start with a slash and the shared folder; a typed "photo/2024" gets its slash. */
+        internal fun folderPath(saved: String?): String {
+            val folder = saved?.trim().orEmpty().trimEnd('/')
+            return when {
+                folder.isEmpty() -> "/photos"
+                folder.startsWith("/") -> folder
+                else -> "/$folder"
+            }
+        }
+
+        /** DSM's sign-in error codes, so Test Connection can say what is wrong. */
+        internal fun loginFailure(code: Int?): String = "Synology login failed" + when (code) {
+            null -> ""
+            400 -> ": wrong user name or password"
+            401 -> ": the account is disabled"
+            402 -> ": the account has no permission"
+            403, 404, 406 -> ": the account uses 2-step verification, which is not supported"
+            407 -> ": DSM has blocked this device's address after failed attempts"
+            408, 409, 410 -> ": the password has expired or must be changed"
+            else -> " (DSM error $code)"
+        }
+
         private const val TAG = "SynologySource"
         private const val MAX_PAGES = 100
         private const val MAX_SCANNED_ENTRIES = 20_000

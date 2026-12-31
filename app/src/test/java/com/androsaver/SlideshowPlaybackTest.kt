@@ -60,6 +60,34 @@ class SlideshowPlaybackTest {
         assertTrue(playback.requestFallback())
     }
 
+    @Test fun everyFallbackImageIsTriedAfterALongListFailed() {
+        val playback = SlideshowPlayback()
+        playback.loading()
+        repeat(4) { assertTrue(playback.failed(5)) }
+        assertFalse(playback.failed(5))
+        assertTrue(playback.requestFallback())
+        playback.fallbackFinished(used = true)
+        playback.loading()
+        assertTrue(playback.failed(3))
+        assertTrue(playback.failed(3))
+        assertFalse(playback.failed(3))
+    }
+
+    @Test fun aFreshListingMayFallBackAgainButABrokenFallbackMayNot() {
+        val playback = SlideshowPlayback()
+        playback.loading()
+        assertFalse(playback.failed(1))
+        assertTrue(playback.requestFallback())
+        playback.fallbackFinished(used = true)
+        playback.loading()
+        assertFalse(playback.failed(1))
+        assertFalse(playback.requestFallback())
+        playback.freshListing()
+        playback.loading()
+        assertFalse(playback.failed(1))
+        assertTrue(playback.requestFallback())
+    }
+
     @Test fun laterImagesDoNotRestartAnAlreadyScheduledSlide() {
         val playback = SlideshowPlayback()
         playback.ready()

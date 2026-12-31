@@ -81,10 +81,12 @@ class OneDriveSource internal constructor(
         val generation = prefs.getLong(Prefs.ONEDRIVE_AUTH_GENERATION, 0L)
         OneDriveIndex(context).use { index ->
             val (drive, items) = index.cachedImages(folder, recursive, generation) ?: return@use emptyList()
-            items.map { (id, name) -> imageItem(drive, id, name, token, index.contentVersion(id)) }
+            items.filter(::decodable).map { (id, name) -> imageItem(drive, id, name, token, index.contentVersion(id)) }
         }
     }
 
+    /** An index built by an earlier version may still hold HEIF or AVIF files this device cannot decode. */
+    private fun decodable(entry: Pair<String, String>) = DisplayableImages.decodableHere(entry.second)
     private fun folderPath() = Prefs.get(context).getString(Prefs.ONEDRIVE_FOLDER, "")?.trim()?.trim('/') ?: ""
 
     private suspend fun getIndexedImages(requireAccessToken: Boolean = false): List<ImageItem> {
@@ -136,11 +138,11 @@ class OneDriveSource internal constructor(
                             ?: throw IOException("OneDrive delta response was empty")
                     }
                     index.applyPage(page)
-                    url = index.state("next") ?: return@use index.finishRefresh(folderId, recursive, previousIds).map { (id, name) ->
+                    url = index.state("next") ?: return@use index.finishRefresh(folderId, recursive, previousIds).filter(::decodable).map { (id, name) ->
                         imageItem(driveId, id, name, accessToken, index.contentVersion(id))
                     }
                 }
-                index.finishRefresh(folderId, recursive, previousIds).map { (id, name) ->
+                index.finishRefresh(folderId, recursive, previousIds).filter(::decodable).map { (id, name) ->
                     imageItem(driveId, id, name, accessToken, index.contentVersion(id))
                 }
             } finally {

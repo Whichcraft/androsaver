@@ -95,11 +95,20 @@ Android builds and tests run in GitHub CI; these need the real device.
 - [ ] **Dropbox: one temporary-link request per photo** (up to 2,000 per
   refresh, 10 at a time). On a 429 the app stops but does not read
   `Retry-After`. Subfolders are not read.
+- [ ] **Nextcloud: a folder with very many files cannot be listed.** The
+  folder listing is read whole and refused above 4 MiB, which is roughly
+  8,000 files; the source then reports a failure instead of showing the
+  first 2,000 photos. Needs a streaming parser.
+- [ ] **Credential store that stays unreadable.** If Android's keystore
+  loses the key for good, every setup screen reports "credential storage
+  failed" and only clearing the app's data helps. Offer a reset from
+  Settings that deletes the stored credentials (decision needed: it signs
+  out every source).
+- [ ] Device Photos: when the storage permission was denied permanently, the
+  switch just stays off without an explanation.
 - [ ] Nextcloud and Synology Test Connection check the sign-in (Nextcloud
   also that the folder exists), not whether the folder holds photos.
 
-- [ ] Listed photos that all fail to load, with nothing cached, still end in
-  "No images found" instead of the example photos.
 - [ ] No launcher icon fallback below Android 8 (`mipmap-anydpi-v26` only).
 - [ ] `store/privacy-policy.md` and `docs/privacy-policy.md` differ; one
   should be the source.

@@ -342,7 +342,13 @@ class SettingsActivity : AppCompatActivity() {
         private fun showSourceStatus() {
             val app = requireContext().applicationContext
             viewLifecycleOwner.lifecycleScope.launch {
-                val report = withContext(Dispatchers.IO) { SourceHealthStore.report(app) }
+                // Reading the sources needs the credential store, which can fail.
+                val report = try { withContext(Dispatchers.IO) { SourceHealthStore.report(app) } }
+                    catch (error: kotlinx.coroutines.CancellationException) { throw error }
+                    catch (_: Exception) {
+                        Toast.makeText(app, R.string.credential_storage_failed, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
                 if (!isAdded) return@launch
                 AlertDialog.Builder(requireContext()).setTitle(R.string.source_status).setMessage(report)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -439,7 +445,12 @@ class SettingsActivity : AppCompatActivity() {
                     editText.imeOptions = EditorInfo.IME_ACTION_DONE
                     editText.maxLines = 1
                 }
-                setOnPreferenceChangeListener { _, _ -> updateWeatherSummary(); true }
+                // The new value is stored only after this listener returns, so
+                // the summary is refreshed afterwards.
+                setOnPreferenceChangeListener { _, _ ->
+                    this@SettingsFragment.view?.post { if (this@SettingsFragment.isAdded) updateWeatherSummary() }
+                    true
+                }
             }
         }
 

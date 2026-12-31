@@ -11,6 +11,9 @@ class GoogleDriveSetupActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityGoogleDriveSetupBinding
 
+    /** False when the saved values could not be read; nothing is written back then. */
+    private var settingsLoaded = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityGoogleDriveSetupBinding.inflate(layoutInflater)
@@ -27,12 +30,28 @@ class GoogleDriveSetupActivity : AppCompatActivity() {
         updateAuthStatus()
     }
 
+    /** A changed Folder ID is kept without a new authorization. */
+    override fun onPause() {
+        if (!settingsLoaded) { super.onPause(); return }
+        try {
+            val prefs = com.androsaver.Prefs.get(this)
+            val folder = binding.folderIdEdit.text.toString().trim()
+            if ((prefs.getString(Prefs.GOOGLE_FOLDER_ID, "") ?: "") != folder) {
+                prefs.edit().putString(Prefs.GOOGLE_FOLDER_ID, folder).apply()
+            }
+        } catch (_: Throwable) {
+            // Secure preferences report their own failure state.
+        }
+        super.onPause()
+    }
+
     private fun loadSavedSettings() {
         try {
             val prefs = com.androsaver.Prefs.get(this)
             binding.clientIdEdit.setText(prefs.getString(Prefs.GOOGLE_CLIENT_ID, ""))
             binding.clientSecretEdit.setText(prefs.getString(Prefs.GOOGLE_CLIENT_SECRET, ""))
             binding.folderIdEdit.setText(prefs.getString(Prefs.GOOGLE_FOLDER_ID, ""))
+            settingsLoaded = true
         } catch (_: Throwable) {
             Toast.makeText(this, R.string.credential_storage_failed, Toast.LENGTH_LONG).show()
             binding.authorizeButton.isEnabled = false

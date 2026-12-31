@@ -4,6 +4,7 @@ import android.content.Context
 import com.androsaver.HttpClients
 import com.androsaver.awaitResponse
 import com.androsaver.Prefs
+import com.androsaver.stringLimited
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import kotlinx.coroutines.Dispatchers
@@ -51,8 +52,14 @@ class DropboxAuthManager(private val context: Context) {
                     .header("Authorization", Credentials.basic(appKey, appSecret))
                     .post(body).build()
             ).awaitResponse().use { response ->
-                if (!response.isSuccessful) return@withContext AuthResult.Error("HTTP ${response.code}")
-                gson.fromJson(response.body?.string(), JsonObject::class.java)
+                // Dropbox explains a refused code in the body of its 400 answer.
+                val parsed = try { gson.fromJson(response.body?.stringLimited(64 * 1024L), JsonObject::class.java) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                fun field(key: String) = parsed?.get(key)?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }
+                if (!response.isSuccessful) return@withContext AuthResult.Error(
+                    (field("error_description") ?: field("error"))?.take(160) ?: "HTTP ${response.code}"
+                )
+                parsed ?: return@withContext AuthResult.Error("Unexpected response")
             }
 
             if (json.has("error")) return@withContext AuthResult.Error(
@@ -105,7 +112,7 @@ class DropboxAuthManager(private val context: Context) {
                         }
                         return@withContext null
                     }
-                    gson.fromJson(response.body?.string(), JsonObject::class.java)
+                    gson.fromJson(response.body?.stringLimited(64 * 1024L), JsonObject::class.java)
                 }
 
                 if (json.has("error")) return@withContext null

@@ -59,7 +59,7 @@ class NextcloudSetupActivity : AppCompatActivity() {
         try { com.androsaver.Prefs.get(this).edit()
             .putString(Prefs.NEXTCLOUD_HOST, SourceSetupValidation.host(binding.hostEdit.text.toString()) ?: return)
             .putString(Prefs.NEXTCLOUD_PORT, port)
-            .putString(Prefs.NEXTCLOUD_USERNAME, binding.usernameEdit.text.toString())
+            .putString(Prefs.NEXTCLOUD_USERNAME, binding.usernameEdit.text.toString().trim())
             .putString(Prefs.NEXTCLOUD_PASSWORD, binding.passwordEdit.text.toString())
             .putString(Prefs.NEXTCLOUD_FOLDER, binding.folderEdit.text.toString().trim().ifEmpty { "/Photos" })
             .putBoolean(Prefs.NEXTCLOUD_USE_HTTPS, binding.httpsSwitch.isChecked)
@@ -84,7 +84,7 @@ class NextcloudSetupActivity : AppCompatActivity() {
         val config = NextcloudSource.ConnectionConfig(
             host = (SourceSetupValidation.host(binding.hostEdit.text.toString()) ?: return),
             port = port,
-            username = binding.usernameEdit.text.toString(),
+            username = binding.usernameEdit.text.toString().trim(),
             password = binding.passwordEdit.text.toString(),
             folder = binding.folderEdit.text.toString().trim().ifEmpty { "/Photos" },
             useHttps = binding.httpsSwitch.isChecked,
@@ -113,7 +113,7 @@ class NextcloudSetupActivity : AppCompatActivity() {
 
     private fun validateRequired(): Boolean {
         if (SourceSetupValidation.host(binding.hostEdit.text.toString()) == null ||
-            !SourceSetupValidation.required(binding.usernameEdit.text.toString(), binding.passwordEdit.text.toString())) {
+            !SourceSetupValidation.required(binding.usernameEdit.text.toString().trim(), binding.passwordEdit.text.toString())) {
             Toast.makeText(this, "Enter a valid host, username, and password.", Toast.LENGTH_SHORT).show()
             return false
         }

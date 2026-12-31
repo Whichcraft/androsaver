@@ -41,7 +41,7 @@ class GoogleDriveSource(private val context: Context) : ImageSource {
         val folderId = prefs.getString(Prefs.GOOGLE_FOLDER_ID, "root")?.ifEmpty { "root" } ?: "root"
 
         val query = URLEncoder.encode(
-            "mimeType contains 'image/' and '$folderId' in parents and trashed = false",
+            "mimeType contains 'image/' and '${driveQueryLiteral(folderId)}' in parents and trashed = false",
             "UTF-8"
         )
         val baseUrl = "https://www.googleapis.com/drive/v3/files" +
@@ -114,6 +114,8 @@ class GoogleDriveSource(private val context: Context) : ImageSource {
     }
 
     companion object {
+        /** Drive query strings escape a backslash and a single quote with a backslash. */
+        internal fun driveQueryLiteral(value: String) = value.replace("\\", "\\\\").replace("'", "\\'")
         private const val TAG = "GoogleDriveSource"
         private const val MAX_RESPONSE_BYTES = 4L * 1024 * 1024
         private const val MAX_TOKEN_RESPONSE_BYTES = 64L * 1024

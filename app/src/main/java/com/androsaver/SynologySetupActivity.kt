@@ -59,7 +59,7 @@ class SynologySetupActivity : AppCompatActivity() {
         try { com.androsaver.Prefs.get(this).edit()
             .putString(Prefs.SYNOLOGY_HOST, SourceSetupValidation.host(binding.hostEdit.text.toString()) ?: return)
             .putString(Prefs.SYNOLOGY_PORT, port)
-            .putString(Prefs.SYNOLOGY_USERNAME, binding.usernameEdit.text.toString())
+            .putString(Prefs.SYNOLOGY_USERNAME, binding.usernameEdit.text.toString().trim())
             .putString(Prefs.SYNOLOGY_PASSWORD, binding.passwordEdit.text.toString())
             .putString(Prefs.SYNOLOGY_FOLDER, binding.folderEdit.text.toString().trim().ifEmpty { "/photos" })
             .putBoolean(Prefs.SYNOLOGY_USE_HTTPS, binding.httpsSwitch.isChecked)
@@ -84,7 +84,7 @@ class SynologySetupActivity : AppCompatActivity() {
         val config = SynologySource.ConnectionConfig(
             host = (SourceSetupValidation.host(binding.hostEdit.text.toString()) ?: return),
             port = port,
-            username = binding.usernameEdit.text.toString(),
+            username = binding.usernameEdit.text.toString().trim(),
             password = binding.passwordEdit.text.toString(),
             useHttps = binding.httpsSwitch.isChecked,
             allowInsecure = binding.allowInsecureSwitch.isChecked
@@ -112,7 +112,7 @@ class SynologySetupActivity : AppCompatActivity() {
 
     private fun validateRequired(): Boolean {
         if (SourceSetupValidation.host(binding.hostEdit.text.toString()) == null ||
-            !SourceSetupValidation.required(binding.usernameEdit.text.toString(), binding.passwordEdit.text.toString())) {
+            !SourceSetupValidation.required(binding.usernameEdit.text.toString().trim(), binding.passwordEdit.text.toString())) {
             Toast.makeText(this, "Enter a valid host, username, and password.", Toast.LENGTH_SHORT).show()
             return false
         }

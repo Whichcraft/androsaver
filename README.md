@@ -154,7 +154,7 @@ Google's device-auth flow works without Google Play Services, making it ideal fo
 6. Tap **Google Drive Setup** and enter:
    - **OAuth Client ID** — from your Google Cloud project
    - **OAuth Client Secret** — from your Google Cloud project
-   - **Folder ID** *(optional)* — leave blank to use the root of My Drive. Only photos directly in this folder are shown, not those in subfolders or on shared drives.
+   - **Folder ID** *(optional)* — leave blank to use the root of My Drive. Only photos directly in this folder are shown, not those in subfolders or on shared drives. A changed Folder ID is saved when you leave the screen; no new authorization is needed.
 7. Tap **Authorize with Google** — the screen displays a short code and a URL.
 8. On any other device, visit the URL and enter the code.
 9. Return to Settings and enable the **Google Drive** toggle.
@@ -256,9 +256,9 @@ OneDrive builds a local image index gradually and selects randomly from all inde
    | **Allow HTTP or invalid certificate** | Enable only for a deliberately insecure HTTP or self-signed/expired HTTPS endpoint |
    | **Username** | A DSM account with FileStation access and without 2-step verification (the app cannot enter a code) |
    | **Password** | DSM account password |
-   | **Image Folder Path** | Starts with a shared folder name, e.g. `/photo/Holidays` or `/homes/alice/Pictures`. Enter it explicitly: the default `/photos` exists only if you have a shared folder of that name. Subfolders are not read. |
+   | **Image Folder Path** | Starts with a shared folder name, e.g. `/photo/Holidays` or `/homes/alice/Pictures`. Enter it explicitly: the default `/photos` exists only if you have a shared folder of that name. A missing leading `/` is added. Subfolders are not read. |
 
-3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test checks the sign-in, not the folder contents.
+3. Tap **Test Connection** to verify — a success message names the connection type (for example "HTTPS (certificate verified)"). The test checks the sign-in, not the folder contents. A refused sign-in names the reason, for example a wrong password, 2-step verification or an address DSM has blocked.
 4. Tap **Save**, then enable the **Synology NAS** toggle in Settings.
 
 ### Supported Image Formats
@@ -267,11 +267,13 @@ OneDrive builds a local image index gradually and selects randomly from all inde
 |--------|---------|
 | Google Drive | JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF (by MIME type) |
 | OneDrive | JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF (by MIME type) |
-| Dropbox | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif` (by file extension) |
+| Dropbox | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, `avif` (by file extension) |
 | Immich | Any `IMAGE` type asset (as classified by Immich); the app loads Immich's rendered preview, so the original format does not matter |
-| Nextcloud | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, or a matching `image/` MIME type (also AVIF); TIFF, SVG and raw files are skipped |
-| Synology NAS | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif` |
+| Nextcloud | A matching `image/` MIME type, otherwise `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, `avif` by file extension; TIFF, SVG and raw files are skipped |
+| Synology NAS | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, `avif` (by file extension) |
 | Device Photos | JPEG, PNG, GIF, WebP, BMP, HEIC/HEIF, AVIF; TIFF and camera raw files are skipped |
+
+HEIC/HEIF photos are shown on Android 9 and later, AVIF on Android 12 and later; on older devices they are left out, because the system cannot decode them.
 
 No source lists a format Android cannot decode: TIFF, SVG, Photoshop and camera raw files are left out everywhere.
 
