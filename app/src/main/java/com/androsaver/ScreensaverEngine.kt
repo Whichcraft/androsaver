@@ -176,7 +176,7 @@ class ScreensaverEngine(
     private val imageCache by lazy { ImageCache(context) }
     private val weatherFetcher by lazy { WeatherFetcher(context) }
     private val photoGeocoder by lazy {
-        OfflineGeocoder({ context.assets.open("cities.bin") }, { context.assets.open("countries.bin") })
+        OfflineGeocoder({ PhotoLocationData.openCities(context) }, { PhotoLocationData.openCountries(context) })
     }
     private val timeFmt  = DateFormat.getTimeFormat(context)
     private val dateFmt  = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
@@ -718,7 +718,7 @@ class ScreensaverEngine(
         timeFmt.timeZone = TimeZone.getDefault()
         dateFmt.timeZone = TimeZone.getDefault()
         clockRunnable?.let { handler.removeCallbacks(it) }
-        binding.clockContainer.visibility = View.VISIBLE
+        binding.clockOverlay.visibility = View.VISIBLE
         clockRunnable = object : Runnable {
             override fun run() {
                 val now = Date()
@@ -728,54 +728,63 @@ class ScreensaverEngine(
                 handler.postDelayed(this, delayToNextMin)
             }
         }
+        updateClockContainerVisibility()
         (clockRunnable as Runnable).run()
     }
 
     private fun stopClock() {
         clockRunnable?.let { handler.removeCallbacks(it) }
         clockRunnable = null
-        binding.clockContainer.visibility = View.GONE
+        binding.clockOverlay.visibility = View.GONE
+        updateClockContainerVisibility()
+    }
+
+    private fun updateClockContainerVisibility() {
+        val visible = clockRunnable != null || binding.photoDate.visibility == View.VISIBLE
+        binding.clockContainer.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun showPhotoDetails(item: ImageItem) {
         photoDetailsJob?.cancel()
         binding.photoDate.visibility = View.GONE
+        updateClockContainerVisibility()
         photoDetailsJob = scope.launch {
-            var file: File? = null
             try {
-                val destination = File.createTempFile("photo-details-", ".tmp", context.cacheDir)
-                file = destination
-                PhotoShare.copyOriginal(context, PhotoShare.withOriginalLocation(context, item), destination)
-                val date = withContext(Dispatchers.IO) { PhotoShare.photoDate(destination) }
+                val metadata = PhotoShare.photoMetadata(context, item)
+                val date = metadata.date
                 val dateText = if (date != null) {
                     "${DateFormat.getDateFormat(context).format(date)} " +
                         DateFormat.getTimeFormat(context).format(date)
                 } else {
                     context.getString(R.string.photo_date_unknown)
                 }
-                val coordinates = withContext(Dispatchers.IO) { PhotoShare.photoCoordinates(destination) }
+                val coordinates = metadata.coordinates
                 val location = if (coordinates != null) {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            photoGeocoder.lookup(coordinates[0], coordinates[1])
-                        } ?: context.getString(R.string.photo_location_unknown)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Failed to look up photo location", e)
-                        context.getString(R.string.photo_location_unknown)
+                    if (!PhotoLocationData.isInstalled(context)) {
+                        context.getString(R.string.photo_location_data_not_downloaded)
+                    } else {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                photoGeocoder.lookup(coordinates[0], coordinates[1])
+                            } ?: context.getString(R.string.photo_location_unknown)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to look up photo location", e)
+                            context.getString(R.string.photo_location_unknown)
+                        }
                     }
                 } else null
                 binding.photoDate.text = listOfNotNull(dateText, location).joinToString("\n")
                 binding.photoDate.visibility = View.VISIBLE
+                updateClockContainerVisibility()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to read photo details", e)
                 binding.photoDate.setText(R.string.photo_date_unknown)
                 binding.photoDate.visibility = View.VISIBLE
-            } finally {
-                file?.delete()
+                updateClockContainerVisibility()
             }
         }
     }
@@ -784,6 +793,7 @@ class ScreensaverEngine(
         photoDetailsJob?.cancel()
         photoDetailsJob = null
         binding.photoDate.visibility = View.GONE
+        updateClockContainerVisibility()
     }
 
     // ── Weather ───────────────────────────────────────────────────────────────
@@ -1601,7 +1611,7 @@ class ScreensaverEngine(
                             incoming, outgoing, effect, prefs, requestSequence
                         )
                         scheduleNextSlide(prefs, resolvedEffect)
-                        if (prefs.getBoolean(Prefs.SHOW_CLOCK, false)) showPhotoDetails(displayedItem ?: item)
+                        if (prefs.getBoolean(Prefs.SHOW_PHOTO_DETAILS, false)) showPhotoDetails(displayedItem ?: item)
                         else hidePhotoDetails()
                     } catch (t: Throwable) {
                         reportTransitionFailure("image ready callback", t, attemptedItem = item)

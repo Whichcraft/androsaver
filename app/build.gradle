@@ -4,8 +4,6 @@ plugins {
     id 'org.jetbrains.kotlin.kapt'
 }
 
-apply from: 'geodata.gradle'
-
 android {
     namespace 'com.androsaver'
     compileSdk 35
@@ -70,7 +68,6 @@ android {
         viewBinding true
         buildConfig true
     }
-    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/geodata')
 }
 
 dependencies {

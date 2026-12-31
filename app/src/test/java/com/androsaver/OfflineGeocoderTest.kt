@@ -44,7 +44,7 @@ class OfflineGeocoderTest {
 
     @Test
     fun generatedDatasetsResolveRealPlaces() {
-        val dir = File("build/generated/geodata")
+        val dir = File("geodata/v1")
         val geocoder = OfflineGeocoder(
             { File(dir, "cities.bin").inputStream() },
             { File(dir, "countries.bin").inputStream() }

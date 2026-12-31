@@ -29,7 +29,7 @@
 
     <!-- Clock overlay: bottom-right corner -->
     <LinearLayout android:id="@+id/clockContainer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_margin="32dp" android:orientation="vertical" android:gravity="end" android:visibility="gone">
-        <TextView android:id="@+id/clockOverlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CCFFFFFF" android:textSize="28sp" android:gravity="end" android:fontFamily="sans-serif-light" android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="6" />
+        <TextView android:id="@+id/clockOverlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CCFFFFFF" android:textSize="28sp" android:gravity="end" android:fontFamily="sans-serif-light" android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="6" android:visibility="gone" />
         <TextView android:id="@+id/photoDate" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="#CCFFFFFF" android:textSize="28sp" android:gravity="end" android:fontFamily="sans-serif-light" android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="6" android:visibility="gone" />
     </LinearLayout>
 

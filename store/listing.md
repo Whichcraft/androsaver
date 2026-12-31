@@ -58,6 +58,7 @@ Music Genre hint — tune beat detection to Auto-detect, Electronic, Rock, Class
 
 DISPLAY OVERLAYS (all non-blank modes)
 • Clock — time and date shown in the corner
+• Photo date and approximate offline location — enabled by its own Show Photo Details switch; the city and country datasets are an optional download in Settings (GeoNames CC BY 4.0, Natural Earth), with attribution and source links in the app
 • Weather — current temperature from OpenWeatherMap
 
 OTHER FEATURES
@@ -65,7 +66,7 @@ OTHER FEATURES
 • Preview mode — test the screensaver instantly from Settings
 
 PRIVACY FIRST
-Credentials are stored on-device with Android encrypted preferences. Photos may be cached locally for offline fallback; nothing is uploaded to the developer. Network traffic goes only to configured providers and OpenWeatherMap if enabled. Standard APK builds also use GitHub Releases for update checks; the Play Store build receives updates through Google Play.
+Credentials are stored on-device with Android encrypted preferences. Photos may be cached locally for offline fallback; nothing is uploaded to the developer. Network traffic goes only to configured providers, OpenWeatherMap if enabled, and GitHub (for optional photo-location datasets and, in standard APK builds, update checks). The Play Store build receives updates through Google Play.
 
 SETUP
 AndroSaver registers as a system Dream Service and appears directly in your Android TV screensaver settings (Settings → Device Preferences → Screen saver).
@@ -87,6 +88,7 @@ Supports Android 5.0+ and any Android TV device.
 | Nextcloud credentials      | Yes       | No     | Stored on-device, sent only to your Nextcloud server       |
 | Synology NAS credentials   | Yes       | No     | Stored on-device, sent only to your Synology NAS           |
 | Photos/images              | No        | No     | Displayed and optionally cached locally; never uploaded or stored off-device |
+| Photo location dataset     | No        | No     | Downloaded on request from GitHub; checksum-verified |
 
 ## Category
 - Primary: **Personalization**

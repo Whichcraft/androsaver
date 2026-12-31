@@ -14,11 +14,20 @@
     <string name="onedrive_download_qr_title">QR Download</string>
     <string name="onedrive_download_qr_summary">Press Down to show a QR code that downloads the current OneDrive photo directly without signing in. The download link expires after a short time set by Microsoft</string>
     <string name="onedrive_reauth_required">Re-authorization is required: QR Open in OneDrive changed the OneDrive permission. Tap Authorize with Microsoft to sign in again.</string>
-    <string name="show_clock_summary">Display the time, date, and photo details over the screensaver</string>
+    <string name="show_clock_summary">Display the time and date over the screensaver</string>
+    <string name="show_photo_details_title">Show Photo Details</string>
+    <string name="show_photo_details_summary">Display the photo's EXIF date and approximate offline location in the corner</string>
     <string name="photo_date_unknown">Photo date unavailable</string>
     <string name="photo_location_unknown">Photo location unavailable</string>
     <string name="photo_location_data_title">Photo Location Data</string>
-    <string name="photo_location_data_summary">Cities: GeoNames (CC BY 4.0); country boundaries: Natural Earth</string>
+    <string name="photo_location_data_summary">Tap to download offline city and country data (%1$s). Cities: GeoNames (CC BY 4.0); country boundaries: Natural Earth</string>
+    <string name="photo_location_data_downloading">Downloading photo location data…</string>
+    <string name="photo_location_data_installed">Photo location data installed. Tap for attribution and source links. Cities: GeoNames (CC BY 4.0); country boundaries: Natural Earth</string>
+    <string name="photo_location_data_attribution_title">Photo Location Data Attribution</string>
+    <string name="photo_location_data_attribution">City data: &lt;a href=&quot;https://www.geonames.org/&quot;&gt;GeoNames&lt;/a&gt; (&lt;a href=&quot;https://creativecommons.org/licenses/by/4.0/&quot;&gt;CC BY 4.0&lt;/a&gt;), converted from the cities15000 snapshot (2026-12-31) into a compact binary subset.\n\nCountry boundaries: &lt;a href=&quot;https://www.naturalearthdata.com/&quot;&gt;Natural Earth&lt;/a&gt; (public domain), ne_110m_admin_0_countries v5.1.2, scaled to millionths of a degree.\n\nDownloaded data is checked against pinned SHA-256 checksums before use.</string>
+    <string name="photo_location_data_downloaded">Photo location data downloaded</string>
+    <string name="photo_location_data_failed">Could not download photo location data. Check the network and try again.</string>
+    <string name="photo_location_data_not_downloaded">Photo location data not downloaded</string>
     <string name="photo_location_permission_title">Allow Device Photo Locations</string>
     <string name="photo_location_permission_summary">Allow reading location metadata from device photos</string>
     <string name="photo_location_permission_granted">Location metadata access allowed</string>

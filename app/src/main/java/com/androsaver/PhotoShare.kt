@@ -10,24 +10,23 @@ import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import com.androsaver.source.ImageItem
-import com.bumptech.glide.Glide
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.TimeUnit
+
+internal data class PhotoMetadata(val date: Date?, val coordinates: DoubleArray?)
 
 internal object PhotoShare {
-    private fun model(item: ImageItem): Any = ImageModels.forItem(item)
-
     // Only sharing links (1drv.ms) open in the OneDrive app; this needs Files.ReadWrite.
     /**
      * [token] is the current access token. The header stored in the item dates
@@ -73,36 +72,6 @@ internal object PhotoShare {
         return Bitmap.createBitmap(pixels, matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
     }
 
-    suspend fun copyOriginal(context: Context, item: ImageItem, destination: File) = withContext(Dispatchers.IO) {
-        val uri = Uri.parse(item.url)
-        when (uri.scheme?.lowercase()) {
-            "file" -> {
-                val source = uri.path?.let(::File)
-                if (source == null || !source.isFile) throw IOException("Photo file is unavailable")
-                source.inputStream().use { input ->
-                    destination.outputStream().use { output -> input.copyTo(output) }
-                }
-            }
-            "content" -> {
-                val input = context.contentResolver.openInputStream(uri)
-                    ?: throw IOException("Photo is unavailable")
-                input.use { source ->
-                    destination.outputStream().use { output -> source.copyTo(output) }
-                }
-            }
-            else -> {
-                val request = Glide.with(context.applicationContext).downloadOnly().load(model(item)).submit()
-                try {
-                    request.get(60, TimeUnit.SECONDS).inputStream().use { input ->
-                        destination.outputStream().use { output -> input.copyTo(output) }
-                    }
-                } finally {
-                    Glide.with(context.applicationContext).clear(request)
-                }
-            }
-        }
-    }
-
     fun withOriginalLocation(context: Context, item: ImageItem): ImageItem {
         val uri = Uri.parse(item.url)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || uri.scheme != "content" ||
@@ -112,13 +81,77 @@ internal object PhotoShare {
         return item.copy(url = MediaStore.setRequireOriginal(uri).toString())
     }
 
-    fun photoDate(file: File): Date? {
-        val exif = try {
-            ExifInterface(file.absolutePath)
-        } catch (_: IOException) {
-            return null
+    /**
+     * Reads the EXIF header without copying the photo: local files and content
+     * URIs are read directly, and remote sources are asked for a bounded
+     * header range instead of downloading the complete image again.
+     */
+    suspend fun photoMetadata(context: Context, item: ImageItem): PhotoMetadata = withContext(Dispatchers.IO) {
+        val uri = Uri.parse(item.url)
+        val exif = when (uri.scheme?.lowercase()) {
+            "file" -> {
+                val path = uri.path ?: return@withContext PhotoMetadata(null, null)
+                if (path.startsWith("/android_asset/")) {
+                    context.assets.open(path.removePrefix("/android_asset/")).use { stream ->
+                        ExifInterface(java.io.BufferedInputStream(stream))
+                    }
+                } else {
+                    ExifInterface(path)
+                }
+            }
+            "content" -> {
+                val original = Uri.parse(withOriginalLocation(context, item).url)
+                context.contentResolver.openInputStream(original)?.use { stream ->
+                    ExifInterface(java.io.BufferedInputStream(stream))
+                } ?: return@withContext PhotoMetadata(null, null)
+            }
+            else -> {
+                val header = fetchHeader(context, item)
+                if (header.isEmpty()) return@withContext PhotoMetadata(null, null)
+                ExifInterface(java.io.ByteArrayInputStream(header))
+            }
         }
+        PhotoMetadata(readDate(exif), exif.latLong)
+    }
 
+    private suspend fun fetchHeader(context: Context, item: ImageItem): ByteArray {
+        var request = Request.Builder().url(item.url)
+            .apply { item.headers.forEach { (key, value) -> header(key, value) } }
+            .build()
+        if (OneDrivePhotoAuthenticator.isPhotoRequest(request)) {
+            val token = Prefs.get(context).getString(Prefs.ONEDRIVE_ACCESS_TOKEN, null)
+            if (!token.isNullOrEmpty()) {
+                request = request.newBuilder().header("Authorization", "Bearer $token").build()
+            }
+        }
+        request = request.newBuilder().header("Range", "bytes=0-${HEADER_BYTES - 1}").build()
+        val client = if (OneDrivePhotoAuthenticator.isPhotoRequest(request)) {
+            HttpClients.standard.newBuilder()
+                .authenticator(OneDrivePhotoAuthenticator { previous ->
+                    com.androsaver.source.OneDriveSource(context.applicationContext)
+                        .refreshAccessTokenSilently(previous)
+                }).build()
+        } else HttpClients.forImageItem(context, item)
+        return client.newCall(request).awaitResponse().use { response ->
+            if (!response.isSuccessful) throw IOException("Photo metadata HTTP ${response.code}")
+            val body = response.body ?: return@use ByteArray(0)
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            var total = 0
+            body.byteStream().use { input ->
+                while (total < HEADER_BYTES) {
+                    currentCoroutineContext().ensureActive()
+                    val read = input.read(buffer, 0, minOf(buffer.size, HEADER_BYTES - total))
+                    if (read < 0) break
+                    output.write(buffer, 0, read)
+                    total += read
+                }
+            }
+            output.toByteArray()
+        }
+    }
+
+    private fun readDate(exif: ExifInterface): Date? {
         val input = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).apply { isLenient = false }
         return listOf(ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_DATETIME_DIGITIZED, ExifInterface.TAG_DATETIME)
             .asSequence().mapNotNull { exif.getAttribute(it) }
@@ -128,10 +161,5 @@ internal object PhotoShare {
             }.firstOrNull()
     }
 
-    fun photoCoordinates(file: File): DoubleArray? =
-        try {
-            ExifInterface(file.absolutePath).latLong
-        } catch (_: IOException) {
-            null
-        }
+    private const val HEADER_BYTES = 512 * 1024
 }

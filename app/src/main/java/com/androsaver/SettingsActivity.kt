@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
+import android.text.method.LinkMovementMethod
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -22,6 +23,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.core.content.ContextCompat
+import androidx.core.text.HtmlCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
@@ -129,6 +131,7 @@ class SettingsActivity : AppCompatActivity() {
         private var pendingUpdate: UpdateInfo? = null
         private var updateJob: kotlinx.coroutines.Job? = null
         private var staticPickerOpen = false
+        private var locationDataDownloading = false
 
         private val staticImagePicker = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
@@ -254,7 +257,7 @@ class SettingsActivity : AppCompatActivity() {
                         updateWeatherSummary(enabled = newValue as Boolean)
                         true
                     }
-                findPreference<SwitchPreferenceCompat>(Prefs.SHOW_CLOCK)
+                findPreference<SwitchPreferenceCompat>(Prefs.SHOW_PHOTO_DETAILS)
                     ?.setOnPreferenceChangeListener { _, newValue ->
                         val enabled = newValue as Boolean
                         updatePhotoLocationPermission(enabled)
@@ -297,8 +300,47 @@ class SettingsActivity : AppCompatActivity() {
         override fun onPreferenceTreeClick(preference: Preference): Boolean {
             return when (preference.key) {
                 "photo_location_permission" -> {
-                    if (Prefs.get(requireContext()).getBoolean(Prefs.SHOW_CLOCK, false)) {
+                    if (Prefs.get(requireContext()).getBoolean(Prefs.SHOW_PHOTO_DETAILS, false)) {
                         requestPhotoLocationPermission()
+                    }
+                    true
+                }
+                "photo_location_data" -> {
+                    if (locationDataDownloading) return true
+                    val context = requireContext()
+                    if (PhotoLocationData.isInstalled(context)) {
+                        showPhotoLocationAttribution()
+                        return true
+                    }
+                    val appContext = context.applicationContext
+                    locationDataDownloading = true
+                    updatePhotoLocationData()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        var failure: Exception? = null
+                        try {
+                            PhotoLocationData.download(appContext)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            locationDataDownloading = false
+                            throw e
+                        } catch (e: Exception) {
+                            failure = e
+                        }
+                        locationDataDownloading = false
+                        if (!isAdded) return@launch
+                        updatePhotoLocationData()
+                        val error = failure
+                        if (error != null) {
+                            if (BuildConfig.DEBUG_LOGGING) {
+                                android.util.Log.e("SettingsActivity", "Location data download failed", error)
+                            }
+                            android.widget.Toast.makeText(
+                                appContext, R.string.photo_location_data_failed, android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            android.widget.Toast.makeText(
+                                appContext, R.string.photo_location_data_downloaded, android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                     true
                 }
@@ -646,17 +688,55 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         private fun updatePhotoLocationPermission(
-            showClock: Boolean = Prefs.get(requireContext()).getBoolean(Prefs.SHOW_CLOCK, false)
+            photoDetails: Boolean = Prefs.get(requireContext()).getBoolean(Prefs.SHOW_PHOTO_DETAILS, false)
         ) {
             findPreference<Preference>("photo_location_permission")?.apply {
                 val available = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                isVisible = available && showClock
+                isVisible = available && photoDetails
                 if (available) {
                     val granted = hasPhotoLocationPermission()
                     isEnabled = !granted
                     setSummary(if (granted) R.string.photo_location_permission_granted else R.string.photo_location_permission_summary)
                 }
             }
+            updatePhotoLocationData(photoDetails)
+        }
+
+        private fun updatePhotoLocationData(
+            photoDetails: Boolean = Prefs.get(requireContext()).getBoolean(Prefs.SHOW_PHOTO_DETAILS, false)
+        ) {
+            findPreference<Preference>("photo_location_data")?.apply {
+                val installed = PhotoLocationData.isInstalled(requireContext())
+                isVisible = photoDetails || installed
+                isEnabled = !locationDataDownloading
+                isSelectable = !locationDataDownloading
+                setSummary(when {
+                    locationDataDownloading -> getString(R.string.photo_location_data_downloading)
+                    installed -> getString(R.string.photo_location_data_installed)
+                    else -> getString(
+                        R.string.photo_location_data_summary,
+                        android.text.format.Formatter.formatFileSize(requireContext(), PhotoLocationData.TOTAL_BYTES)
+                    )
+                })
+            }
+        }
+
+        private fun showPhotoLocationAttribution() {
+            val dialog = AlertDialog.Builder(requireContext())
+                .setTitle(R.string.photo_location_data_attribution_title)
+                .setMessage(
+                    HtmlCompat.fromHtml(
+                        getString(R.string.photo_location_data_attribution),
+                        HtmlCompat.FROM_HTML_MODE_LEGACY
+                    )
+                )
+                .setPositiveButton(android.R.string.ok, null)
+                .create()
+            dialog.setOnShowListener {
+                dialog.findViewById<TextView>(android.R.id.message)?.movementMethod =
+                    LinkMovementMethod.getInstance()
+            }
+            dialog.show()
         }
 
         private fun requestPhotoLocationPermission() {
