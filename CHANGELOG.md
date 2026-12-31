@@ -398,10 +398,11 @@
 
 ### Fixed
 
-- 2026-12-31: The OneDrive QR code was drawn in a 120dp box in the
+- 2026-12-31: The QR Download code was drawn in a 120dp box in the
   corner. The long preauthenticated download URL packed its modules so
-  tightly that a phone camera could not read it. The QR now sits centred
-  and fills most of the screen at one pixel per module.
+  tightly that a phone camera could not read it. The download QR now sits
+  centred and fills most of the screen at one pixel per module; the
+  long-press Open in OneDrive QR stays small in the corner.
 - 2026-12-31: QR Download on a OneDrive photo always failed with "Could
   not share this photo" because the item metadata request selected
   `@microsoft.graph.downloadUrl` with `$select`, which Microsoft Graph

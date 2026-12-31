@@ -14,8 +14,10 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import android.view.Gravity
 import android.view.View
 import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
@@ -63,6 +65,7 @@ class ScreensaverEngine(
         private const val TAG = "ScreensaverEngine"
         private const val BUNDLED_EXAMPLES_NAME = "Example photos (sources have no photos)"
         private const val LONG_PRESS_MS = 600L
+        private const val SMALL_QR_PX = 600
         // Refresh image URLs 5 minutes before the Synology DSM session expires (~30 min).
         private const val IMAGE_REFRESH_INTERVAL_MS = 25 * 60 * 1000L
         private const val MAX_SLIDE_DURATION_MS = 30 * 60 * 1000L
@@ -511,24 +514,43 @@ class ScreensaverEngine(
     }
 
     private fun showOpenLink(item: ImageItem) =
-        showShareLink { PhotoShare.createShareLink(item) }
+        showShareLink(small = true) { PhotoShare.createShareLink(item) }
 
     private fun showDownloadLink(item: ImageItem) =
-        showShareLink { PhotoShare.resolveDownloadUrl(item) }
+        showShareLink(small = false) { PhotoShare.resolveDownloadUrl(item) }
 
-    private fun showShareLink(load: suspend () -> String) {
+    private fun configureShareOverlay(small: Boolean) {
+        val density = context.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt().coerceAtLeast(1)
+        val overlay = binding.shareOverlay
+        (overlay.layoutParams as? FrameLayout.LayoutParams)?.let { params ->
+            params.gravity = if (small) Gravity.BOTTOM or Gravity.START else Gravity.CENTER
+            val margin = dp(if (small) 32 else 24)
+            params.setMargins(margin, margin, margin, margin)
+            overlay.layoutParams = params
+        }
+        val padding = dp(if (small) 8 else 16)
+        overlay.setPadding(padding, padding, padding, padding)
+        val qrSide = dp(if (small) 120 else 480)
+        binding.shareQr.layoutParams = LinearLayout.LayoutParams(qrSide, qrSide)
+    }
+
+    private fun showShareLink(small: Boolean, load: suspend () -> String) {
         beginShare()
+        configureShareOverlay(small)
         binding.shareOverlay.bringToFront()
         binding.shareText.visibility = View.GONE
         binding.shareQr.visibility = View.GONE
         shareJob = scope.launch {
             try {
                 val metrics = context.resources.displayMetrics
-                val side = (minOf(metrics.widthPixels, metrics.heightPixels) * 0.8f).toInt()
+                val side = if (small) SMALL_QR_PX else (minOf(metrics.widthPixels, metrics.heightPixels) * 0.8f).toInt()
                 val bitmap = withContext(Dispatchers.IO) { PhotoShare.qrBitmap(load(), side) }
-                // Long preauthenticated URLs need one full pixel per QR module;
-                // scaling the bitmap would blur the code on a TV.
-                binding.shareQr.layoutParams = LinearLayout.LayoutParams(bitmap.width, bitmap.height)
+                if (!small) {
+                    // Long preauthenticated URLs need one full pixel per QR module;
+                    // scaling the bitmap would blur the code on a TV.
+                    binding.shareQr.layoutParams = LinearLayout.LayoutParams(bitmap.width, bitmap.height)
+                }
                 binding.shareQr.setImageBitmap(bitmap)
                 binding.shareQr.visibility = View.VISIBLE
             } catch (e: CancellationException) {
