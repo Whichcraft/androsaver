@@ -15,8 +15,8 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Release identity is owned by source, never by Git history or CI run counts.
         // Increase the code and version together before publishing a new commit.
-        versionCode 412
-        versionName "2.27.0"
+        versionCode 413
+        versionName "2.28.0"
     }
 
     signingConfigs {
