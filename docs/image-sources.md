@@ -86,6 +86,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 - **Request fields:** `size` 500 (server maximum 1,000), `page`, `cursor`, `type`, `withDeleted`, and `visibility: timeline` or `albumIds`. Immich 3.2.0 deprecated all of these except `size` and `cursor` in favour of a `filter` object; they still work (see `TODO.md`).
 - **Setup:** Host + Port + HTTPS toggle + optional **Allow HTTP or invalid certificate** toggle + API key + optional Album ID → `ImmichSetupActivity`
 - **Prefs keys:** `Prefs.IMMICH_HOST`, `Prefs.IMMICH_PORT`, `Prefs.IMMICH_USE_HTTPS`, `Prefs.IMMICH_ALLOW_INSECURE`, `Prefs.IMMICH_API_KEY`, `Prefs.IMMICH_ALBUM_ID`
+- **Photo details:** none. The app loads Immich previews, which carry no EXIF data, so **Show Photo Details** does not query Immich photos (`PhotoShare.carriesExif`). Immich returns capture date and place with the listing; using that is an open item in `TODO.md`.
 - **Pagination Limit:** Maximum 2,000 files returned, 40 pages, or 20,000 entries scanned; response bodies are bounded.
 
 ## NextcloudSource

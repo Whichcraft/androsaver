@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- 2026-12-31: Build failure of 2.30.0: the summary of Show Photo Details
+  contained an apostrophe that Android's resource compiler rejects. The
+  text is reworded without one; 2.30.0 was never published.
 - 2026-12-31: Photos shown from the offline cache could not use QR Open or
   QR Download because the cache dropped their OneDrive Graph endpoints.
   The cache manifest now keeps the stable endpoints (not tokens or
@@ -93,6 +96,16 @@
 
 ### Documentation
 
+- 2026-12-31: Documentation pass for the photo details and the OneDrive QR
+  codes. `docs/architecture.md`: `PhotoShare.kt`, `OfflineGeocoder.kt`,
+  `PhotoLocationData.kt` and the `ACCESS_MEDIA_LOCATION` permission.
+  `docs/module-reference.md`: `app/geodata/` and the new tests.
+  `docs/settings-reference.md`, `docs/image-sources.md` and `README.md`:
+  nothing is shown without EXIF data, 128 KiB read, Immich not queried.
+  Both privacy policies: the read of the first 128 KiB from the photo's own
+  source. `docs/psysuals-port-notes.md`: latest verified build. `TODO.md`:
+  merged pull requests removed from the waiting list, TV checks and open
+  items for the new features added.
 - 2026-12-31: Checked every provider connector against the provider's own
   API documentation. README: Immich API-key permissions (`asset.read`,
   `asset.view`), and what Test Connection checks for Nextcloud and Synology.
@@ -259,6 +272,7 @@
   verified build in the port notes, and a TODO section with the open TV
   checks and the state of the contributor pull requests.
 - 2026-12-30: Increased dev publication identity to 2.26.0 (411).
+- 2026-12-31: Increased dev publication identity to 2.30.1 (416).
 - 2026-12-31: Increased dev publication identity to 2.30.0 (415).
 - 2026-12-31: Increased dev publication identity to 2.29.0 (414).
 - 2026-12-31: Increased dev publication identity to 2.28.0 (413).

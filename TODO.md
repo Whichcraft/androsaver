@@ -21,6 +21,11 @@ Android builds and tests run in GitHub CI; these need the real device.
 - [ ] OneDrive with a real account: large drive filling in over several
   refreshes, subfolder path with and without Include subfolders, photos
   still loading after the access token has expired.
+- [ ] Show Photo Details: date and place on photos from each source,
+  nothing on photos without EXIF data, download of the location data, the
+  Allow Device Photo Locations request for Device Photos.
+- [ ] OneDrive QR codes with a real account: long-press OK and Down, also
+  while the slideshow runs from the offline cache.
 - [ ] Playback recovery: real load failures followed by a healthy source,
   cancelled stalled downloads, edited photos refreshing, fast-source startup
   while another source is offline, replacing a displayed static image.
@@ -87,8 +92,8 @@ Android builds and tests run in GitHub CI; these need the real device.
   them. Moving over needs a fallback for servers older than 3.2.0.
 - [ ] **Synology: default folder `/photos` probably does not exist.** Paths
   start with a shared folder name, and DSM's shared folder is named `photo`.
-  Not checked on a NAS. Also: an account with 2-step verification cannot
-  sign in (no code field), and the error does not say so.
+  Not checked on a NAS. An account with 2-step verification cannot sign in
+  (no code field); the error now says so.
 - [ ] **Synology sign-in uses the old endpoint** (`auth.cgi`, API version 3,
   as in the File Station guide). The current DSM login guide uses
   `entry.cgi` version 6 and says to ask `SYNO.API.Info` for the path.
@@ -106,6 +111,12 @@ Android builds and tests run in GitHub CI; these need the real device.
   out every source).
 - [ ] Device Photos: when the storage permission was denied permanently, the
   switch just stays off without an explanation.
+- [ ] **Immich: no photo details.** Show Photo Details skips Immich photos,
+  because the previews carry no EXIF data. Immich returns capture date and
+  place with the listing; use that instead.
+- [ ] **Photo location data for stable builds** is fetched from `master`
+  (`app/geodata/v1`), so the download works there only after the stable
+  release that contains the feature. Files under `v1` must never change.
 - [ ] Nextcloud and Synology Test Connection check the sign-in (Nextcloud
   also that the folder exists), not whether the folder holds photos.
 
@@ -115,9 +126,11 @@ Android builds and tests run in GitHub CI; these need the real device.
 
 ## Waiting on others
 
-- [ ] PR #8 (QR code that opens the photo in the OneDrive app, opt-in write
-  permission): author's rebase and rework. PR #9 (photo date and location)
-  after it.
+- [ ] Marvin: test results for the OneDrive QR codes (PR #8, PR #10) and
+  the photo details (PR #9) on his account; all three are merged.
 - [ ] Issue #1: decision on registering a built-in OneDrive client ID.
+- [ ] Before a stable release: update the Play Store data-safety answers for
+  `ACCESS_MEDIA_LOCATION` (`docs/play-store-checklist.md`) and replace the
+  dead dev download code in the README on `master` (comes with the merge).
 - [ ] Decision on a stable release from `dev` (stable is far behind the dev
   channel).

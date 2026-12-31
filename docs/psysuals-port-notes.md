@@ -236,9 +236,9 @@ while drawing.
 Android dev commit `41c5e659ef45d3899b117d858cb0c8198fd0a1fd` passed JVM tests and
 API 29/35 emulator integration checks, then published dev 2.12.10 (391) in
 [run 43310096483](https://github.com/Whichcraft/androsaver/actions/runs/43310096483).
-The latest verified dev commit is `021dd45` (2.26.0, 411): JVM tests, API 29/35
+The latest verified dev commit is `a30cdcc` (2.29.0, 414): JVM tests, API 29/35
 emulator integration and publication passed in
-[run 52852631845](https://github.com/Whichcraft/androsaver/actions/runs/52852631845).
+[run 52941042031](https://github.com/Whichcraft/androsaver/actions/runs/52941042031).
 That covers the ports up to 3.29: CI compiled them and the emulator
 integration checks passed. The optional FPS survey is skipped by default. Physical-stick
 observations so far: MoireWeave ran at 11.6 FPS before its 3.29 budget change

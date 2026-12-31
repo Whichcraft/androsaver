@@ -78,7 +78,7 @@ choose a random provider image.
 - Transition timing is deterministic: the configured image time is always honored, and when **Random** is selected only the effect choice changes
 - **Ken Burns effect** — slow pan and zoom animation; each photo always comes to rest centered
 - **EXIF orientation** — portrait photos from phones are displayed upright regardless of source
-- **Photo date and location** — the photo's EXIF date and approximate offline location appear in the corner when Show Photo Details is enabled; the location datasets are a separate download from Settings
+- **Photo date and location** — the photo's EXIF date and approximate offline location appear in the corner when Show Photo Details is enabled; photos without EXIF data show nothing, and Immich photos are not queried; the location datasets are a separate download from Settings
 - **Open in OneDrive** — long-press OK on a OneDrive photo, when enabled, shows a QR code that opens the current photo in the OneDrive app
 - **QR Download** — press Down on a OneDrive photo, when enabled, shows a QR code that downloads the current photo directly without signing in; the link expires after a short time set by Microsoft
 - **Remote control** while the slideshow is running:
@@ -457,7 +457,7 @@ These settings apply in **Static Image, Slideshow, and Visualizer modes**.
 | Setting | Options | Default | Description |
 |---------|---------|---------|-------------|
 | **Show Clock** | On / Off | Off | Display the time and date in the corner |
-| **Show Photo Details** | On / Off | Off | Display the photo's EXIF date and approximate offline location in the corner |
+| **Show Photo Details** | On / Off | Off | Display the EXIF date and approximate offline location of the photo in the corner; a photo without EXIF data shows nothing |
 | **Allow Device Photo Locations** | Android 10+ | — | Shown after Show Photo Details is enabled; allows reading GPS metadata from device photos |
 | **Photo Location Data** | — | — | Shown while Show Photo Details is enabled or the data is installed; tap to download the offline city and country data (about 0.75 MB) from GitHub; after download, tap again for attribution and source links |
 | **Show Weather** | On / Off | Off | Show current weather in the corner |
@@ -566,6 +566,8 @@ ScreensaverService (DreamService)
         │                                 HexLoom, MoireWeave, LotusBloom,
         │                                 Spectrum, Waterfall
         ├── Clock overlay            ← date/time updated every minute
+        ├── Photo details            ← EXIF date and offline place (PhotoShare, OfflineGeocoder)
+        ├── OneDrive QR codes        ← sharing link / download link (PhotoShare)
         ├── WeatherFetcher           ← OpenWeatherMap, cached 30 min
         └── Schedule check          ← restricts active hours
 

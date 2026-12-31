@@ -31,6 +31,8 @@
 | `DreamInteractionPolicy.kt`, `ScheduleWindow.kt` | Which modes receive remote input; active-hours and time-until-end calculations |
 | `ImageBehavior.kt`, `ImageBackground.kt`, `StaticImageStore.kt` | Crop/fit/center/stretch per orientation; manual or sampled-gradient background; private copy of the selected static image |
 | `AndroSaverGlideModule.kt`, `OneDrivePhotoAuthenticator.kt` | Glide on the shared OkHttp transport; refresh of an expired OneDrive token on a photo request |
+| `PhotoShare.kt` | QR codes; OneDrive sharing and download links with a current token; EXIF date and GPS from the first 128 KiB of a photo (Immich previews are skipped) |
+| `OfflineGeocoder.kt`, `PhotoLocationData.kt` | Nearest city within 20 km or country for a coordinate, fully offline; download, checksum check and installation of the two data files from `app/geodata/v1` in the repository |
 | `HttpCallExtensions.kt`, `SameOriginRedirectInterceptor.kt` | Coroutine-friendly OkHttp calls with bounded bodies; credential-bearing self-hosted requests stay on their origin |
 | `SourceRefreshSignals.kt`, `PrefetchRetryPolicy.kt`, `SourceSetupValidation.kt` | Refresh requests from Settings and connectivity changes; which failures the background prefetch retries; host and field validation in the self-hosted setup screens |
 | `CredentialMigration.kt` | Moves plaintext credentials from older versions into encrypted storage |
@@ -228,6 +230,7 @@ Remote control (D-pad events in ScreensaverEngine):
 | `MODIFY_AUDIO_SETTINGS` | Required alongside `RECORD_AUDIO` for Visualizer API |
 | `READ_MEDIA_IMAGES` | Device storage image source (API 33+) |
 | `READ_EXTERNAL_STORAGE` | Device storage image source (API < 33, `maxSdkVersion=32`) |
+| `ACCESS_MEDIA_LOCATION` | GPS position in the EXIF data of device photos (API 29+); requested only when **Show Photo Details** is switched on |
 | `REQUEST_INSTALL_PACKAGES` | Self-update in standard dev/prod variants; removed from the Play Store variant |
 | `RECEIVE_BOOT_COMPLETED` | `BootReceiver` restores the WorkManager prefetch schedule after boot |
 

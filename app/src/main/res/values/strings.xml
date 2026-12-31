@@ -16,7 +16,7 @@
     <string name="onedrive_reauth_required">Re-authorization is required: QR Open in OneDrive changed the OneDrive permission. Tap Authorize with Microsoft to sign in again.</string>
     <string name="show_clock_summary">Display the time and date over the screensaver</string>
     <string name="show_photo_details_title">Show Photo Details</string>
-    <string name="show_photo_details_summary">Display the photo\'s EXIF date and approximate offline location in the corner</string>
+    <string name="show_photo_details_summary">Display the EXIF date and approximate offline location of the photo in the corner</string>
     <string name="photo_location_data_title">Photo Location Data</string>
     <string name="photo_location_data_summary">Tap to download offline city and country data (%1$s). Cities: GeoNames (CC BY 4.0); country boundaries: Natural Earth</string>
     <string name="photo_location_data_downloading">Downloading photo location data…</string>
