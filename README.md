@@ -191,9 +191,11 @@ Personal Microsoft accounts (outlook.com, hotmail.com, live.com) and work or sch
 
 OneDrive builds a local image index gradually and selects randomly from all indexed photos in the configured folder. Initial indexing can take multiple refreshes, especially for large drives. OneDrive Setup shows the indexed photo count for the selected folder. Use **Find more photos** to process up to four more index pages immediately; repeat if needed. After an update finds no new photos in the selected folder, the count is shown as `n/n`. This does not guarantee indexing is complete: later pages may contain more photos.
 
-Optional: in **OneDrive Setup**, enable **QR Open in OneDrive** to long-press OK and get a QR code that opens the current photo in the OneDrive app. This creates a view-only sharing link per photo. Authorization requests `Files.ReadWrite` only while this option is on; when it is off, only `Files.Read` is requested. Turning this option on or off clears the existing OneDrive authorization and requires re-authorization once with the new permission.
+Optional: in **OneDrive Setup**, enable **QR Open in OneDrive** to long-press OK and get a QR code that opens the current photo in the OneDrive app. This creates a view-only sharing link per photo. Anyone who has that link can open the photo, and the link stays until you remove it in OneDrive (select the photo, then **Manage access**). Authorization requests `Files.ReadWrite` only while this option is on; when it is off, only `Files.Read` is requested. Turning this option on or off clears the existing OneDrive authorization and requires re-authorization once with the new permission.
 
 Optional: enable **QR Download** in **OneDrive Setup** to press Down on a OneDrive photo and get a QR code for a fresh preauthenticated download link from Microsoft. The link expires after a short time set by Microsoft; it needs no additional permission or re-authorization.
+
+Both QR options work for photos loaded from OneDrive. While the slideshow runs from the offline cache (OneDrive unreachable), long-press OK and Down behave as if the options were off.
 
 ### Dropbox
 

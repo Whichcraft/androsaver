@@ -514,10 +514,19 @@ class ScreensaverEngine(
     }
 
     private fun showOpenLink(item: ImageItem) =
-        showShareLink(small = true) { PhotoShare.createShareLink(item) }
+        showShareLink(small = true) { PhotoShare.createShareLink(item, currentOneDriveToken()) }
 
     private fun showDownloadLink(item: ImageItem) =
-        showShareLink(small = false) { PhotoShare.resolveDownloadUrl(item) }
+        showShareLink(small = false) { PhotoShare.resolveDownloadUrl(item, currentOneDriveToken()) }
+
+    /** A fresh token for the link requests; null falls back to the one stored with the photo. */
+    private fun currentOneDriveToken(): String? = try {
+        com.androsaver.source.OneDriveSource(context.applicationContext).refreshAccessTokenSilently()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 
     private fun configureShareOverlay(small: Boolean) {
         val density = context.resources.displayMetrics.density
@@ -539,8 +548,10 @@ class ScreensaverEngine(
         beginShare()
         configureShareOverlay(small)
         binding.shareOverlay.bringToFront()
-        binding.shareText.visibility = View.GONE
+        binding.shareText.setText(R.string.share_creating)
+        binding.shareText.visibility = View.VISIBLE
         binding.shareQr.visibility = View.GONE
+        binding.shareOverlay.visibility = View.VISIBLE
         shareJob = scope.launch {
             try {
                 val metrics = context.resources.displayMetrics
@@ -552,6 +563,7 @@ class ScreensaverEngine(
                     binding.shareQr.layoutParams = LinearLayout.LayoutParams(bitmap.width, bitmap.height)
                 }
                 binding.shareQr.setImageBitmap(bitmap)
+                binding.shareText.visibility = View.GONE
                 binding.shareQr.visibility = View.VISIBLE
             } catch (e: CancellationException) {
                 throw e

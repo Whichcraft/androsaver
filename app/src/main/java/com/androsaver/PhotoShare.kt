@@ -13,11 +13,16 @@ import java.io.IOException
 
 internal object PhotoShare {
     // Only sharing links (1drv.ms) open in the OneDrive app; this needs Files.ReadWrite.
-    suspend fun createShareLink(item: ImageItem): String = withContext(Dispatchers.IO) {
+    /**
+     * [token] is the current access token. The header stored in the item dates
+     * from the last listing and may have expired; it is used only without one.
+     */
+    suspend fun createShareLink(item: ImageItem, token: String? = null): String = withContext(Dispatchers.IO) {
         val openUrl = item.openUrl ?: throw IllegalStateException("Photo cannot be opened in OneDrive")
         val request = Request.Builder().url(openUrl)
             .post("""{"type":"view"}""".toRequestBody("application/json".toMediaType()))
             .apply { item.headers.forEach { (key, value) -> header(key, value) } }
+            .apply { if (!token.isNullOrEmpty()) header("Authorization", "Bearer $token") }
             .build()
         HttpClients.standard.newCall(request).awaitResponse().use { response ->
             check(response.isSuccessful) { "Graph returned ${response.code}" }
@@ -27,11 +32,12 @@ internal object PhotoShare {
     }
 
     /** Fetches a fresh preauthenticated download URL, which Microsoft expires after a short time. */
-    suspend fun resolveDownloadUrl(item: ImageItem): String = withContext(Dispatchers.IO) {
+    suspend fun resolveDownloadUrl(item: ImageItem, token: String? = null): String = withContext(Dispatchers.IO) {
         val endpoint = item.downloadUrlEndpoint
             ?: throw IllegalStateException("Photo cannot be downloaded from OneDrive")
         val request = Request.Builder().url(endpoint)
             .apply { item.headers.forEach { (key, value) -> header(key, value) } }
+            .apply { if (!token.isNullOrEmpty()) header("Authorization", "Bearer $token") }
             .build()
         HttpClients.standard.newCall(request).awaitResponse().use { response ->
             check(response.isSuccessful) { "Graph returned ${response.code}" }

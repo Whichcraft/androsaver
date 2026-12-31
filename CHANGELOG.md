@@ -55,6 +55,12 @@
   listing no longer fails because its cache record cannot be written.
   The cache manifest is synced as well, so a power loss no longer discards
   the saved photos.
+- 2026-12-31: OneDrive QR links (PR #8): the two link requests use a
+  freshly refreshed access token instead of the one stored with the
+  photo, which could have expired; "Creating link…" is shown while the
+  code loads; the setting, README and privacy policies say that anyone
+  with the sharing link can open the photo and where to remove it; the
+  device-code error text names `Files.Read` again.
 - 2026-12-31: If the credential store could not be opened once, for
   example right after boot, every cloud source failed until the app's
   process ended. The store is now opened again on a later access.
