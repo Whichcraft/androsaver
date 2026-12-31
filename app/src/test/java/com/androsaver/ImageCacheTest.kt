@@ -64,6 +64,58 @@ class ImageCacheTest {
         } finally { client.dispatcher.executorService.shutdown(); client.connectionPool.evictAll() }
     }
 
+    @Test fun cacheManifestKeepsShareEndpointsButNotCredentials() = runBlocking {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body("image".toResponseBody()).build()
+        }.build()
+        try {
+            val dir = temporary.newFolder()
+            val scope = com.androsaver.source.SourceScope.create("onedrive", "account", emptyList())
+            val item = com.androsaver.source.SourceScope.bind(ImageItem(
+                "https://example.invalid/photo", stableId = "onedrive:photo",
+                headers = mapOf("Authorization" to "Bearer secret"),
+                openUrl = "https://graph.microsoft.com/v1.0/drives/d/items/photo/createLink",
+                downloadUrlEndpoint = "https://graph.microsoft.com/v1.0/drives/d/items/photo"
+            ), scope)
+            val cache = ImageCache(dir, { it.length() > 0 }, { client })
+            cache.recordListing(scope, com.androsaver.source.ImageSourceResult.Success(listOf(item)))
+            cache.saveImages(listOf(item), "test")
+            val manifest = File(dir, "manifest.json").readText()
+            assertFalse(manifest.contains("secret"))
+            listOf(cache.getCachedItems().single(), cache.acquireSnapshot(setOf(scope)).use { it.items.single() }).forEach {
+                assertEquals("https://graph.microsoft.com/v1.0/drives/d/items/photo/createLink", it.openUrl)
+                assertEquals("https://graph.microsoft.com/v1.0/drives/d/items/photo", it.downloadUrlEndpoint)
+                assertTrue(it.headers.isEmpty())
+            }
+        } finally { client.dispatcher.executorService.shutdown(); client.connectionPool.evictAll() }
+    }
+
+    @Test fun freshCacheEntryLearnsShareEndpointsWithoutRedownloading() = runBlocking {
+        val requests = AtomicInteger()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            requests.incrementAndGet()
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body("image".toResponseBody()).build()
+        }.build()
+        try {
+            val dir = temporary.newFolder()
+            val cache = ImageCache(dir, { it.length() > 0 }, { client })
+            val item = ImageItem("https://example.invalid/photo", stableId = "photo")
+            cache.saveImages(listOf(item), "test")
+            assertEquals(1, requests.get())
+            val withEndpoints = item.copy(
+                openUrl = "https://graph.microsoft.com/v1.0/drives/d/items/photo/createLink",
+                downloadUrlEndpoint = "https://graph.microsoft.com/v1.0/drives/d/items/photo"
+            )
+            assertEquals(1, cache.saveImages(listOf(withEndpoints), "test").cached)
+            assertEquals(1, requests.get())
+            val cached = cache.getCachedItems().single()
+            assertEquals(withEndpoints.openUrl, cached.openUrl)
+            assertEquals(withEndpoints.downloadUrlEndpoint, cached.downloadUrlEndpoint)
+        } finally { client.dispatcher.executorService.shutdown(); client.connectionPool.evictAll() }
+    }
+
     @Test fun actualSizeReservationUsesFullCapacityAndNetworkFailurePreservesThePlaylist() = runBlocking {
         val status = AtomicInteger(200)
         val client = OkHttpClient.Builder().addInterceptor { chain ->

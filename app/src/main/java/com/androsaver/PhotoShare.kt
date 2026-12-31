@@ -6,6 +6,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -19,10 +20,11 @@ internal object PhotoShare {
      */
     suspend fun createShareLink(item: ImageItem, token: String? = null): String = withContext(Dispatchers.IO) {
         val openUrl = item.openUrl ?: throw IllegalStateException("Photo cannot be opened in OneDrive")
+        validateGraphEndpoint(openUrl)
+        val headers = authorizationHeaders(item, token)
         val request = Request.Builder().url(openUrl)
             .post("""{"type":"view"}""".toRequestBody("application/json".toMediaType()))
-            .apply { item.headers.forEach { (key, value) -> header(key, value) } }
-            .apply { if (!token.isNullOrEmpty()) header("Authorization", "Bearer $token") }
+            .apply { headers.forEach { (key, value) -> header(key, value) } }
             .build()
         HttpClients.standard.newCall(request).awaitResponse().use { response ->
             check(response.isSuccessful) { "Graph returned ${response.code}" }
@@ -35,9 +37,10 @@ internal object PhotoShare {
     suspend fun resolveDownloadUrl(item: ImageItem, token: String? = null): String = withContext(Dispatchers.IO) {
         val endpoint = item.downloadUrlEndpoint
             ?: throw IllegalStateException("Photo cannot be downloaded from OneDrive")
+        validateGraphEndpoint(endpoint)
+        val headers = authorizationHeaders(item, token)
         val request = Request.Builder().url(endpoint)
-            .apply { item.headers.forEach { (key, value) -> header(key, value) } }
-            .apply { if (!token.isNullOrEmpty()) header("Authorization", "Bearer $token") }
+            .apply { headers.forEach { (key, value) -> header(key, value) } }
             .build()
         HttpClients.standard.newCall(request).awaitResponse().use { response ->
             check(response.isSuccessful) { "Graph returned ${response.code}" }
@@ -46,6 +49,23 @@ internal object PhotoShare {
             if (url.isEmpty()) throw IOException("OneDrive did not return a download URL")
             check(url.startsWith("https://")) { "OneDrive returned an unexpected download URL" }
             url
+        }
+    }
+
+    /** Cached items keep their stable Graph endpoints but never their bearer token. */
+    private fun authorizationHeaders(item: ImageItem, token: String?): Map<String, String> {
+        val headers = item.headers.toMutableMap()
+        if (!token.isNullOrEmpty()) headers["Authorization"] = "Bearer $token"
+        if (headers.keys.none { it.equals("Authorization", ignoreCase = true) }) {
+            throw IOException("OneDrive authorization is required")
+        }
+        return headers
+    }
+
+    private fun validateGraphEndpoint(endpoint: String) {
+        val parsed = endpoint.toHttpUrlOrNull()
+        require(parsed != null && parsed.isHttps && parsed.host == "graph.microsoft.com" && parsed.port == 443) {
+            "Unexpected OneDrive Graph endpoint"
         }
     }
 
