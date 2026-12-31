@@ -16,7 +16,7 @@ the repository root.
 | `ScreensaverEngine.kt` | Coordinates mode selection, slideshow/static image/blank/visualizer rendering, overlays, transitions, cache refresh, remote input, and cancellation guards. | One engine session at a time; session and sequence tokens reject late async results. |
 | `DreamInteractionPolicy.kt` | Decides whether the Dream window receives input. | Visualizer, slideshow, and blank modes are interactive; Static Image is intentionally not marked interactive. |
 | `RemoteInputPolicy.kt` | Decides which remote keys Android keeps and what a key does in the visualizer. | Volume always passes through; media keys pass through in blank mode and in the visualizer; Left/Right and Channel +/− switch effects; media control is left to the media keys. |
-| `SettingsActivity.kt` | Main settings host, mode-dependent preference visibility, source browser, permissions, colors, update status, and source status summaries. | Uses `SecurePreferenceDataStore`; Android build variants hide the standard updater UI in Play Store builds. |
+| `SettingsActivity.kt` | Main settings host, mode-dependent preference visibility, source browser, permissions, colors, update status, and source status summaries. | Uses `SecurePreferenceDataStore`; Android build variants hide the standard updater UI in Play Store builds. Advanced rows: source status, saved diagnostics, problem report QR code, saved images, credential reset. A denied Device Photos permission is explained with a way into the Android app settings. |
 | `Prefs.kt` | Central constants for every preference key and mode value. | Add keys here before using them anywhere else. |
 | `ScheduleWindow.kt` | Pure active-hours and time-until-end calculations. | Same start/end means always active; overnight ranges cross midnight. |
 
@@ -26,7 +26,7 @@ the repository root.
 |---|---|---|
 | `ImageSource.kt` | `ImageItem`, source result/error taxonomy, and the provider interface. | `enumerate()` converts expected provider failures into non-secret UI/worker outcomes and rethrows cancellation. |
 | `ImageSourceRegistry.kt` | Builds enabled providers in fixed order; for the slideshow it adds the bundled example photos while no enabled provider is configured (`showsBundled`). | Shared by slideshow, static browser, and prefetch; the example photos never reach the browser or prefetch. |
-| `ImageCache.kt` | Downloads, validates, indexes, evicts, and reconstructs offline images. | Maximum 200 entries / 150 MiB; individual downloads max 50 MiB; manifest writes are atomic and contain stable IDs and non-secret, non-expiring Graph share endpoints, never credentials. |
+| `ImageCache.kt` | Downloads, validates, indexes, evicts, and reconstructs offline images. | Maximum 200 entries / 150 MiB; individual downloads max 50 MiB; manifest writes are atomic and contain stable IDs and non-secret, non-expiring Graph share endpoints, never credentials. `clearStaleScopes` removes copies whose scope no signed-in source has any more. |
 | `StaticImageStore.kt` | Copies a selected local/content/remote image into app-private storage. | Uses a temporary file and previous-copy backup; validates decodability before replacing the current image; max 50 MiB. |
 | `ImageBackground.kt` | Paints manual or sampled-gradient unused-space backgrounds. | Auto mode samples three image points and darkens them; manual mode uses the configured color. |
 | `ImageBehavior.kt` | Normalizes crop/fit/center/stretch and resolves portrait vs landscape settings. | Fit is the default for both orientations and both image modes. |
@@ -42,7 +42,7 @@ the repository root.
 | `BootReceiver.kt` | Receives `BOOT_COMPLETED`. | Enqueues WorkManager; does not perform network work inside the short broadcast window. |
 | `PrefetchScheduler.kt` | Owns unique periodic prefetch registration. | Requires network, runs every 12 hours, and uses WorkManager backoff. |
 | `ImagePrefetchWorker.kt` | Queries configured remote sources concurrently and warms the cache. | Excludes MediaStore, gives each source 60 seconds, round-robins up to 200 items, retries when every source fails. |
-| `SecurePreferences.kt` | SharedPreferences facade that routes sensitive keys to `EncryptedSharedPreferences`. | AES-256-backed key/value encryption; migration writes encrypted values before removing plaintext; secure writes fail closed. |
+| `SecurePreferences.kt` | SharedPreferences facade that routes sensitive keys to `EncryptedSharedPreferences`. | AES-256-backed key/value encryption; migration writes encrypted values before removing plaintext; secure writes fail closed. `resetCredentials` (Settings, Advanced) deletes the encrypted file, the master key and legacy plaintext values, opens an empty store and invalidates the three OAuth accounts. |
 | `SecurePreferenceDataStore.kt` | Bridges AndroidX Preference UI reads/writes to the secure facade. | Keeps settings XML decoupled from storage implementation. |
 | `SourceSetupValidation.kt` | Validates self-hosted host syntax and required fields. | Rejects whitespace, slashes, and embedded schemes in host fields; port validation belongs to setup activities. |
 | `WeatherFetcher.kt` | Fetches current OpenWeatherMap conditions and parses temperature/description. | HTTPS only, 10-second connect / 15-second read timeout, one-city 30-minute local cache; no GPS. |
@@ -76,8 +76,8 @@ source does not delete its credentials or cache entries.
 | `OneDriveIndex.kt` | SQLite index (schema version 3) of OneDrive folders and displayable image IDs. | Scoped by drive, folder path, recursive setting, and authorization generation; supports folder moves, deletes, and resumable delta cursors. Callers close it through its own `use` helper, because `SQLiteOpenHelper` is `AutoCloseable` only from Android 10. |
 | `DropboxSource.kt` | Dropbox v2 folder listing and temporary download links. | Up to 2,000 returned, 100 pages, or 20,000 scanned entries; link work is capped at 10 concurrent requests. |
 | `ImmichSource.kt` | Immich asset listing, optional album UUID. | Up to 2,000 returned, 40 pages, or 20,000 scanned entries. |
-| `NextcloudSource.kt` | WebDAV `PROPFIND` with same-origin response filtering. | Encodes path segments, bounds XML, and never attaches credentials to an off-origin response URL. |
-| `SynologySource.kt` | DSM FileStation login/list/download. | SID lives only in memory; re-authentication is bounded and endpoint transport is explicit. |
+| `NextcloudSource.kt` | WebDAV `PROPFIND` with same-origin response filtering. | Encodes path segments, bounds XML, and never attaches credentials to an off-origin response URL. Test Connection lists the folder and returns the photo count. |
+| `SynologySource.kt` | DSM FileStation login/list/download. | SID lives only in memory; re-authentication is bounded and endpoint transport is explicit. The sign-in path and version come from `SYNO.API.Info`; there is no default folder; Test Connection lists the folder and returns the photo count. |
 | `LocalStorageSource.kt` | Android MediaStore images. | Requires the API-appropriate read permission and returns up to 500 recent images. |
 | `DisplayableImages.kt` | Decides by MIME type, or by file name when none is known, whether Android can decode a listed file. | Used by Device Photos, Google Drive, OneDrive and Nextcloud; keeps TIFF, SVG, Photoshop and raw files out of the slideshow. Dropbox and Synology use their own extension lists, and Immich serves rendered previews. |
 | `DefaultImagesSource.kt` | APK assets under `app/src/main/assets/default_images/`: five bundled 2560×1440 example photos. | No credentials; shown until a provider is set up, and as the engine's last resort when providers list no photos and the cache is empty. |
@@ -134,6 +134,7 @@ mode-level behavior and upstream deltas are documented in
 |---|---|
 | `SourceRefreshCoordinator.kt`, `SourceRefreshSignals.kt` | Fetch orchestration independent of views; refresh requests from Settings and connectivity changes. |
 | `SourceSnapshots.kt`, `SourceHealthStore.kt` | Last useful listing per source; persisted typed health without URLs, messages or credentials. |
+| `IssueReport.kt` | Address of the pre-filled GitHub issue form shown as a QR code under Settings, Advanced; pure, no network. Tested by `IssueReportTest.kt`. |
 | `ProgressiveSources.kt` | Delivers each source as soon as it is useful; the parent scope cancels every fetch. |
 | `SlideshowPlayback.kt` | Slideshow order, dwell timers and manual skips, free of Android dependencies. |
 | `CachePlan.kt`, `CacheFileLeases.kt`, `ImageCachePolicy.kt`, `SavedImageCleanup.kt` | One shared capacity in a stable order; leases that coordinate live and prefetch caches; cache policy and legacy cleanup; removal of offline copies whose account, server or folder is no longer configured. |
@@ -180,7 +181,7 @@ mode-level behavior and upstream deltas are documented in
 | `.github/scripts/publish-release.sh`, `test_publish_release.py` | Publication of the APK and update manifest to the channel release, with its regression tests. |
 | `.github/dependabot.yml` | Weekly checks for GitHub Actions, monthly for Gradle dependencies. |
 | `store/generate_assets.py`, `store/*.png` | Store icon, TV banner, feature graphic (generated) and screenshots. |
-| `store/listing.md`, `store/privacy-policy.md` | Play Store listing text and the short privacy policy used there. |
+| `store/listing.md` | Play Store listing text. The privacy policy is `docs/privacy-policy.md` alone. |
 
 ## Tests and verification modules
 
@@ -199,7 +200,7 @@ mode-level behavior and upstream deltas are documented in
 | `SessionJournalTest.kt`, `ProcessExitDiagnosticsTest.kt`, `ScreensaverPostmortemTest.kt`, `ScreensaverSessionTest.kt`, `CleanupActionsTest.kt` | Interruption detection, recorded state, normal stops, exit-reason names, saved reports and cleanup. |
 | `ImageCacheTest.kt`, `ImageCachePolicyTest.kt`, `CachePlanTest.kt`, `StaticImageFilesTest.kt`, `SlideshowPlaybackTest.kt` | Cache integrity and capacity, static-image files and slideshow order. |
 | `SourceSnapshotsTest.kt`, `SourceRefreshCoordinatorTest.kt`, `SourceFailureTest.kt`, `SourceScopeTest.kt`, `SourceSetupValidationTest.kt`, `ProgressiveSourcesTest.kt`, `RecoveryPoliciesTest.kt` | Source state, failures, scopes, setup validation and retry policies. |
-| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt`, `SynologySourceTest.kt`, `DropboxSourceTest.kt`, `WeatherFetcherTest.kt`, `PhotoShareTest.kt`, `BundledPhotosTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
+| `ImmichApiTest.kt`, `ImmichPagesTest.kt`, `GoogleDrivePagesTest.kt`, `LocalPhotoQueryTest.kt`, `TemporaryLinksTest.kt`, `DisplayableImagesTest.kt`, `SynologySourceTest.kt`, `IssueReportTest.kt`, `DropboxSourceTest.kt`, `WeatherFetcherTest.kt`, `PhotoShareTest.kt`, `BundledPhotosTest.kt` | Provider paging, the Immich connection-test payload, temporary links and which image formats a source may list. |
 | `TransportPolicyTest.kt`, `SameOriginRedirectInterceptorTest.kt`, `AuthenticatedRedirectTest.kt`, `HttpCallExtensionsTest.kt` | Transport downgrade rules, same-origin redirects and bounded HTTP bodies. |
 | `DeviceAuthorizationTest.kt`, `DeviceAuthResponsesTest.kt`, `AccountTransactionsTest.kt`, `CredentialMigrationTest.kt`, `OneDrivePhotoAuthenticatorTest.kt` | Device-code sessions, response validation, account replacement, credential migration and the token refresh for OneDrive photo requests. |
 | `UpdatePolicyTest.kt`, `UpdateDownloadFilesTest.kt`, `UpdateRetentionPolicyTest.kt`, `StartupErrorFragmentTest.kt` | Update checks, staging and retention; the Settings startup-error screen. |

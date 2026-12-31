@@ -106,6 +106,7 @@
     <PreferenceCategory android:key="cat_advanced" android:title="@string/advanced_settings">
         <Preference android:key="source_status" android:title="@string/source_status" android:summary="@string/source_status_summary" />
         <Preference android:key="saved_diagnostics" android:title="@string/saved_diagnostics" android:summary="@string/saved_diagnostics_summary" />
+        <Preference android:key="report_problem" android:title="@string/report_problem" android:summary="@string/report_problem_summary" />
         <Preference android:key="saved_images" android:title="@string/saved_images" android:summary="@string/saved_images_summary" />
         <Preference android:key="reset_credentials" android:title="@string/reset_credentials" android:summary="@string/reset_credentials_summary" />
     </PreferenceCategory>

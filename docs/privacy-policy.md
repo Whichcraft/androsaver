@@ -105,7 +105,9 @@ AndroSaver contains **no advertising** of any kind. No advertising SDK is includ
 
 AndroSaver collects **no analytics** and sends **no crash reports**. No analytics SDK is included.
 
-The app keeps technical failure reports on the device so that problems can be diagnosed: error details, Android's record of why the app process ended, and source connection status. Web addresses are removed from these reports. They contain no photos and no credentials, are never transmitted, and can be viewed, copied or cleared under **Settings → Advanced → Saved diagnostics**.
+The app keeps technical failure reports on the device so that problems can be diagnosed: error details, Android's record of why the app process ended, and source connection status. Web addresses are removed from these reports. They contain no photos and no credentials, are never transmitted by the app, and can be viewed, copied or cleared under **Settings → Advanced → Saved diagnostics**.
+
+**Settings → Advanced → Report a problem on GitHub** shows a QR code. If you scan it, your phone opens a GitHub issue form that is pre-filled with the app version, the device model, the Android version and the start of the saved report. The app itself sends nothing. A report exists only if you submit the form with your own GitHub account; it is then public in the app repository, and GitHub's privacy statement applies.
 
 ---
 

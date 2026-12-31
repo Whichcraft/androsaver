@@ -89,10 +89,11 @@ Supports Android 5.0+ and any Android TV device.
 | Synology NAS credentials   | Yes       | No     | Stored on-device, sent only to your Synology NAS           |
 | Photos/images              | No        | No     | Displayed and optionally cached locally; never uploaded or stored off-device |
 | Photo location dataset     | No        | No     | Downloaded on request from GitHub; checksum-verified |
+| Location                   | No        | No     | Device location is never read. GPS fields inside a photo are read on-device for Show Photo Details and not transmitted (`ACCESS_MEDIA_LOCATION`) |
 
 ## Category
 - Primary: **Personalization**
 - Secondary tag: Android TV / Screensaver
 
 ## Privacy policy
-Needs a public URL. Suggested text in `privacy-policy.md`.
+Needs a public URL. The one text is `docs/privacy-policy.md`; see `docs/play-store-checklist.md` for hosting it.

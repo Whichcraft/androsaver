@@ -24,6 +24,12 @@ Android builds and tests run in GitHub CI; these need the real device.
 - [ ] Reset stored credentials (Settings, Advanced): all sources signed out,
   setup works again afterwards; Test Connection on Nextcloud and Synology
   reports the photo count, an empty folder and a missing folder.
+- [ ] Device Photos: deny the permission twice, then the switch explains
+  where to allow it and opens the app settings.
+- [ ] Synology sign-in on a real NAS (path and version now come from DSM).
+- [ ] Report a problem on GitHub (Settings, Advanced): the QR code scans
+  from the TV screen with and without a saved report, and the form opens
+  pre-filled.
 - [ ] Show Photo Details: date and place on photos from each source,
   nothing on photos without EXIF data, download of the location data, the
   Allow Device Photo Locations request for Device Photos.
@@ -70,8 +76,8 @@ Android builds and tests run in GitHub CI; these need the real device.
   3. Do photos from the Drive folder appear in the slideshow?
   4. Does it still work after 7 days (Testing status), without signing in
      again?
-  In a dev build, a failure is listed under Settings, Source status and
-  Saved diagnostics. See the Google entry under Known gaps for why this may
+  In a dev build, a failure is listed under Settings, Advanced, Source
+  status and Saved diagnostics. See the Google entry under Known gaps for why this may
   fail.
 
 ## Known gaps
@@ -94,18 +100,9 @@ Android builds and tests run in GitHub CI; these need the real device.
   them. Moving over needs a fallback for servers older than 3.2.0.
 - [ ] **Synology: an account with 2-step verification cannot sign in**
   (no code field); the error says so.
-- [ ] **Synology sign-in uses the old endpoint** (`auth.cgi`, API version 3,
-  as in the File Station guide). The current DSM login guide uses
-  `entry.cgi` version 6 and says to ask `SYNO.API.Info` for the path.
 - [ ] **Dropbox: one temporary-link request per photo** (up to 2,000 per
   refresh, 10 at a time). On a 429 the app stops but does not read
   `Retry-After`. Subfolders are not read.
-- [ ] **Nextcloud: a folder with very many files cannot be listed.** The
-  folder listing is read whole and refused above 4 MiB, which is roughly
-  8,000 files; the source then reports a failure instead of showing the
-  first 2,000 photos. Needs a streaming parser.
-- [ ] Device Photos: when the storage permission was denied permanently, the
-  switch just stays off without an explanation.
 - [ ] **Immich: no photo details.** Show Photo Details skips Immich photos,
   because the previews carry no EXIF data. Immich returns capture date and
   place with the listing; use that instead.
@@ -114,15 +111,15 @@ Android builds and tests run in GitHub CI; these need the real device.
   release that contains the feature. Files under `v1` must never change.
 
 - [ ] No launcher icon fallback below Android 8 (`mipmap-anydpi-v26` only).
-- [ ] `store/privacy-policy.md` (short) and `docs/privacy-policy.md` (full)
-  are two texts kept in step by hand; one should be the source.
 
 ## Waiting on others
 
 - [ ] Marvin: test results for the OneDrive QR codes (PR #8, PR #10) and
   the photo details (PR #9) on his account; all three are merged.
-- [ ] Before a stable release: update the Play Store data-safety answers for
-  `ACCESS_MEDIA_LOCATION` (`docs/play-store-checklist.md`) and replace the
-  dead dev download code in the README on `master` (comes with the merge).
+- [ ] Before a stable release: enter the prepared data-safety answers and
+  permission purpose texts in the Play Console
+  (`docs/play-store-checklist.md`, section 6). The dead dev download code
+  `9149021` exists only in the README and `docs/architecture.md` on
+  `master`; `dev` has the working code `8561102`, so the merge fixes it.
 - [ ] Decision on a stable release from `dev` (stable is far behind the dev
   channel).

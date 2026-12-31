@@ -6,10 +6,12 @@
 |------|------|
 | `ScreensaverService.kt` | DreamService entry point; system integration |
 | `ScreensaverEngine.kt` | Orchestrates slideshow + visualizer; manages transitions, overlays, remote control, cancellable weather/cache work, and per-slot Glide targets with session/sequence guards |
-| `SettingsActivity.kt` | Settings UI host; contains `SettingsFragment` and `SourcesFragment` |
+| `SettingsActivity.kt` | Settings UI host; contains `SettingsFragment` (including the Advanced rows: source status, diagnostics, problem report code, saved images, credential reset) and `SourcesFragment` |
 | `PreviewActivity.kt` | In-app preview without activating system screensaver |
 | `Prefs.kt` | **All SharedPreferences key constants** — always use these |
-| `ImageCache.kt` | Disk cache (≤200 images / 150 MiB); offline fallback, tried before the bundled example photos; serialized, atomic manifest updates |
+| `ImageCache.kt` | Disk cache (≤200 images / 150 MiB); offline fallback, tried before the bundled example photos; serialized, atomic manifest updates; copies whose account, server or folder is no longer configured are removed (`clearStaleScopes`) |
+| `SavedImageCleanup.kt` | Starts that removal when a source setup screen is left and after a credential reset |
+| `IssueReport.kt` | Address of the pre-filled GitHub issue form shown as a QR code under Settings, Advanced; no network use |
 | `UpdateChecker.kt` | Polls GitHub Releases; supports Stable/Dev channels |
 | `UpdateInstaller.kt` | HTTPS-only APK download via temporary file, then FileProvider install |
 | `HttpClients.kt` | Shared OkHttp clients; normal TLS by default and opt-in trust-all only for an explicitly marked self-hosted provider |
@@ -17,7 +19,7 @@
 | `BootReceiver.kt` | Receives BOOT_COMPLETED and delegates constrained prefetch work to WorkManager |
 | `PrefetchScheduler.kt` | Schedules periodic background prefetching of images using WorkManager |
 | `ImagePrefetchWorker.kt` | Background worker that queries remote image sources concurrently to warm cache |
-| `SecurePreferences.kt` | SharedPreferences wrapper that uses EncryptedSharedPreferences for credentials and fails closed if encrypted storage is unavailable |
+| `SecurePreferences.kt` | SharedPreferences wrapper that uses EncryptedSharedPreferences for credentials and fails closed if encrypted storage is unavailable; `resetCredentials` deletes the store and its master key and opens an empty one |
 | `SecurePreferenceDataStore.kt` | PreferenceDataStore interface bridge for Settings screen integration |
 | `RemoteInputPolicy.kt` | Which remote keys Android keeps, and what a key does in the visualizer |
 | `ScreensaverSession.kt`, `CleanupActions.kt` | Asynchronous work owned by one engine start/stop; cleanup that attempts every release |
@@ -81,7 +83,7 @@ Setup activities: `GoogleDriveSetupActivity`, `GoogleAuthActivity`, `OneDriveSet
 | `DropboxSource.kt` | Dropbox API v2 | OAuth token (auto-refresh) |
 | `ImmichSource.kt` | Immich REST API | API key header |
 | `NextcloudSource.kt` | WebDAV PROPFIND | Basic auth (app password) |
-| `SynologySource.kt` | Synology DSM FileStation REST | POST login; in-memory session SID |
+| `SynologySource.kt` | Synology DSM FileStation REST | Sign-in path and version from `SYNO.API.Info` (`entry.cgi` version 6 on current DSM); in-memory session SID |
 | `LocalStorageSource.kt` | Android MediaStore | `READ_MEDIA_IMAGES` permission |
 | `DefaultImagesSource.kt` | Bundled assets (`assets/default_images/`) — used until a source is set up, and as a last resort when the sources list no photos | None |
 

@@ -104,7 +104,7 @@ Sources are queried concurrently by `ScreensaverEngine`; results are merged and 
 ## SynologySource
 
 - **File:** `com.androsaver.source.SynologySource`
-- **API:** Synology DSM FileStation Web API: login `POST /webapi/auth.cgi` (`SYNO.API.Auth` version 3, `format=sid`), listing `SYNO.FileStation.List` version 2 method `list` (`filetype=file`, `additional` time and size, 200 per page), download `SYNO.FileStation.Download` version 2 with `_sid`. Only the folder's direct files are listed.
+- **API:** Synology DSM FileStation Web API: sign-in path and version asked from `SYNO.API.Info` (`/webapi/query.cgi`), then `POST /webapi/entry.cgi` with `SYNO.API.Auth` version 6 on current DSM (`format=sid`); an older DSM gets its highest version, and without an answer the app uses `auth.cgi` version 3, listing `SYNO.FileStation.List` version 2 method `list` (`filetype=file`, `additional` time and size, 200 per page), download `SYNO.FileStation.Download` version 2 with `_sid`. Only the folder's direct files are listed.
 - **Folder:** paths start with a shared folder name. There is no default: the setup screen does not save without a folder, and a source without one reports a failure.
 - **Not supported:** accounts with 2-step verification (no `otp_code` is sent).
 - **Test Connection:** logs in and, when a folder is entered, lists it as a refresh does. The message gives the number of displayable photos (up to 2000), says that the folder holds none, or names the listing error (DSM error 408: no such folder).

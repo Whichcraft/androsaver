@@ -299,7 +299,7 @@ No source lists a format Android cannot decode: TIFF, SVG, Photoshop and camera 
 
 ### Local Storage
 
-Enable the **Device Photos** toggle in Settings. No additional setup is required — AndroSaver reads images from the device's external storage via MediaStore (up to 500 photos, sorted by most recent).
+Enable the **Device Photos** toggle in Settings and allow the permission to read photos. If it was denied before and Android no longer asks, the app says so and opens its Android settings page, where the permission can be allowed. No additional setup is required — AndroSaver reads images from the device's external storage via MediaStore (up to 500 photos, sorted by most recent).
 
 ### Default Images
 
@@ -491,6 +491,7 @@ Maintenance of sources, saved data and credentials.
 |---------|---------|---------|-------------|
 | **Source status** | — | — | Every source with its last successful refresh and failure details; Retry now |
 | **Saved diagnostics** | — | — | View, copy or clear saved failure reports without clearing accounts or settings |
+| **Report a problem on GitHub** | — | — | Shows a QR code. Scanned with a phone, it opens a GitHub issue form with the app version, device model, Android version and the start of the saved report filled in. Nothing is sent by the TV; the report exists only once you submit the form (a GitHub account is needed, and issues are public) |
 | **Saved images by source** | — | — | Manage offline copies, including disabled sources. Copies of a signed-out or replaced account, or of a former folder, are deleted when you leave that source's setup screen |
 | **Reset stored credentials** | — | — | After a confirmation, deletes every saved password, token, client ID and API key (including the weather key) and the encryption key, and signs out every source. The offline copies of their photos are deleted as well. For a device where every setup screen reports "Secure credential storage is unavailable". Other settings are kept |
 

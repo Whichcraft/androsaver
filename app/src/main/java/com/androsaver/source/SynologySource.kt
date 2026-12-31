@@ -112,10 +112,15 @@ class SynologySource(private val context: Context) : ImageSource {
     }
 
     private suspend fun login(client: okhttp3.OkHttpClient, baseUrl: String, username: String, password: String): String {
-        val url = "$baseUrl/webapi/auth.cgi"
+        // DSM names the sign-in path and its versions itself (DSM Login Web API guide).
+        val info = client.newCall(Request.Builder()
+            .url("$baseUrl/webapi/query.cgi?api=SYNO.API.Info&version=1&method=query&query=SYNO.API.Auth").build()
+        ).awaitResponse().use { if (it.isSuccessful) it.body?.stringLimited(MAX_RESPONSE_BYTES) else null }
+        val (path, version) = authEndpoint(info)
+        val url = "$baseUrl/webapi/$path"
         val body = FormBody.Builder()
             .add("api", "SYNO.API.Auth")
-            .add("version", "3")
+            .add("version", version.toString())
             .add("method", "login")
             .add("account", username)
             .add("passwd", password)
@@ -203,6 +208,27 @@ class SynologySource(private val context: Context) : ImageSource {
                 folder.startsWith("/") -> folder
                 else -> "/$folder"
             }
+        }
+
+        /**
+         * Path and version of `SYNO.API.Auth` from DSM's answer to `SYNO.API.Info`:
+         * `entry.cgi` and version 6 on current DSM, or the highest version an
+         * older DSM offers. Without a usable answer, the `auth.cgi` version 3
+         * of the File Station guide.
+         */
+        internal fun authEndpoint(info: String?): Pair<String, Int> {
+            val fallback = "auth.cgi" to 3
+            return try {
+                val auth = Gson().fromJson(info, JsonObject::class.java)
+                    ?.takeIf { it.get("success")?.asBoolean == true }
+                    ?.getAsJsonObject("data")?.getAsJsonObject("SYNO.API.Auth") ?: return fallback
+                // The path is put into a URL; accept a plain script name only.
+                val path = auth.get("path")?.asString?.takeIf { Regex("[A-Za-z0-9_]+\\.cgi").matches(it) } ?: return fallback
+                val max = auth.get("maxVersion")?.asInt ?: return fallback
+                val min = auth.get("minVersion")?.asInt ?: 1
+                if (max < min || max < 1) return fallback
+                path to 6.coerceIn(min, max)
+            } catch (_: Exception) { fallback }
         }
 
         /** DSM's sign-in error codes, so Test Connection can say what is wrong. */

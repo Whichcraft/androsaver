@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- 2026-12-31: Device Photos stayed off without a word when the permission
+  to read photos was denied. A denial is now explained, and once Android
+  no longer asks, a dialog says where to allow it and opens the app's
+  Android settings.
 - 2026-12-31: Show Photo Details still queried Immich photos: the check
   looked at the start of the photo's ID, but the source registry puts the
   source scope in front of it. The provider is now read from the scope, also
@@ -120,6 +124,14 @@
 
 ### Documentation
 
+- 2026-12-31: Architecture and module reference describe the credential
+  reset, the removal of stale offline copies, the problem report code, the
+  Synology sign-in and the Advanced rows; port notes name `20575e0`
+  (2.31.0, 417) as the latest verified dev commit.
+- 2026-12-31: Play Store checklist: why the location answers stay "No"
+  with `ACCESS_MEDIA_LOCATION`, and purpose texts for the permission
+  declarations (media location, photo access, audio). The store listing
+  table has a location row.
 - 2026-12-31: Both privacy policies: credential reset, the folder listing
   of Test Connection, Immich without photo details; the short store text
   now also covers Dropbox, Immich, Nextcloud, background refresh and the
@@ -159,6 +171,11 @@
 
 ### Added
 
+- 2026-12-31: Settings, Advanced: **Report a problem on GitHub** shows a QR
+  code for a pre-filled issue form (app version, device model, Android
+  version, start of the saved report; address limited to 1200 characters so
+  the code stays scannable). The app sends nothing; the user submits the
+  form on their phone.
 - 2026-12-31: Settings, Advanced: **Reset stored credentials**. After a
   confirmation it deletes every saved password, token, client ID and API
   key, the encrypted store and its master key, and opens an empty store.
@@ -259,6 +276,13 @@
 
 ### Changed
 
+- 2026-12-31: Synology sign-in asks DSM (`SYNO.API.Info`) for the path and
+  versions of `SYNO.API.Auth` and uses `entry.cgi` version 6 on current DSM,
+  as the DSM Login Web API guide describes. An older DSM gets its highest
+  version; without an answer the former `auth.cgi` version 3 is used. Not
+  tested on a NAS.
+- 2026-12-31: One privacy policy: `store/privacy-policy.md` is removed and
+  the store listing points to `docs/privacy-policy.md`.
 - 2026-12-31: Settings has an **Advanced** category with Source status,
   Saved diagnostics, Saved images by source and Reset stored credentials.
   About keeps the version and update row. No setting changed its key.

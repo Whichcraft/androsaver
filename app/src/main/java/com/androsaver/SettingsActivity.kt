@@ -365,6 +365,7 @@ class SettingsActivity : AppCompatActivity() {
                 "source_status" -> { showSourceStatus(); true }
                 "saved_diagnostics" -> { showDiagnostics(); true }
                 "saved_images" -> { showSavedImages(); true }
+                "report_problem" -> { showProblemReportCode(); true }
                 "reset_credentials" -> { confirmCredentialReset(); true }
                 "about_app" -> {
                     if (updateJob?.isActive == true) return true
@@ -502,6 +503,54 @@ class SettingsActivity : AppCompatActivity() {
                                 }
                             }.show()
                     }.setNegativeButton(android.R.string.cancel, null).show()
+            }
+        }
+
+        /**
+         * A QR code for a pre-filled GitHub issue form. The app transmits
+         * nothing; the phone that scans the code opens the form.
+         */
+        private fun showProblemReportCode() {
+            val app = requireContext().applicationContext
+            viewLifecycleOwner.lifecycleScope.launch {
+                val bitmap = try {
+                    withContext(Dispatchers.IO) {
+                        val report = try {
+                            ScreensaverPostmortem.readReports(java.io.File(app.noBackupFilesDir, "screensaver-postmortem.txt"))
+                        } catch (_: Exception) { null }
+                        val channel = if (BuildConfig.IS_DEV) Prefs.UPDATE_CHANNEL_DEV else Prefs.UPDATE_CHANNEL_STABLE
+                        val url = IssueReport.url(
+                            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) $channel",
+                            "${Build.MANUFACTURER} ${Build.MODEL}",
+                            "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})", report)
+                        PhotoShare.qrBitmap(url, 720)
+                    }
+                } catch (error: kotlinx.coroutines.CancellationException) { throw error }
+                catch (_: Throwable) { null }
+                if (!isAdded) return@launch
+                if (bitmap == null) {
+                    Toast.makeText(app, R.string.report_problem_failed, Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                val padding = (16 * resources.displayMetrics.density).toInt()
+                val content = android.widget.LinearLayout(requireContext()).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    gravity = android.view.Gravity.CENTER_HORIZONTAL
+                    setPadding(padding, padding, padding, 0)
+                    addView(android.widget.ImageView(requireContext()).apply {
+                        setImageBitmap(bitmap)
+                        setBackgroundColor(android.graphics.Color.WHITE)
+                        adjustViewBounds = true
+                        contentDescription = getString(R.string.report_problem)
+                    }, android.widget.LinearLayout.LayoutParams((280 * resources.displayMetrics.density).toInt(),
+                        (280 * resources.displayMetrics.density).toInt()))
+                    addView(TextView(requireContext()).apply {
+                        setText(R.string.report_problem_explanation)
+                        setPadding(0, padding, 0, 0)
+                    })
+                }
+                AlertDialog.Builder(requireContext()).setTitle(R.string.report_problem)
+                    .setView(content).setPositiveButton(android.R.string.ok, null).show()
             }
         }
 
@@ -955,6 +1004,32 @@ class SettingsActivity : AppCompatActivity() {
             ActivityResultContracts.RequestPermission()
         ) { granted ->
             if (granted) findPreference<SwitchPreferenceCompat>(Prefs.ENABLE_LOCAL_STORAGE)?.isChecked = true
+            else explainStorageDenial()
+        }
+
+        /**
+         * The switch stays off after a denial. Once Android has stopped asking
+         * (denied twice, or "do not ask again"), the request returns at once
+         * without a dialog, so say where the permission can still be granted.
+         * A request closed without an answer looks the same and gets the same hint.
+         */
+        private fun explainStorageDenial() {
+            if (!isAdded) return
+            if (shouldShowRequestPermissionRationale(storagePermission)) {
+                Toast.makeText(requireContext(), R.string.device_photos_permission_needed, Toast.LENGTH_LONG).show()
+                return
+            }
+            AlertDialog.Builder(requireContext()).setTitle(R.string.device_photos_permission_title)
+                .setMessage(R.string.device_photos_permission_blocked)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.device_photos_open_settings) { _, _ ->
+                    try {
+                        startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", requireContext().packageName, null)))
+                    } catch (_: Exception) {
+                        Toast.makeText(requireContext(), R.string.device_photos_settings_unavailable, Toast.LENGTH_LONG).show()
+                    }
+                }.show()
         }
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
